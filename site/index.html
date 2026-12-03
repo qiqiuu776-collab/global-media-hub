@@ -339,13 +339,6 @@ en: {
         ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]] }
   ],
   qaExtra:[
-    {h:"Skills", cols:[
-      {k:"Languages", v:"Chinese (native) · English (advanced) · Korean (basic) · German (starting)"},
-      {k:"Research", v:"Market research · Desk research · Information analysis"},
-      {k:"Data & tools", v:"Excel · SQL (basic) · Python · Data organisation · API integration"},
-      {k:"Digital tools", v:"PowerPoint · Figma · Notion · Obsidian · GitHub"},
-      {k:"Communication", v:"Content writing · Cross-cultural communication · Conference coordination"},
-      {k:"Knowledge", v:"Knowledge management · Information architecture · AI-assisted workflow design"}]},
     {h:"Contact", kv:[{k:"Email",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
       {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
       cta:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
@@ -448,13 +441,6 @@ zh: {
         ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]] }
   ],
   qaExtra:[
-    {h:"技能", cols:[
-      {k:"语言", v:"中文（母语）· 英语（高级）· 韩语（基础）· 德语（入门）"},
-      {k:"研究", v:"市场调研 · 案头研究 · 信息分析"},
-      {k:"数据与工具", v:"Excel · SQL（基础）· Python · 数据整理 · API 集成"},
-      {k:"数字工具", v:"PowerPoint · Figma · Notion · Obsidian · GitHub"},
-      {k:"沟通", v:"内容写作 · 跨文化沟通 · 会议协调"},
-      {k:"知识管理", v:"知识管理 · 信息架构 · AI 辅助工作流设计"}]},
     {h:"联系", kv:[{k:"邮箱",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
       {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
       cta:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
@@ -1486,7 +1472,6 @@ function renderQA(){
   for(const sp of t.stops){
     html+='<h2>'+sp.qh+'</h2>';
     html+='<div class="job">'+(sp.title!==sp.qh?'<h3>'+sp.title+'</h3>':'')+stopBody(sp);
-    if(sp.rows&&sp.rows.length) html+='<div class="cols">'+sp.rows.map(r=>'<div class="kv"><div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div></div>').join('')+'</div>';
     if(sp.links&&sp.links.length) html+='<div class="cta">'+sp.links.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+'</a>').join('')+'</div>';
     html+='</div>';
   }
