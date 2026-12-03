@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T15:43:49+09:00",
+  "generated_at": "2026-12-03T16:21:29+09:00",
   "platforms": [
     "Substack",
     "LinkedIn",
@@ -17,7 +17,7 @@
       "topic": "ai-economy",
       "published_at": "2026-12-02T06:36:31.000+00:00",
       "post_method": "api",
-      "collected_at": "2026-12-03T15:43:48+09:00",
+      "collected_at": "2026-12-03T16:21:27+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -38,7 +38,7 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "LinkedIn",
-      "snapshot_count": 4
+      "snapshot_count": 5
     },
     {
       "id": "09b50b2541f883ef",
@@ -51,7 +51,7 @@
       "topic": "ai-economy",
       "published_at": "2026-12-02T06:21:30.977Z",
       "post_method": "api",
-      "collected_at": "2026-12-03T15:43:47+09:00",
+      "collected_at": "2026-12-03T16:21:27+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -72,7 +72,7 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "Substack",
-      "snapshot_count": 6
+      "snapshot_count": 7
     },
     {
       "id": "9cc9af43833a0ff2",
@@ -85,7 +85,7 @@
       "topic": "ai-economy",
       "published_at": "2026-12-02T06:43:39.000Z",
       "post_method": "api",
-      "collected_at": "2026-12-03T15:43:49+09:00",
+      "collected_at": "2026-12-03T16:21:28+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -106,7 +106,7 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "X",
-      "snapshot_count": 4
+      "snapshot_count": 5
     }
   ],
   "totals_by_platform": {
