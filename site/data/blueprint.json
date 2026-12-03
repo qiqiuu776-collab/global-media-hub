@@ -1,0 +1,539 @@
+{
+  "generated_at": "2026-12-03T02:39:17+09:00",
+  "platforms": [
+    {
+      "id": "substack",
+      "name": "Substack",
+      "role": "Long-form English analysis and the writing archive",
+      "access": "partial_api",
+      "access_label": "Partial API",
+      "home": "https://yuelyndraliu.substack.com",
+      "summary": "The canonical version of every piece. The post list and public engagement are open endpoints; subscriber count, impressions and open rate sit behind a session cookie.",
+      "dimensions": [
+        {
+          "key": "subscribers",
+          "label": "Total subscribers (free + paid)",
+          "source": "Stats → Home → subscriber card",
+          "note": "needs a session cookie; the public endpoint refuses",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "paid_subscribers",
+          "label": "Paid subscribers",
+          "source": "Stats → Home",
+          "note": "only meaningful on a paid publication",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "net_growth_30d",
+          "label": "Net growth, 30 days",
+          "source": "Stats → Home → subscriber card",
+          "note": "new subs minus unsubscribes",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "open_rate",
+          "label": "Open rate",
+          "source": "Stats → Posts → email table",
+          "note": "Apple Mail Privacy Protection pre-loads images, so many opens are Apple servers rather than readers. Treat as a trend, not a measurement.",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "delivery_rate",
+          "label": "Delivery rate",
+          "source": "Stats → Posts → email table",
+          "note": "reported separately from open rate",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "impressions",
+          "label": "Impressions",
+          "source": "Stats → Posts",
+          "note": "needs a session cookie",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "paid_views",
+          "label": "Paid views",
+          "source": "Stats → Posts",
+          "note": "paywall views; zero on a free publication",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "reaction_count",
+          "label": "Likes / reactions",
+          "source": "public API",
+          "note": "",
+          "permanent": false,
+          "value": 0,
+          "state": "filled"
+        },
+        {
+          "key": "comment_count",
+          "label": "Comments",
+          "source": "public API",
+          "note": "the only reader-language signal Substack exposes, and only with a cookie",
+          "permanent": false,
+          "value": 0,
+          "state": "filled"
+        },
+        {
+          "key": "restack_count",
+          "label": "Restacks",
+          "source": "public API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "traffic_sources",
+          "label": "Traffic sources",
+          "source": "Stats → Traffic",
+          "note": "search, social, network, direct — the attribution layer that says which platform a reader actually came from",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "subscriber_geography",
+          "label": "Subscriber geography",
+          "source": "not exposed by Substack",
+          "note": "country-level subscriber location is not in the native dashboard. Inferring it from email domains is a guess, and a guess would look like data in this panel.",
+          "permanent": true,
+          "state": "unavailable"
+        }
+      ],
+      "metrics_vocabulary": {
+        "Visitors": "unique people on any page",
+        "Views": "repeat views included",
+        "Engagement rate": "each engaging subscriber counted once",
+        "Restacks": "shares to other Substack publications",
+        "Free subs / Paid subs": "conversion attributed to that email"
+      },
+      "constraint": "No public write API. The official developer API exposes only public creator profile data, and the official MCP server is read-only and limited to Bestseller administrators. Publishing requires either a session cookie against undocumented internal endpoints — which carries account-takeover risk — or a human pasting the draft. This project does the latter.",
+      "vocab_note": "A further consequence: 60–80% of a post's reach is invisible if it is cross-posted to LinkedIn or X, because those platforms do not report back to Substack.",
+      "filled": 2,
+      "pending": 9,
+      "unavailable": 1
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "role": "Professional distribution to international business readers",
+      "access": "manual_only",
+      "access_label": "Manual metrics",
+      "home": "https://www.linkedin.com",
+      "summary": "The only platform where the write permission is open and the read permission is not. Publishing is automated; measurement is not, and cannot be made to be without an enterprise application.",
+      "dimensions": [
+        {
+          "key": "impressions",
+          "label": "Impressions",
+          "source": "Page / profile analytics",
+          "note": "from the app, transcribed manually",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "members_reached",
+          "label": "Members reached",
+          "source": "post analytics",
+          "note": "distinct members, not impressions",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "reaction_count",
+          "label": "Reactions",
+          "source": "post analytics",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "comment_count",
+          "label": "Comments",
+          "source": "post analytics",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "share_count",
+          "label": "Shares / reposts",
+          "source": "post analytics",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "click_count",
+          "label": "Link clicks",
+          "source": "post analytics",
+          "note": "the clearest signal of whether the argument was useful enough to act on",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_count",
+          "label": "Followers",
+          "source": "profile analytics",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_demographics",
+          "label": "Follower demographics",
+          "source": "not exposed to a personal account",
+          "note": "job function, seniority, industry and company size are organization-level features. A personal account cannot read them.",
+          "permanent": true,
+          "state": "unavailable"
+        }
+      ],
+      "metrics_vocabulary": {
+        "Impressions": "times the post was rendered",
+        "Members reached": "distinct members who saw it",
+        "Engagement rate": "engagements over impressions",
+        "Follower type": "how a viewer relates to the poster"
+      },
+      "constraint": "LinkedIn closed `r_member_social` — the permission to read your own posts — to new applications in 2025. Member-level analytics (`r_member_postAnalytics`) sits behind the Community Management API, which requires a registered company, a verified business email and a Page administrator vouching for the application. Publishing under `w_member_social` remains open self-serve. So the pipeline can post to LinkedIn automatically and cannot read the result back.",
+      "vocab_note": "This asymmetry is the clearest example in the project of why the method column in the database exists: the platform knows the answer and will not hand it over.",
+      "filled": 0,
+      "pending": 7,
+      "unavailable": 1
+    },
+    {
+      "id": "threads",
+      "name": "Threads",
+      "role": "Chinese-language discussion, simplified and traditional",
+      "access": "full_api",
+      "access_label": "Full API",
+      "home": "https://www.threads.net",
+      "summary": "The most open platform in the set. Reading your own account needs no app review, and it is the only one here that returns follower demographics programmatically.",
+      "dimensions": [
+        {
+          "key": "followers_count",
+          "label": "Followers",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "views",
+          "label": "Views",
+          "source": "API",
+          "note": "marked 'in development' by Meta, so gaps are expected",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "likes",
+          "label": "Likes",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "replies",
+          "label": "Replies",
+          "source": "API",
+          "note": "root post replies count the whole thread; a reply's replies count only direct children",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "reposts",
+          "label": "Reposts",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "quotes",
+          "label": "Quotes",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "shares",
+          "label": "Shares",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "clicks",
+          "label": "Link clicks",
+          "source": "account-level API only",
+          "note": "not available per post",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_country",
+          "label": "Follower country",
+          "source": "API",
+          "note": "one dimension per request; the full breakdown needs four calls",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_city",
+          "label": "Follower city",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_age_band",
+          "label": "Follower age band",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_gender",
+          "label": "Follower gender",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "reach",
+          "label": "Reach / impressions",
+          "source": "not exposed",
+          "note": "Threads has no reach, no impressions and no saves. Views and profile views are the closest available.",
+          "permanent": true,
+          "state": "unavailable"
+        }
+      ],
+      "metrics_vocabulary": {
+        "Views": "post views; account-level views mean profile views",
+        "Likes": "likes on the post",
+        "Replies": "comments; root posts count the whole thread",
+        "Reposts": "posts forwarded, including the facade type",
+        "Quotes": "posts quoting this one with commentary",
+        "Follower demographics": "country, city, age band or gender"
+      },
+      "constraint": "Reading your own account needs only `threads_basic` and `threads_manage_insights`, with no app review — unlike Instagram, which requires a professional account and a Facebook Page. `follower_demographics` additionally requires the account to pass 100 followers, and returns one dimension per call. There is no reach or impressions metric at all.",
+      "vocab_note": "Note the ambiguity in the API: account-level 'views' means profile views, and account-level replies count only top-level replies. Third-party tools routinely disagree with the native app because of exactly these two definitions.",
+      "filled": 0,
+      "pending": 12,
+      "unavailable": 1
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "role": "Community conversation — a question, not a link",
+      "access": "full_api",
+      "access_label": "Full API",
+      "home": "https://www.reddit.com",
+      "summary": "The most mature personal-account API in the set, and the only source of reader language that needs no extra credential — which makes it the practical input to the semantic analysis layer.",
+      "dimensions": [
+        {
+          "key": "score",
+          "label": "Score",
+          "source": "API",
+          "note": "net upvotes minus downvotes",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "upvote_ratio",
+          "label": "Upvote ratio",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "num_comments",
+          "label": "Comments",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "comment_depth",
+          "label": "Reply depth",
+          "source": "API",
+          "note": "a thread that keeps talking is a different signal from a thread that stopped at one reply",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "total_karma",
+          "label": "Total karma",
+          "source": "API",
+          "note": "an account-level standing measure, not a follower count",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "subreddit_members",
+          "label": "Subreddit members",
+          "source": "API",
+          "note": "the size of the room you are speaking in, which is the denominator a post score means nothing without",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "comment_text",
+          "label": "Comment text",
+          "source": "API",
+          "note": "the richest reader-language signal in the whole system",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "impressions",
+          "label": "Impressions",
+          "source": "not exposed to non-advertisers",
+          "note": "Reddit sells impressions as an advertising product. A personal account cannot read its own impressions.",
+          "permanent": true,
+          "state": "unavailable"
+        }
+      ],
+      "metrics_vocabulary": {
+        "Score": "net upvotes",
+        "Upvote ratio": "share of votes that were up",
+        "Hot / New / Top": "ranking modes, not metrics",
+        "Comments": "direct replies only; a thread's replies are nested"
+      },
+      "constraint": "Script apps are rate limited to 100 requests per minute. More importantly, Reddit's API terms do not permit using a second account to interact with content you created — voting, replying and messaging on someone else's behalf are the documented route to a ban. This collector reads comments and posts as you; it never votes, replies or messages.",
+      "vocab_note": "A score without the subreddit's member count is a number with no meaning. 200 upvotes in a sub of 20,000 and in a sub of 200 are different results entirely, and the dashboard carries both.",
+      "filled": 0,
+      "pending": 7,
+      "unavailable": 1
+    },
+    {
+      "id": "zhihu",
+      "name": "Zhihu",
+      "role": "Chinese long-form — the deeper cuts",
+      "access": "manual_only",
+      "access_label": "Manual metrics",
+      "home": "https://www.zhihu.com",
+      "summary": "The developer platform launched in May 2026 and exposes content and search, but not creator reading metrics. The creator centre does hold a genuine follower profile, which is transcribed by hand.",
+      "dimensions": [
+        {
+          "key": "views",
+          "label": "阅读量 (views)",
+          "source": "创作中心 → 数据中心",
+          "note": "transcribed manually",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "upvotes",
+          "label": "赞同 (upvotes)",
+          "source": "创作中心",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "saves",
+          "label": "收藏 (saves)",
+          "source": "创作中心",
+          "note": "the strongest intent signal Zhihu records — a reader who saves intends to return",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "comments",
+          "label": "评论 (comments)",
+          "source": "创作中心",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_gender",
+          "label": "粉丝性别分布",
+          "source": "创作中心 → 粉丝分析",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_age",
+          "label": "粉丝年龄分布",
+          "source": "创作中心 → 粉丝分析",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_region",
+          "label": "粉丝地域分布",
+          "source": "创作中心 → 粉丝分析",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_occupation",
+          "label": "粉丝职业分布",
+          "source": "创作中心 → 粉丝分析",
+          "note": "present for some accounts and absent for others",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "follower_interest",
+          "label": "粉丝兴趣分布",
+          "source": "创作中心 → 粉丝分析",
+          "note": "the closest thing Zhihu has to an interest profile",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "active_hours",
+          "label": "活跃时段分布",
+          "source": "创作中心",
+          "note": "when the audience is actually awake — directly comparable to the posting-time analysis on the behaviour layer",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "traffic_sources",
+          "label": "流量来源",
+          "source": "创作中心",
+          "note": "推荐 / 搜索 / 关注 / 外部",
+          "permanent": false,
+          "state": "pending"
+        }
+      ],
+      "metrics_vocabulary": {
+        "阅读量": "views",
+        "赞同": "upvotes",
+        "收藏": "saves",
+        "评论": "comments",
+        "涨粉": "follower growth",
+        "推荐 / 搜索 / 关注": "traffic sources"
+      },
+      "constraint": "The official platform (developer.zhihu.com, launched May 2026) offers `user/contents` for a user's own work plus search and hot-list endpoints, at a daily free quota of around a thousand search calls. Creator reading metrics are not part of it. The follower profile in the creator centre is visible to the account owner, which makes it a manual input rather than an impossibility.",
+      "vocab_note": "Zhihu's traffic-source split is unusually useful: it separates 推荐 (recommendation) from 搜索 (search), which tells you whether a piece was pushed by the algorithm or found by someone already looking for it.",
+      "filled": 0,
+      "pending": 11,
+      "unavailable": 0
+    }
+  ],
+  "errors": []
+}

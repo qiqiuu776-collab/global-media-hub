@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-03T02:39:17+09:00",
+  "platforms": [
+    "Substack"
+  ],
+  "posts": [
+    {
+      "id": "09b50b2541f883ef",
+      "platform_id": "substack",
+      "external_id": "227466728",
+      "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
+      "title": "Are students getting their money’s worth, or simply paying for another monthly subscription?",
+      "format": "longform",
+      "language": "en",
+      "topic": "ai-economy",
+      "published_at": "2026-12-02T06:21:30.977Z",
+      "post_method": "api",
+      "collected_at": "2026-12-02T23:10:31+09:00",
+      "metric_method": "api",
+      "impressions": null,
+      "views": null,
+      "reach": null,
+      "likes": 0,
+      "comments": 0,
+      "replies": null,
+      "shares": null,
+      "reposts": null,
+      "quotes": null,
+      "clicks": null,
+      "saves": null,
+      "score": null,
+      "upvote_ratio": null,
+      "open_rate": null,
+      "click_rate": null,
+      "paid_views": null,
+      "restacks": null,
+      "platform_label": "Substack",
+      "snapshot_count": 2
+    }
+  ],
+  "totals_by_platform": {
+    "substack": {
+      "posts": 1,
+      "impressions": null,
+      "impressions_coverage": 0,
+      "views": null,
+      "views_coverage": 0,
+      "likes": 0,
+      "likes_coverage": 1,
+      "comments": 0,
+      "comments_coverage": 1,
+      "replies": null,
+      "replies_coverage": 0,
+      "shares": null,
+      "shares_coverage": 0,
+      "reposts": null,
+      "reposts_coverage": 0,
+      "clicks": null,
+      "clicks_coverage": 0
+    }
+  }
+}

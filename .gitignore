@@ -1,0 +1,18 @@
+# credentials — never commit
+config/secrets.json
+
+# raw API responses, regenerated on every run
+hub/.cache/
+
+# local database
+hub/data/
+
+# python
+__pycache__/
+*.pyc
+
+# scratch work and reference material — not part of the project
+_scratch/
+
+# local screenshots
+_shot_*.png

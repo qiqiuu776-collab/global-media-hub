@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Global Media Hub</title>
+<meta name="description" content="Content performance, reader profile and platform measurement framework across Substack, LinkedIn, Threads, Reddit and Zhihu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Iowan+Old+Style:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dashboard.css">
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <span class="brand">GM<span>H</span></span>
+    <a href="#framework">Framework</a>
+    <a href="#profile">Reader profile</a>
+    <a href="#drafts">Drafts</a>
+    <a href="#performance">Performance</a>
+    <a href="#behaviour">Behaviour</a>
+    <a href="#semantic">Reader language</a>
+    <a href="#coverage">Method</a>
+    <a href="index.html">Site</a>
+  </div>
+</nav>
+
+<header class="dash-head">
+  <div class="wrap">
+    <p class="eyebrow">Global Media Hub · Content operations</p>
+    <h1>What each piece did, and who read it.</h1>
+    <p class="lede">
+      Five platforms, one research pipeline. Every figure carries its origin:
+      pulled from a platform API, or read by hand from the platform's own
+      dashboard. Where a platform will not tell us something, this says so
+      instead of showing a zero.
+    </p>
+    <p class="stamp" id="stamp"><span class="dot"></span>Loading&hellip;</p>
+    <div id="load-error"></div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+  <section>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <!-- =============================================== platform framework -->
+  <section id="framework">
+    <div class="sec-head">
+      <h2>Measurement framework</h2>
+      <span class="rule"></span>
+      <span class="hint">what each platform can and cannot tell us</span>
+      <span class="num">01</span>
+    </div>
+
+    <p style="color:var(--text-2);font-size:14.5px;max-width:78ch;margin:0 0 26px">
+      Each platform exposes a different set of dimensions, and the limits are
+      not the same kind of limit. A filled dot means we have a real number. An
+      amber dot means the platform will report it and we have not filled it in
+      yet — a task. A hollow dot means the platform will never give it to a
+      personal account — a wall, and no amount of work will change it.
+    </p>
+
+    <div class="bp-grid" id="bp-grid"></div>
+  </section>
+
+  <!-- ====================================================== reader profile -->
+  <section id="profile">
+    <div class="sec-head">
+      <h2>Reader profile</h2>
+      <span class="rule"></span>
+      <span class="hint">who is on the other side</span>
+      <span class="num">02</span>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>Audience breakdown by platform</h3>
+        <span class="hint">the strongest platform's reader, and the others</span>
+      </header>
+      <div class="body">
+        <div id="profile-body"></div>
+        <div class="empty" id="profile-empty" hidden>
+          No demographic data collected yet. Threads is the only platform in
+          this set whose API returns follower demographics, and it needs
+          credentials plus 100 followers. Zhihu's creator centre has a
+          follower profile that can be transcribed by hand.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>Audience size over time</h3>
+        <span class="hint">followers and subscribers, day by day</span>
+      </header>
+      <div class="body">
+        <table id="audience-table">
+          <thead>
+            <tr>
+              <th>Date</th><th>Platform</th>
+              <th class="num">Followers</th><th class="num">Subscribers</th>
+              <th class="num">Paid</th><th>Method</th>
+            </tr>
+          </thead>
+          <tbody id="audience-body"></tbody>
+        </table>
+        <div class="empty" id="audience-empty" hidden>
+          No audience rows yet.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ drafts -->
+  <section id="drafts">
+    <div class="sec-head">
+      <h2>Draft queue</h2>
+      <span class="rule"></span>
+      <span class="hint">the pipeline proposes, a human decides</span>
+      <span class="num">03</span>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>One source, five platform-native versions</h3>
+        <span class="hint">length against each platform's limit</span>
+      </header>
+      <div class="body">
+        <table id="draft-table">
+          <thead>
+            <tr>
+              <th>Platform</th><th>Status</th><th class="num">Length</th>
+              <th>Route</th><th>Constraint</th>
+            </tr>
+          </thead>
+          <tbody id="draft-body"></tbody>
+        </table>
+        <div class="empty" id="draft-empty" hidden>
+          No drafts yet — run <code>python hub/adapt.py</code>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= performance -->
+  <section id="performance">
+    <div class="sec-head">
+      <h2>Content performance</h2>
+      <span class="rule"></span>
+      <span class="hint">latest metric snapshot per post</span>
+      <span class="num">04</span>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>Posts by platform</h3>
+        <span class="hint">blank means the platform does not expose it</span>
+      </header>
+      <div class="filters" id="filters"></div>
+      <div class="body">
+        <table id="posts-table">
+          <thead>
+            <tr>
+              <th>Post</th><th>Platform</th>
+              <th class="num">Views</th><th class="num">Likes</th>
+              <th class="num">Comments</th><th class="num">Shares</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="posts-body"></tbody>
+        </table>
+        <div class="empty" id="posts-empty" hidden>
+          No metric rows yet. Run <code>python hub/collect.py</code> then
+          <code>python hub/export.py</code>.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>Totals by platform</h3>
+        <span class="hint">coverage is how many posts carry the metric</span>
+      </header>
+      <div class="body">
+        <table id="totals-table">
+          <thead>
+            <tr>
+              <th>Platform</th><th class="num">Posts</th>
+              <th class="num">Views</th><th class="num">Likes</th>
+              <th class="num">Comments</th><th class="num">Shares</th>
+              <th class="num">Coverage</th>
+            </tr>
+          </thead>
+          <tbody id="totals-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= behaviour -->
+  <section id="behaviour">
+    <div class="sec-head">
+      <h2>Behaviour</h2>
+      <span class="rule"></span>
+      <span class="hint">saves, shares and comments mean different things</span>
+      <span class="num">05</span>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>What readers actually do</h3>
+        <span class="hint">the three strongest signals, separated</span>
+      </header>
+      <div class="body">
+        <p>
+          A save says the reader intends to come back. A share says they want
+          their own audience to see it. A comment says they want to argue with
+          it. Only the third reveals what the piece left unanswered.
+        </p>
+        <div class="bars" id="signal-mix"></div>
+        <div class="legend">
+          <span><b>save</b> intent to return</span>
+          <span><b>share</b> public endorsement</span>
+          <span><b>comment</b> argument response</span>
+          <span><b>like</b> acknowledgement only</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <header>
+          <h3>Topic performance</h3>
+          <span class="hint">average engagement rate</span>
+        </header>
+        <div class="body">
+          <table id="topic-table">
+            <thead>
+              <tr>
+                <th>Topic</th><th class="num">Posts</th>
+                <th class="num">Eng. rate</th><th class="num">Saves</th>
+                <th class="num">Shares</th><th class="num">Comments</th>
+              </tr>
+            </thead>
+            <tbody id="topic-body"></tbody>
+          </table>
+          <div class="empty" id="topic-empty" hidden>
+            No topic data yet.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header>
+          <h3>Platform decay</h3>
+          <span class="hint">same topic, different platforms</span>
+        </header>
+        <div class="body">
+          <table id="decay-table">
+            <thead>
+              <tr>
+                <th>Topic</th><th>Best</th><th>Worst</th>
+                <th class="num">Spread</th>
+              </tr>
+            </thead>
+            <tbody id="decay-body"></tbody>
+          </table>
+          <div class="empty" id="decay-empty" hidden>
+            Needs at least two platforms with data for the same topic.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>What this data cannot tell us</h3>
+        <span class="hint">stated before the conclusions, not after</span>
+      </header>
+      <div class="body">
+        <ul id="limits-list" style="margin:0;padding-left:20px;font-size:13.5px;color:var(--text-2);line-height:1.7"></ul>
+        <div class="empty" id="limits-empty" hidden>
+          No limits recorded — which would itself be surprising.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== semantic -->
+  <section id="semantic">
+    <div class="sec-head">
+      <h2>Reader language</h2>
+      <span class="rule"></span>
+      <span class="hint">questions are the piece not answering something</span>
+      <span class="num">06</span>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>What readers asked</h3>
+        <span class="hint">the shortest list of candidate follow-up pieces</span>
+      </header>
+      <div class="body">
+        <div id="semantic-status"></div>
+        <table id="question-table">
+          <thead>
+            <tr><th>Question</th><th>Piece</th><th>Platform</th></tr>
+          </thead>
+          <tbody id="question-body"></tbody>
+        </table>
+        <div class="empty" id="question-empty" hidden>
+          No reader questions collected yet.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h3>Themes in the comments</h3>
+        <span class="hint">clustered locally, no third party</span>
+      </header>
+      <div class="body">
+        <div id="cluster-body"></div>
+        <div class="empty" id="cluster-empty" hidden>
+          Not enough comments yet to find themes.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== coverage -->
+  <section id="coverage">
+    <div class="sec-head">
+      <h2>Method</h2>
+      <span class="rule"></span>
+      <span class="num">07</span>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <header>
+          <h3>How to read this</h3>
+        </header>
+        <div class="body">
+          <p>
+            Rows tagged <span class="pill api">api</span> were pulled
+            programmatically from the platform. Rows tagged
+            <span class="pill manual">manual</span> were read by hand from the
+            platform's own dashboard and transcribed into a snapshot file. The
+            two are never mixed, and no figure is estimated.
+          </p>
+          <p>
+            A blank cell means the platform does not expose that metric to a
+            personal account. It does not mean zero. Reddit hides impressions
+            from everyone except advertisers; LinkedIn closed its read-post
+            permission to new applications in 2025; Substack does not publish
+            subscriber geography; Threads has no reach or impressions at all.
+          </p>
+          <div class="notice">
+            The dashboard is generated, not live. It is a static page reading
+            <code>site/data/*.json</code>, rebuilt by
+            <code>python hub/export.py</code> after each collection run. The
+            timestamp above shows when the numbers were last refreshed.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header>
+          <h3>Platform access, checked 2026-12-02</h3>
+        </header>
+        <div class="body">
+          <table id="coverage-table">
+            <thead>
+              <tr>
+                <th>Platform</th><th>Access</th>
+                <th class="num">Posts</th><th>Constraint</th>
+              </tr>
+            </thead>
+            <tbody id="coverage-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Global Media Hub · data pipeline behind the writing</p>
+    <p><a href="index.html">&larr; back to the site</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = {
+    metrics: null, audience: null, overview: null,
+    analysis: null, drafts: null, blueprint: null, filter: "all"
+  };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function fmt(v) {
+    if (v === null || v === undefined) return "—";
+    if (typeof v !== "number") return String(v);
+    if (v >= 1000000) return (v / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+    if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return String(v);
+  }
+
+  function cell(value, cls) {
+    var td = el("td", cls || null);
+    if (value === null || value === undefined) {
+      td.appendChild(el("span", "na", "n/a"));
+    } else {
+      td.textContent = typeof value === "number" ? fmt(value) : String(value);
+    }
+    return td;
+  }
+
+  function methodPill(m) {
+    return el("span", "pill " + (m === "api" ? "api" :
+              m === "manual" ? "manual" : "import"),
+              m === "api" ? "api" : m === "manual" ? "manual" : "import");
+  }
+
+  function loadJson(name) {
+    return fetch("data/" + name + "?t=" + Date.now())
+      .then(function (r) {
+        if (!r.ok) throw new Error(name + ": HTTP " + r.status);
+        return r.json();
+      });
+  }
+
+  // A missing optional file must not take the whole panel down.
+  function loadOptional(name) {
+    return loadJson(name).catch(function () { return null; });
+  }
+
+  /* ------------------------------------------------------------ stamp */
+
+  function renderStamp() {
+    var t = state.overview && state.overview.generated_at;
+    var s = document.getElementById("stamp");
+    s.innerHTML = "";
+    if (!t) { s.textContent = "No export found."; return; }
+    s.appendChild(el("span", "dot"));
+    s.appendChild(document.createTextNode("Data as of "));
+    s.appendChild(el("b", null, t.replace("T", " ").replace(/[+-]\d\d:\d\d$/, "")));
+    s.appendChild(document.createTextNode(" · rebuilt by python hub/export.py"));
+  }
+
+  /* ------------------------------------------------------------- KPIs */
+
+  function renderKpis() {
+    var host = document.getElementById("kpis");
+    host.innerHTML = "";
+    var o = state.overview || {};
+    var m = state.metrics || {};
+    var totals = m.totals_by_platform || {};
+    var bp = (state.blueprint && state.blueprint.platforms) || [];
+
+    var views = 0, viewsKnown = 0, likes = 0, likesKnown = 0;
+    Object.keys(totals).forEach(function (k) {
+      var t = totals[k];
+      if (t.views !== null && t.views !== undefined) { views += t.views; viewsKnown++; }
+      if (t.likes !== null && t.likes !== undefined) { likes += t.likes; likesKnown++; }
+    });
+
+    var filled = 0, dims = 0, pending = 0, barred = 0;
+    bp.forEach(function (p) {
+      filled += p.filled; dims += p.dimensions.length;
+      pending += p.pending; barred += p.unavailable;
+    });
+
+    function kpi(label, value, sub, cls, warn) {
+      var d = el("div", "kpi" + (cls ? " " + cls : ""));
+      d.appendChild(el("div", "lbl", label));
+      d.appendChild(el("div", "val", value));
+      if (sub) d.appendChild(el("div", "sub" + (warn ? " warn" : ""), sub));
+      host.appendChild(d);
+    }
+
+    kpi("Posts tracked", String(o.total_posts || 0),
+        (o.platform_coverage || []).length + " platforms configured", "is-live");
+    kpi("Dimensions with data", filled + " / " + dims,
+        pending + " pending, " + barred + " impossible");
+    kpi("Total views", fmt(views),
+        viewsKnown + " of " + Object.keys(totals).length + " platforms expose views");
+    kpi("Total likes", fmt(likes),
+        likesKnown + " platforms expose likes");
+    kpi("API vs manual", (o.metric_rows_api || 0) + " / " + (o.metric_rows_manual || 0),
+        "metric rows by collection method");
+    kpi("Drafts ready",
+        String((state.drafts && state.drafts.counts && state.drafts.counts.ready) || 0),
+        "ready for review");
+  }
+
+  /* --------------------------------------------------------- blueprint */
+
+  function renderBlueprint() {
+    var host = document.getElementById("bp-grid");
+    host.innerHTML = "";
+    var bp = (state.blueprint && state.blueprint.platforms) || [];
+
+    if (!bp.length) {
+      host.appendChild(el("div", "empty", "No blueprint data."));
+      return;
+    }
+
+    var ACCESS_CLASS = { full_api: "full", partial_api: "partial", manual_only: "manual" };
+
+    bp.forEach(function (p) {
+      var card = el("div", "bp");
+
+      /* --- top --- */
+      var top = el("div", "bp-top");
+      var head = el("div", "bp-head");
+      head.appendChild(el("h3", "bp-name", p.name));
+      head.appendChild(el("span", "bp-access " + (ACCESS_CLASS[p.access] || "manual"),
+                          p.access_label));
+      if (p.home) {
+        var link = el("a", "bp-home", "open ↗");
+        link.href = p.home;
+        link.target = "_blank";
+        link.rel = "noopener";
+        head.appendChild(link);
+      }
+      top.appendChild(head);
+      top.appendChild(el("p", "bp-role", p.role));
+      top.appendChild(el("p", "bp-summary", p.summary));
+
+      var counts = el("div", "bp-counts");
+      var c1 = el("span", "c-filled");
+      c1.appendChild(el("b", null, p.filled));
+      c1.appendChild(document.createTextNode(" with data"));
+      counts.appendChild(c1);
+      var c2 = el("span", "c-pending");
+      c2.appendChild(el("b", null, p.pending));
+      c2.appendChild(document.createTextNode(" pending"));
+      counts.appendChild(c2);
+      var c3 = el("span", "c-barred");
+      c3.appendChild(el("b", null, p.unavailable));
+      c3.appendChild(document.createTextNode(" not exposed"));
+      counts.appendChild(c3);
+      top.appendChild(counts);
+      card.appendChild(top);
+
+      /* --- dimensions --- */
+      var dims = el("div", "bp-dims");
+      dims.appendChild(el("div", "bp-dims-title", "Measurable dimensions"));
+      p.dimensions.forEach(function (d) {
+        var state_ = d.state === "filled" ? "filled" :
+                     d.state === "unavailable" ? "barred" : "pending";
+        var row = el("div", "dim " + state_);
+        row.appendChild(el("span", "mark"));
+
+        var left = el("span");
+        left.appendChild(el("span", "name", d.label));
+        if (d.source) left.appendChild(el("span", "src", d.source));
+        row.appendChild(left);
+
+        if (state_ === "filled") {
+          if (d.segments) {
+            var parts = [];
+            Object.keys(d.segments).forEach(function (k) {
+              parts.push(k + " " + d.segments[k] + "%");
+            });
+            row.appendChild(el("span", "val", parts.join(", ").slice(0, 60)));
+          } else {
+            var v = d.value;
+            var txt;
+            if (d.percent) {
+              txt = (Math.round(v * 10) / 10) + "%";
+            } else if (d.ratio) {
+              txt = (Math.round(v * 1000) / 10) + "%";
+            } else {
+              txt = fmt(v);
+            }
+            row.appendChild(el("span", "val", txt));
+          }
+        } else if (state_ === "unavailable") {
+          row.appendChild(el("span", "val", "not exposed"));
+        } else {
+          row.appendChild(el("span", "val", "pending"));
+        }
+
+        if (d.note) row.appendChild(el("span", "caveat", d.note));
+        dims.appendChild(row);
+      });
+      card.appendChild(dims);
+
+      /* --- footer: vocabulary + constraint --- */
+      var foot = el("div", "bp-foot");
+      foot.appendChild(el("div", "lbl", "The platform's own metric names"));
+      var vocab = el("div", "vocab");
+      Object.keys(p.metrics_vocabulary || {}).forEach(function (k) {
+        var r = el("div", "row");
+        r.appendChild(el("span", "k", k));
+        r.appendChild(el("span", "v", p.metrics_vocabulary[k]));
+        vocab.appendChild(r);
+      });
+      foot.appendChild(vocab);
+
+      foot.appendChild(el("div", "lbl", "Constraint"));
+      foot.appendChild(el("div", "txt", p.constraint));
+      if (p.vocab_note) {
+        foot.appendChild(el("div", "lbl", "Worth knowing"));
+        foot.appendChild(el("div", "txt", p.vocab_note));
+      }
+      card.appendChild(foot);
+
+      host.appendChild(card);
+    });
+  }
+
+  /* ------------------------------------------------------ reader profile */
+
+  function renderProfile() {
+    var host = document.getElementById("profile-body");
+    host.innerHTML = "";
+    var profile = (state.audience && state.audience.profile) || {};
+    var plats = Object.keys(profile);
+    document.getElementById("profile-empty").hidden = plats.length > 0;
+
+    plats.forEach(function (plat) {
+      var dims = profile[plat];
+      var block = el("div", "rp");
+
+      var head = el("div", "rp-head");
+      head.appendChild(el("h4", "rp-plat", plat));
+      head.appendChild(el("span", "rp-dims",
+        Object.keys(dims).length + " dimension" +
+        (Object.keys(dims).length === 1 ? "" : "s")));
+      block.appendChild(head);
+
+      Object.keys(dims).forEach(function (dim) {
+        var segs = dims[dim];
+        var drow = el("div", "rp-dim");
+        drow.appendChild(el("span", "rp-dimname", dim));
+        segs.forEach(function (s) {
+          var pct = s.value_pct === null || s.value_pct === undefined
+            ? null : s.value_pct;
+          var line = el("div", "rp-seg");
+          var lbl = el("span", "s");
+          lbl.appendChild(el("span", "segname", s.segment));
+          if (s.sample_note) {
+            lbl.appendChild(el("span", "note", s.sample_note));
+          }
+          line.appendChild(lbl);
+          var track = el("span", "track");
+          var fill = document.createElement("i");
+          fill.style.width = (pct === null ? 0 : pct) + "%";
+          track.appendChild(fill);
+          line.appendChild(track);
+          line.appendChild(el("span", "pct", pct === null ? "—" : pct + "%"));
+          drow.appendChild(line);
+        });
+        block.appendChild(drow);
+      });
+      host.appendChild(block);
+    });
+  }
+
+  function renderAudience() {
+    var body = document.getElementById("audience-body");
+    body.innerHTML = "";
+    var daily = (state.audience && state.audience.daily) || [];
+    document.getElementById("audience-empty").hidden = daily.length > 0;
+    daily.forEach(function (d) {
+      var tr = el("tr");
+      var td = el("td");
+      td.textContent = d.date;
+      tr.appendChild(td);
+      var tdP = el("td");
+      tdP.textContent = d.platform_label || d.platform_id;
+      tr.appendChild(tdP);
+      tr.appendChild(cell(d.followers, "num"));
+      tr.appendChild(cell(d.subscribers, "num"));
+      tr.appendChild(cell(d.paid_subs, "num"));
+      var tdM = el("td");
+      tdM.appendChild(methodPill(d.method));
+      tr.appendChild(tdM);
+      body.appendChild(tr);
+    });
+  }
+
+  /* ----------------------------------------------------------- drafts */
+
+  function renderDrafts() {
+    var body = document.getElementById("draft-body");
+    body.innerHTML = "";
+    var drafts = (state.drafts && state.drafts.drafts) || [];
+    document.getElementById("draft-empty").hidden = drafts.length > 0;
+
+    var API_PLATFORMS = ["threads", "reddit", "linkedin"];
+    var MANUAL_NOTES = {
+      "substack": "no official write API — copy the draft into the editor",
+      "zhihu": "no public API — and the version must be rewritten, not translated"
+    };
+
+    drafts.forEach(function (d) {
+      var tr = el("tr");
+
+      var tdP = el("td");
+      tdP.textContent = d.platform;
+      tdP.style.fontFamily = "var(--mono)";
+      tdP.style.fontSize = "12px";
+      tr.appendChild(tdP);
+
+      var tdS = el("td");
+      tdS.appendChild(el("span", "pill " + (d.status === "ready" ? "api" : "manual"),
+                        d.status));
+      tr.appendChild(tdS);
+
+      var limit = d.limit ? parseInt(d.limit, 10) : null;
+      var tdL = el("td", "num");
+      tdL.textContent = d.chars + (limit ? " / " + limit : "");
+      if (limit && d.chars > limit) {
+        tdL.style.color = "var(--warn)";
+        tdL.textContent += " over";
+      }
+      tr.appendChild(tdL);
+
+      var tdR = el("td");
+      tdR.appendChild(el("span", "pill " +
+        (API_PLATFORMS.indexOf(d.platform) >= 0 ? "api" : "manual"),
+        API_PLATFORMS.indexOf(d.platform) >= 0 ? "API" : "manual"));
+      tr.appendChild(tdR);
+
+      var tdC = el("td", "muted");
+      tdC.textContent = MANUAL_NOTES[d.platform] || d.constraint || "";
+      tr.appendChild(tdC);
+
+      body.appendChild(tr);
+    });
+  }
+
+  /* ------------------------------------------------------- performance */
+
+  function renderFilters() {
+    var host = document.getElementById("filters");
+    host.innerHTML = "";
+    var labels = {};
+    (state.metrics && state.metrics.posts || []).forEach(function (p) {
+      labels[p.platform_id] = p.platform_label || p.platform_id;
+    });
+    var platforms = ["all"];
+    Object.keys(labels).forEach(function (pid) {
+      if (platforms.indexOf(pid) === -1) platforms.push(pid);
+    });
+    platforms.forEach(function (pid) {
+      var b = el("button", null, pid === "all" ? "All" : labels[pid]);
+      b.setAttribute("aria-pressed", state.filter === pid ? "true" : "false");
+      b.addEventListener("click", function () {
+        state.filter = pid;
+        renderFilters();
+        renderPosts();
+      });
+      host.appendChild(b);
+    });
+  }
+
+  function renderPosts() {
+    var body = document.getElementById("posts-body");
+    body.innerHTML = "";
+    var all = (state.metrics && state.metrics.posts) || [];
+    var rows = all.filter(function (p) {
+      return state.filter === "all" || p.platform_id === state.filter;
+    });
+    document.getElementById("posts-empty").hidden = rows.length > 0;
+
+    rows.forEach(function (p) {
+      var tr = el("tr");
+
+      var td = el("td", "title");
+      if (p.url) {
+        var a = el("a", null, p.title || "(untitled)");
+        a.href = p.url; a.target = "_blank"; a.rel = "noopener";
+        td.appendChild(a);
+      } else {
+        td.appendChild(document.createTextNode(p.title || "(untitled)"));
+      }
+      var bits = [];
+      if (p.published_at) bits.push(String(p.published_at).slice(0, 10));
+      if (p.language) bits.push(p.language);
+      if (p.topic) bits.push(p.topic);
+      bits.push(p.snapshot_count + " snapshot" + (p.snapshot_count === 1 ? "" : "s"));
+      td.appendChild(el("span", "sub", bits.join(" · ")));
+      tr.appendChild(td);
+
+      var tdP = el("td");
+      tdP.textContent = p.platform_label || p.platform_id;
+      tr.appendChild(tdP);
+
+      tr.appendChild(cell(p.views !== null && p.views !== undefined ? p.views : p.impressions, "num"));
+      tr.appendChild(cell(p.likes, "num"));
+      tr.appendChild(cell(p.comments !== null && p.comments !== undefined ? p.comments : p.replies, "num"));
+      tr.appendChild(cell(p.shares !== null && p.shares !== undefined ? p.shares : p.reposts, "num"));
+
+      var tdM = el("td");
+      tdM.appendChild(methodPill(p.metric_method));
+      tr.appendChild(tdM);
+
+      body.appendChild(tr);
+    });
+  }
+
+  function renderTotals() {
+    var body = document.getElementById("totals-body");
+    body.innerHTML = "";
+    var totals = (state.metrics && state.metrics.totals_by_platform) || {};
+    var labels = {};
+    (state.metrics && state.metrics.posts || []).forEach(function (p) {
+      labels[p.platform_id] = p.platform_label || p.platform_id;
+    });
+
+    Object.keys(totals).forEach(function (pid) {
+      var t = totals[pid];
+      var tr = el("tr");
+      var td = el("td");
+      td.textContent = labels[pid] || pid;
+      tr.appendChild(td);
+      tr.appendChild(cell(t.posts, "num"));
+      tr.appendChild(cell(t.views, "num"));
+      tr.appendChild(cell(t.likes, "num"));
+      tr.appendChild(cell(t.comments, "num"));
+      tr.appendChild(cell(t.shares, "num"));
+      tr.appendChild(cell(t.views_coverage ? t.views_coverage + "/" + t.posts : null, "num"));
+      body.appendChild(tr);
+    });
+  }
+
+  /* -------------------------------------------------------- behaviour */
+
+  function renderSignalMix() {
+    var host = document.getElementById("signal-mix");
+    host.innerHTML = "";
+    var l2 = (state.analysis && state.analysis.l2) || {};
+    var mix = l2.signal_mix || [];
+    if (!mix.length) {
+      host.appendChild(el("div", "empty",
+        "No interaction data collected yet — no platform has exposed a metric for this piece."));
+      return;
+    }
+    var max = 0;
+    mix.forEach(function (m) { if (m.count > max) max = m.count; });
+
+    mix.forEach(function (m) {
+      var row = el("div", "barrow");
+      row.appendChild(el("span", "lbl", m.signal + " — " + m.label));
+      var track = el("span", "track");
+      var fill = document.createElement("i");
+      fill.style.width = (max ? (m.count / max) * 100 : 0) + "%";
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el("span", "pct",
+        m.share_pct === null ? "—" : m.share_pct + "%"));
+      host.appendChild(row);
+    });
+  }
+
+  function renderTopics() {
+    var body = document.getElementById("topic-body");
+    body.innerHTML = "";
+    var topics = ((state.analysis && state.analysis.l2) || {}).by_topic || [];
+    document.getElementById("topic-empty").hidden = topics.length > 0;
+    topics.forEach(function (t) {
+      var tr = el("tr");
+      var td = el("td");
+      td.textContent = t.topic;
+      tr.appendChild(td);
+      tr.appendChild(cell(t.posts, "num"));
+      tr.appendChild(cell(t.avg_engagement_rate === null ? null :
+                          t.avg_engagement_rate + "%", "num"));
+      tr.appendChild(cell(t.avg_saves, "num"));
+      tr.appendChild(cell(t.avg_shares, "num"));
+      tr.appendChild(cell(t.avg_comments, "num"));
+      body.appendChild(tr);
+    });
+  }
+
+  function renderDecay() {
+    var body = document.getElementById("decay-body");
+    body.innerHTML = "";
+    var decay = ((state.analysis && state.analysis.l2) || {}).decay || [];
+    document.getElementById("decay-empty").hidden = decay.length > 0;
+    decay.forEach(function (d) {
+      var tr = el("tr");
+      var td = el("td");
+      td.textContent = d.topic;
+      tr.appendChild(td);
+      var tdB = el("td");
+      tdB.textContent = d.best_platform + " " + d.best_rate + "%";
+      tr.appendChild(tdB);
+      var tdW = el("td");
+      tdW.textContent = d.worst_platform + " " + d.worst_rate + "%";
+      tr.appendChild(tdW);
+      tr.appendChild(cell(d.spread, "num"));
+      body.appendChild(tr);
+    });
+  }
+
+  function renderLimits() {
+    var list = document.getElementById("limits-list");
+    list.innerHTML = "";
+    var limits = ((state.analysis && state.analysis.l2) || {}).limits || [];
+    document.getElementById("limits-empty").hidden = limits.length > 0;
+    limits.forEach(function (t) {
+      var li = el("li", null, t);
+      li.style.marginBottom = "7px";
+      list.appendChild(li);
+    });
+  }
+
+  /* --------------------------------------------------------- semantic */
+
+  function renderSemantic() {
+    var l3 = (state.analysis && state.analysis.l3) || {};
+
+    var status = document.getElementById("semantic-status");
+    status.innerHTML = "";
+    if (l3.status === "no_data" || l3.comments === 0) {
+      var n = el("div", "notice");
+      n.appendChild(el("strong", null, "No reader text collected yet. "));
+      n.appendChild(document.createTextNode(
+        "Reddit's API exposes comments on your own posts and is wired up. " +
+        "Substack's comments need a session cookie, and LinkedIn and Zhihu " +
+        "expose no read API at all — for those, paste the comments into a " +
+        "manual snapshot."));
+      status.appendChild(n);
+    }
+
+    var qbody = document.getElementById("question-body");
+    qbody.innerHTML = "";
+    var questions = l3.open_questions || [];
+    document.getElementById("question-empty").hidden = questions.length > 0;
+    questions.forEach(function (q) {
+      var tr = el("tr");
+      var tdQ = el("td", "qtext");
+      tdQ.appendChild(el("span", "mark", "?"));
+      tdQ.appendChild(document.createTextNode(q.text));
+      tr.appendChild(tdQ);
+      var tdP = el("td", "muted");
+      tdP.textContent = q.post_title || "—";
+      tr.appendChild(tdP);
+      var tdPl = el("td");
+      tdPl.textContent = q.platform_id || "—";
+      tdPl.style.fontFamily = "var(--mono)";
+      tdPl.style.fontSize = "11.5px";
+      tr.appendChild(tdPl);
+      qbody.appendChild(tr);
+    });
+
+    var cbody = document.getElementById("cluster-body");
+    cbody.innerHTML = "";
+    var clusters = l3.clusters || [];
+    document.getElementById("cluster-empty").hidden = clusters.length > 0;
+    clusters.forEach(function (c) {
+      var wrap = el("div", "cluster");
+      var head = el("div", "cluster-head");
+      head.appendChild(document.createTextNode(c.label));
+      head.appendChild(el("span", "meta",
+        c.size + " comment" + (c.size === 1 ? "" : "s") +
+        " · " + c.questions + " question" + (c.questions === 1 ? "" : "s")));
+      wrap.appendChild(head);
+      var list = el("ul");
+      c.members.forEach(function (m) {
+        var li = el("li", m.is_question ? "is-q" : null, m.text);
+        list.appendChild(li);
+      });
+      wrap.appendChild(list);
+      cbody.appendChild(wrap);
+    });
+
+    if (l3.limits && l3.limits.length) {
+      var lim = el("div", "notice");
+      lim.appendChild(el("strong", null, "What this cannot tell you: "));
+      lim.appendChild(document.createTextNode(l3.limits.join(" ")));
+      cbody.appendChild(lim);
+    }
+  }
+
+  /* --------------------------------------------------------- coverage */
+
+  function renderCoverage() {
+    var body = document.getElementById("coverage-body");
+    body.innerHTML = "";
+    var cov = (state.overview && state.overview.platform_coverage) || [];
+    var statusText = {
+      full_api: "Full API", partial_api: "Partial API", manual_only: "Manual only"
+    };
+    cov.forEach(function (c) {
+      var tr = el("tr");
+      var td = el("td");
+      td.textContent = c.label;
+      td.style.fontWeight = "500";
+      tr.appendChild(td);
+      var tdS = el("td");
+      tdS.appendChild(el("span", "pill " + (c.api_status === "full_api" ? "api" :
+                    c.api_status === "manual_only" ? "manual" : "import"),
+                    statusText[c.api_status] || c.api_status));
+      tr.appendChild(tdS);
+      tr.appendChild(cell(c.posts_tracked, "num"));
+      var tdN = el("td", "muted");
+      tdN.textContent = c.notes || "";
+      tr.appendChild(tdN);
+      body.appendChild(tr);
+    });
+  }
+
+  /* ------------------------------------------------------------- boot */
+
+  function renderAll() {
+    renderStamp();
+    renderKpis();
+    renderBlueprint();
+    renderProfile();
+    renderAudience();
+    renderDrafts();
+    renderFilters();
+    renderPosts();
+    renderTotals();
+    renderSignalMix();
+    renderTopics();
+    renderDecay();
+    renderLimits();
+    renderSemantic();
+    renderCoverage();
+  }
+
+  Promise.all([
+    loadJson("overview.json"),
+    loadJson("metrics.json"),
+    loadJson("audience.json"),
+    loadOptional("analysis.json"),
+    loadOptional("drafts.json"),
+    loadOptional("blueprint.json")
+  ]).then(function (res) {
+    state.overview = res[0];
+    state.metrics = res[1];
+    state.audience = res[2];
+    state.analysis = res[3];
+    state.drafts = res[4];
+    state.blueprint = res[5];
+    renderAll();
+  }).catch(function (err) {
+    var host = document.getElementById("load-error");
+    if (host) {
+      host.innerHTML = "";
+      var n = el("div", "notice");
+      n.appendChild(el("strong", null, "No exported data yet. "));
+      n.appendChild(document.createTextNode("Run "));
+      n.appendChild(el("code", null, "python hub/collect.py"));
+      n.appendChild(document.createTextNode(" then "));
+      n.appendChild(el("code", null, "python hub/export.py"));
+      n.appendChild(document.createTextNode(". (" + err.message + ")"));
+      host.appendChild(n);
+    }
+    document.getElementById("stamp").textContent = "No export found.";
+  });
+})();
+</script>
+
+</body>
+</html>

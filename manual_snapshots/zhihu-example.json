@@ -1,0 +1,39 @@
+{
+  "platform": "zhihu",
+  "_howto": "Copy this file, fill in the numbers from the Zhihu creator centre, and import it with: python hub/collect.py --import <file>. Rows are stored with method='manual'.",
+  "captured_at": "2026-12-02T21:00:00+08:00",
+  "source_label": "知乎创作中心 — 内容分析",
+
+  "posts": [
+    {
+      "external_id": "REPLACE_ME",
+      "url": "https://zhuanlan.zhihu.com/p/REPLACE_ME",
+      "title": "学生为什么愿意为 AI 付费",
+      "published_at": null,
+      "language": "zh-Hans",
+      "format": "longform",
+      "topic": "ai-economy",
+      "metrics": {
+        "views": null,
+        "likes": null,
+        "comments": null
+      }
+    }
+  ],
+
+  "audience": [
+    {
+      "date": "2026-12-02",
+      "followers": null
+    }
+  ],
+
+  "profile": [
+    {
+      "dimension": "gender",
+      "segment": "male",
+      "value_pct": null,
+      "sample_note": "知乎创作中心 — 读者画像"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "platform": "linkedin",
+  "_howto": "Copy this file, paste the comments you can see in the LinkedIn app, and import with: python hub/collect.py --import manual_snapshots/linkedin-comments-2026-12-02.json",
+  "_note": "Setting 'theme' is the strongest signal the reader-language layer has — it marks a theme as confirmed by a person rather than inferred from word patterns.",
+  "captured_at": "2026-12-02T22:30:00+08:00",
+  "source_label": "LinkedIn app — post comments",
+  "post_title": "Students are paying for AI. The interesting question is what comes back.",
+  "comments": [
+    {
+      "author": "REPLACE_ME",
+      "text": "REPLACE_ME",
+      "observed_at": "2026-12-02T21:10:00+08:00",
+      "theme": null
+    }
+  ]
+}

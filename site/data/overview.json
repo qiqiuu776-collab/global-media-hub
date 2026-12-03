@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-12-03T02:39:17+09:00",
+  "total_posts": 1,
+  "metric_rows_api": 2,
+  "metric_rows_manual": 0,
+  "platform_coverage": [
+    {
+      "id": "substack",
+      "label": "Substack",
+      "api_status": "partial_api",
+      "notes": "public post + subscriber endpoints; impressions need a session cookie",
+      "posts_tracked": 1
+    },
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "api_status": "manual_only",
+      "notes": "w_member_social open for publishing; r_member_social closed to new apps, member analytics gated behind Community Management review",
+      "posts_tracked": 0
+    },
+    {
+      "id": "threads",
+      "label": "Threads",
+      "api_status": "full_api",
+      "notes": "official API; no app review needed to read own account, demographics need >= 100 followers",
+      "posts_tracked": 0
+    },
+    {
+      "id": "reddit",
+      "label": "Reddit",
+      "api_status": "full_api",
+      "notes": "official OAuth script app; impressions are advertiser-only",
+      "posts_tracked": 0
+    },
+    {
+      "id": "zhihu",
+      "label": "Zhihu",
+      "api_status": "manual_only",
+      "notes": "developer.zhihu.com (2026-05) exposes content and search, not creator reading metrics",
+      "posts_tracked": 0
+    }
+  ],
+  "platforms_with_api": 2,
+  "platforms_manual_only": 2
+}

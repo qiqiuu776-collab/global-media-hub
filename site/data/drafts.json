@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-12-03T02:39:17+09:00",
+  "drafts": [
+    {
+      "slug": "are-students-getting-their-moneys",
+      "platform": "linkedin",
+      "status": "ready",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "topic": "ai-economy",
+      "language": "en",
+      "chars": 952,
+      "limit": "3000",
+      "constraint": "aim for 150–300 words; the first two lines carry the click",
+      "path": "content/platforms/are-students-getting-their-moneys/linkedin.md"
+    },
+    {
+      "slug": "are-students-getting-their-moneys",
+      "platform": "reddit",
+      "status": "ready",
+      "title": "Is paying for AI actually worth it as a student?",
+      "topic": "ai-economy",
+      "language": "en",
+      "chars": 227,
+      "limit": "40000",
+      "constraint": "no link in the body; lead with a question, not a pitch",
+      "path": "content/platforms/are-students-getting-their-moneys/reddit.md"
+    },
+    {
+      "slug": "are-students-getting-their-moneys",
+      "platform": "substack",
+      "status": "ready",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "topic": "ai-economy",
+      "language": "en",
+      "chars": 3421,
+      "limit": "100000",
+      "constraint": "long-form; the argument carries the piece",
+      "path": "content/platforms/are-students-getting-their-moneys/substack.md"
+    },
+    {
+      "slug": "are-students-getting-their-moneys",
+      "platform": "threads",
+      "status": "ready",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "topic": "ai-economy",
+      "language": "en",
+      "chars": 227,
+      "limit": "500",
+      "constraint": "500 characters, UTF-8 bytes counted by Meta — emoji cost more",
+      "path": "content/platforms/are-students-getting-their-moneys/threads.md"
+    },
+    {
+      "slug": "are-students-getting-their-moneys",
+      "platform": "zhihu",
+      "status": "needs_input",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "topic": "ai-economy",
+      "language": "en",
+      "chars": 2613,
+      "limit": "100000",
+      "constraint": "800–1000 Chinese characters; rewrite, do not translate",
+      "path": "content/platforms/are-students-getting-their-moneys/zhihu.md"
+    }
+  ],
+  "counts": {
+    "total": 5,
+    "ready": 4,
+    "needs_input": 1,
+    "api_publishable": 3
+  }
+}
