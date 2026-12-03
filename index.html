@@ -103,6 +103,18 @@
   #card .ph{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin:2px 0 15px;
     box-shadow:0 2px 12px rgba(90,60,60,.16)}
   #card p{font-size:14px;line-height:1.72;color:#5C4C53;margin:0 0 11px}
+  /* the numbered sections inside a card: a small heading over a short list */
+  #card .blk{margin:0 0 16px}
+  #card .blk h4{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:#A9767E;
+    margin:0 0 8px;font-weight:600}
+  #card .blk.grp{border-top:1px solid var(--rule);margin:20px 0 12px;padding-top:14px}
+  #card .blk.grp h4{color:var(--ink3);margin:0}
+  #card .blk ul{margin:0;padding-left:15px}
+  #card .blk li{font-size:13.5px;line-height:1.7;color:#5C4C53;margin:0 0 7px}
+  #card .blk li::marker{color:#D3A9A2}
+  #card .blk p{font-size:14px;line-height:1.72;color:#5C4C53;margin:0 0 9px}
+  #card p.note{font-family:var(--serif);font-style:italic;font-size:15.5px;line-height:1.6;
+    color:#7A6870;border-left:2px solid var(--gold);padding-left:13px;margin:16px 0 0}
   #card .rows{border-top:1px solid var(--rule);margin-top:14px;padding-top:4px}
   #card .row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
   #card .row:last-child{border-bottom:0}
@@ -136,7 +148,13 @@
   #qa .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 34px}
   #qa .kv .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
   #qa .kv .v{font-size:14.5px;color:#4A3C42;line-height:1.6}
-  #qa .job{border-top:1px solid var(--rule);padding-top:18px;margin-top:6px}
+  #qa .job{border-top:0;padding-top:0;margin-top:0}
+  #qa .blk h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#B05C6A;margin:20px 0 8px}
+  #qa .blk.grp{border-top:1px solid var(--rule);margin:22px 0 12px;padding-top:16px}
+  #qa .blk.grp h4{color:var(--ink3);margin:0}
+  #qa .blk p{margin:0 0 10px}
+  #qa p.note{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.65;color:var(--ink2);
+    border-left:2px solid var(--accent);padding-left:14px;margin:16px 0 0;max-width:62ch}
   #qa .job .when{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
   #qa ul{margin:8px 0 0;padding-left:18px}
   #qa li{font-size:14.5px;line-height:1.72;color:#54454C;margin-bottom:5px}
@@ -231,77 +249,103 @@ en: {
   hintIdle:"Choose where to begin", hintWalk:"Click anywhere to walk to the next stop",
   me:"You",
   backScene:"Back to the scene", sceneTag:"Scene 1 · The Architecture World",
+  lead:"English major, digging into how information, markets and people connect across borders.",
+  sub:"Shanghai Ocean University · Inha University · Class of 2028",
   stops:[
-    { label:"About Me", kicker:"About", title:"About Me", photo:PHOTO,
-      body:["I’m Liu Yue, an English major at Shanghai Ocean University, exploring the intersection of international business, global affairs, and digital research.",
-        "My academic and project experiences have taken me beyond traditional language studies, toward understanding how information, markets, institutions, and people connect across borders.",
-        "I enjoy turning scattered information into structured knowledge, and translating complex ideas into practical systems and accessible content.",
-        "I believe understanding global affairs requires more than following events — it requires understanding the systems and relationships behind them."],
-      rows:[["Focus","Cross-border business, outbound operations, market research"],
-            ["Tools","Python, SQL, data pipelines, API integration"],
-            ["Languages","Chinese (native) · English (advanced) · Korean (basic)"]], links:[] },
-    { label:"Education", kicker:"Education", title:"Where I studied",
-      body:["Shanghai Ocean University — Bachelor of Arts in English. Undergraduate, junior year.",
-        "Inha University, South Korea — exchange student, Business Administration.",
-        "My degree is in language; my work is in global business, technology and energy."],
-      rows:[["2023—","Shanghai Ocean University · BA in English"],
-            ["2026 Fall","Inha University · Business Administration"],
-            ["Focus","Global Research · Digital Projects · International Business"]], links:[] },
-    { label:"Experience", kicker:"Experience", title:"SMM — Shanghai Metals Market",
-      body:["Overseas Market Intern. International market research and English-language content, plus overseas audience work for the Africa Critical Minerals Conference 2026."],
-      rows:[["Role","Overseas Market Intern"],
+    { label:"About Me", kicker:"About", title:"About Me", qh:"About",
+      body:[
+        "I’m Liu Yue, originally from Inner Mongolia and raised in the Beijing–Hebei region. I’m currently studying English at Shanghai Ocean University — a university with a rather fishy reputation, and a major people occasionally joke is endangered.",
+        "Figuring out what an English major can do beyond the classroom has gradually led me toward a much wider world. I’ve become increasingly interested in how information travels, how markets work, and how institutions and people interact across borders.",
+        "I enjoy digging through scattered information, connecting the dots, and turning random discoveries into something more meaningful. Whether I’m researching an international event or building a content workflow, I find satisfaction in bringing order to chaos.",
+        "To me, understanding global affairs means more than keeping up with headlines. It’s about looking for the connections, underlying logic, and stories behind them. But I don’t want to remain just another person watching current-affairs videos and scrolling through international news websites. I want to find out where a combination of an English major’s language skills and a curiosity about the world might take me."
+      ],
+      rows:[["From","Inner Mongolia · raised in Beijing–Hebei"],
+            ["Studying","English · Shanghai Ocean University"],
+            ["Exploring","International business · global affairs · digital research"]],
+      links:[] },
+
+    { label:"Education", kicker:"Education", title:"My Academic Journey", qh:"Education",
+      body:[
+        "As I mentioned earlier, I grew up between Beijing and Hebei. Well, my time in Beijing was limited to a brief and largely forgettable stint in kindergarten. After that came a 12-year journey of “escaping” Hebei.",
+        "During high school, I also had the “privilege” of surviving a year at Hengshui Experimental High School. Looking back, though, I’m grateful that the experience eventually brought me to Shanghai Ocean University, where I’m now a third-year student.",
+        "Currently, I’m spending my junior year’s first semester on exchange at Inha University in South Korea, taking courses in Business Administration."
+      ],
+      note:"And just like that, my academic journey has taken me from Beijing and Hebei to Shanghai, and now, all the way to South Korea.",
+      rows:[["Beijing & Hebei","12 years of “escaping” Hebei"],
+            ["High school","Hengshui Experimental High School · one year"],
+            ["2023—","Shanghai Ocean University · BA in English"],
+            ["2026 Fall","Inha University, South Korea · Business Administration"]],
+      links:[] },
+
+    { label:"Experience", kicker:"Experience", title:"SMM — Shanghai Metals Market", qh:"Experience",
+      body:["Overseas Business Development at SMM — overseas client development, international conference coordination, and English-language content operations."],
+      blocks:[
+        {h:"01 — Overseas Business Development", items:[
+          "Followed up with approximately 35 qualified international prospects, resulting in 15 customer registrations and conference attendees, representing a conversion rate of approximately 43%."]},
+        {h:"02 — International Cooperation & Conference Coordination", items:[
+          "Liaised with Zambian government institutions, Chinese diaspora associations, and local chambers of commerce to support international partnership development.",
+          "Participated in international guest outreach and conference coordination for the 2026 Africa Critical Minerals Conference (ACM 2026).",
+          "Assisted in corporate and institutional communications, as well as the coordination of sponsor visibility and promotional benefits."]},
+        {h:"03 — Content & Digital Operations", items:[
+          "Planned and produced English-language LinkedIn content to support overseas market promotion.",
+          "Contributed to content planning and production for the conference’s WeChat Official Account, supporting industry information dissemination and audience engagement.",
+          "Developed an SOP for SMM’s nickel pig iron (NPI) price-related LinkedIn posts, standardizing content presentation and publishing workflows."]}
+      ],
+      rows:[["Role","Overseas Business Development"],
             ["Market","Critical minerals · Africa"],
-            ["Scope","Market research · English content · Overseas engagement"]],
-      links:[["Full profile","#"]] },
-    { label:"Projects", kicker:"Projects", title:"Things I built",
-      body:["Global Media Hub — an independent digital research platform that organises global affairs, regional intelligence and international information into a structured knowledge system, with a publishing pipeline across five platforms and a data layer tracking what each piece actually performs.",
-        "The Student AI Economy — a published feature built on a survey of 1,503 students, a working paper on who pays for AI in the UK, and subscription-retention data — including which of those three could not actually answer the question.",
-        "ReadingDojo — an automated reading-note system that pulls from twelve international sources each morning and renders annotated English notes into mobile-format pages designed to be published as-is.",
-        "Zhi An You — university research on algorithm-assisted travel planning for time-constrained students, with safety thresholds built on walking distance and student-rail discounts."],
-      rows:[["Global Media Hub","Research · Data pipeline · Editorial"],
-            ["ReadingDojo","Python · RSS · Automation"],
-            ["Zhi An You","Research design · Prompt architecture"]],
-      links:[["Dashboard","#"],["ReadingDojo","#"]] },
-    { label:"Interests", kicker:"Interests & Contact", title:"Where I’m heading",
-      body:["I aim to build a career at the intersection of international business, global market research, and strategic communications — particularly in cross-border collaboration, market intelligence, and turning complex information into actionable insights.",
-        "Outside work: reading, hiking, history, international affairs, travel, writing, language learning."],
-      rows:[["Reading","Hiking · History · International Affairs"],
-            ["Travel","Writing · Language learning"],
-            ["Next","International business · Market research · Strategy"]],
+            ["Scope","Client development · Conference coordination · English content"]],
+      links:[] },
+
+    { label:"Projects", kicker:"Projects", title:"Things I built", qh:"Projects",
+      body:["Independent work on one side, coursework on the other — both of them are about getting hold of a large amount of scattered information and making it useful."],
+      blocks:[
+        {h:"A — Independent Projects", group:true},
+        {h:"01 — Global Media Hub", items:[
+          "An AI-powered project focused on global news research and content operations.",
+          "Developed an AI-assisted content production SOP, producing 2 original articles and 14 platform-adapted posts.",
+          "Website prototype completed; not yet officially launched."]},
+        {h:"02 — Global Intelligence Hub", items:[
+          "A knowledge base focused on global regions and country research.",
+          "Compiled information on country backgrounds, international affairs, and regional economies.",
+          "Established a GitHub repository with initial research content."]},
+        {h:"B — Academic Projects", group:true},
+        {h:"01 — AI Data Centers & Environmental Impact", items:[
+          "Explored the environmental impact of AI data centers, focusing on water consumption and related social concerns.",
+          "Completed thematic research, a group presentation, and interactive activities."]},
+        {h:"02 — Building Meaningful Connections", items:[
+          "Explored cross-cultural communication between Korean and international students.",
+          "Developed practical proposals, with implementation currently underway."]}
+      ],
+      rows:[["Global Media Hub","AI-assisted research · Content SOP · Web publishing"],
+            ["Global Intelligence Hub","Country research · GitHub knowledge base"],
+            ["Academic","AI & environment · Cross-cultural communication"]],
+      links:[] },
+
+    { label:"Interests", kicker:"Interests & Contact", title:"What’s Next", qh:"Interests",
+      blocks:[
+        {h:"Things I Like to Explore", p:"From international business and global news to market trends and the history of different countries, I’m curious about how the world works. I also enjoy exploring things that may seem unrelated at first but are often connected in ways worth discovering."},
+        {h:"In My Free Time", p:"I usually spend my time reading, hiking, travelling, writing, or getting lost in films and TV shows (Better Call Saul currently holds the top spot). Every now and then, I also find myself spending an unreasonable amount of time on questions that may serve absolutely no practical purpose but are simply too interesting to ignore. (For example, why do most cats in Korea seem to have something against me?)"},
+        {h:"What’s Next", ps:[
+          "I’m determined to move beyond the classroom and explore fields beyond English studies, while keeping English as a tool I’ll continue learning and using throughout my life. I want to gain exposure to real business environments and international markets.",
+          "I’d like to learn more about how businesses operate in different countries and regions, and hopefully get involved in cross-border collaboration, market research, and international communications. More than just following the news or observing things from a distance, I want to develop the ability to investigate issues independently, evaluate information, and turn ideas into practical action. After all, ideas alone don’t get things done.",
+          "I haven’t set a fixed destination for my career just yet. Rather than rushing to figure everything out, I’d prefer to keep learning, gaining experience, and trying new things until I find something I’m genuinely interested in and willing to commit to in the long run.",
+          "For now, my plan is fairly straightforward: make the most of my remaining university years, gain more internship experience, and hopefully find my own little corner in the unpredictable job market of 2028. After a few years of working and saving money, I’d like to identify a field worth pursuing in depth and, if things work out, earn a relevant postgraduate degree on my own terms."
+        ]}
+      ],
+      rows:[["Reading","Hiking · Travelling · Writing · Films & TV"],
+            ["Curiosity","Markets · Country history · How things connect"],
+            ["Looking for","Cross-border work · Market research · International communications"]],
       links:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
         ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]] }
   ],
-  qa:[
-    {h:"About", h3:"Liu Yue", p:["I’m Liu Yue, an English major at Shanghai Ocean University, exploring the intersection of international business, global affairs, and digital research.",
-      "My academic and project experiences have taken me beyond traditional language studies, toward understanding how information, markets, institutions, and people connect across borders.",
-      "I enjoy turning scattered information into structured knowledge, and translating complex ideas into practical systems and accessible content.",
-      "I believe understanding global affairs requires more than following events — it requires understanding the systems and relationships behind them."]},
-    {h:"Education", items:[
-      {when:"Shanghai Ocean University", h3:"Bachelor of Arts in English", v:"Undergraduate · Junior Year", p:"English major, School of Foreign Languages."},
-      {when:"Inha University, South Korea", h3:"Exchange Student · Business Administration", v:"2026 Fall", p:""}]},
-    {h:"Experience", items:[
-      {when:"SMM — Shanghai Metals Market", h3:"Overseas Market Intern", v:"", p:"",
-       li:["Supported international market research and English-language content development.",
-           "Assisted with overseas audience engagement and event promotion.",
-           "Contributed to marketing materials for Africa Critical Minerals Conference 2026."]}]},
-    {h:"Projects", items:[
-      {when:"Global Media Hub", h3:"An independent digital research platform", v:"Lead",
-       p:"Organising global affairs, regional intelligence and international information into a structured knowledge system — with a publishing pipeline across five platforms and a data layer that tracks what each piece actually performs."},
-      {when:"The Student AI Economy", h3:"First published feature", v:"Substack",
-       p:"Built on a survey of 1,503 students, a working paper on who pays for AI in the UK, and subscription-retention data — including which of those three could not actually answer the question."},
-      {when:"ReadingDojo", h3:"Automated reading-note system", v:"Python · RSS · Automation",
-       p:"Pulls from twelve international sources each morning, pushes a digest to Feishu, and renders annotated English notes into mobile-format pages designed to be published as-is."},
-      {when:"Zhi An You", h3:"Student travel safety research", v:"Research design · Prompt architecture",
-       p:"University research project on algorithm-assisted travel planning for time-constrained students, with safety thresholds built on walking distance and student-rail discounts."}]},
+  qaExtra:[
     {h:"Skills", cols:[
       {k:"Languages", v:"Chinese (native) · English (advanced) · Korean (basic) · German (starting)"},
       {k:"Research", v:"Market research · Desk research · Information analysis"},
       {k:"Data & tools", v:"Excel · SQL (basic) · Python · Data organisation · API integration"},
-      {k:"Digital tools", v:"PowerPoint · Figma · Notion · Obsidian"},
-      {k:"Communication", v:"Content writing · Cross-cultural communication · Presentation development"},
+      {k:"Digital tools", v:"PowerPoint · Figma · Notion · Obsidian · GitHub"},
+      {k:"Communication", v:"Content writing · Cross-cultural communication · Conference coordination"},
       {k:"Knowledge", v:"Knowledge management · Information architecture · AI-assisted workflow design"}]},
-    {h:"Interests", tags:["Reading","Hiking","History","International Affairs","Travel","Writing","Language Learning"],
-      p:"I aim to build a career at the intersection of international business, global market research, and strategic communications — particularly in cross-border collaboration, market intelligence, and turning complex information into actionable insights."},
     {h:"Contact", kv:[{k:"Email",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
       {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
       cta:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
@@ -315,71 +359,102 @@ zh: {
   hintIdle:"选一个入口", hintWalk:"点击画面，走到下一个节点",
   me:"你",
   backScene:"回到场景", sceneTag:"场景一 · 建筑世界",
+  lead:"英语专业，把零散的信息挖成有用的知识。",
+  sub:"上海海洋大学 · 仁荷大学交换 · 2028 届",
   stops:[
-    { label:"关于我", kicker:"关于", title:"关于我", photo:PHOTO,
-      body:["我是刘悦，上海海洋大学英语专业学生，正在探索国际商务、全球事务与数字研究的交叉地带。",
-        "我的学业和项目经历把我带出了传统语言学的范围，转向理解信息、市场、制度与人如何跨国连接。",
-        "我喜欢把散落的信息整理成结构化的知识，把复杂的想法翻译成可用的系统和读得懂的内容。",
-        "我认为理解全球事务不只是追踪事件，而是要看清事件背后的系统与关系。"],
-      rows:[["关注","跨境业务、出海运营、市场研究"],["工具","Python、SQL、数据管道、API 集成"],
-            ["语言","中文（母语）· 英语（高级）· 韩语（基础）"]], links:[] },
-    { label:"教育", kicker:"教育", title:"我在哪里读过书",
-      body:["上海海洋大学 —— 英语文学学士，本科在读，大三。",
-        "韩国仁荷大学 —— 交换生，工商管理专业。",
-        "我的学位是语言，但我做的是全球商务、科技与能源。"],
-      rows:[["2023—","上海海洋大学 · 英语文学学士"],["2026 秋","仁荷大学 · 工商管理"],
-            ["方向","全球研究 · 数字项目 · 国际商务"]], links:[] },
-    { label:"实习", kicker:"实习", title:"SMM 上海有色金属市场",
-      body:["海外市场实习生。国际市场调研与英文内容开发，以及 2026 非洲关键矿产会议的海外受众运营。"],
-      rows:[["岗位","海外市场实习生"],["市场","关键矿产 · 非洲"],
-            ["范围","市场调研 · 英文内容 · 海外运营"]],
-      links:[["完整经历","#"]] },
-    { label:"项目", kicker:"项目", title:"我做过的东西",
-      body:["Global Media Hub —— 独立数字研究平台，把全球事务、区域情报与国际信息整理成结构化的知识系统，含五个平台的发布管道，以及记录每篇文章真实表现的数据层。",
-        "The Student AI Economy —— 已发表长文，建立在 1,503 份学生问卷、英国 AI 付费研究工作论文和订阅留存数据之上 —— 并写明这三份材料里哪一份其实回答不了问题。",
-        "ReadingDojo —— 自动化精读笔记系统，每天早上从十二个国际信源抓取，把带批注的英文笔记渲染成可直接发布的移动端页面。",
-        "智安游 —— 面向时间受限学生的算法辅助出行规划研究，安全阈值基于步行距离与学生铁路优惠建立。"],
-      rows:[["Global Media Hub","研究 · 数据管道 · 编辑"],
-            ["ReadingDojo","Python · RSS · 自动化"],
-            ["智安游","研究设计 · 提示词架构"]],
-      links:[["数据后台","#"],["ReadingDojo","#"]] },
-    { label:"兴趣", kicker:"兴趣与联系", title:"我要往哪里走",
-      body:["我的目标是深耕国际商务、全球市场研究与战略传播的交叉地带 —— 特别是跨境协作、市场情报，以及把复杂信息变成可执行的判断。",
-        "工作之外：阅读、徒步、历史、国际事务、旅行、写作、语言学习。"],
-      rows:[["阅读","徒步 · 历史 · 国际事务"],["旅行","写作 · 语言学习"],
-            ["下一步","国际商务 · 市场研究 · 战略传播"]],
+    { label:"关于我", kicker:"关于", title:"关于我", qh:"关于我",
+      body:[
+        "我是刘悦，来自内蒙古，成长在京冀，目前在沪上著名的钓鱼大学就读濒危专业英语。",
+        "在摸索英专生生存之道途中，逐渐逃脱出课本知识的禁锢，将日常接触处理的信息拓展到了更广阔的国际领域，关注信息、市场、制度与不同社会主体之间的跨国联系，探索国际商务、全球事务与数字研究的交叉地带。",
+        "我喜欢从纷杂的信息中寻找线索、梳理脉络，并尝试把零散的发现组织成有价值的知识。无论是研究一个国际事件，还是搭建一套内容工作流，我都享受从混乱走向清晰的过程。",
+        "对我而言，理解全球事务不只是追踪新闻与事件，更是不断寻找表象背后的联系、逻辑与答案。我也不满足于停留在键政一个被人反感的阶段，我想试试，英专生的 buff 叠加，泡在时政 up 主的视频和各国 times 新闻网站能把我带到哪里。"
+      ],
+      rows:[["来自","内蒙古 · 成长于京冀"],
+            ["在读","英语 · 上海海洋大学"],
+            ["在探索","国际商务 · 全球事务 · 数字研究"]],
+      links:[] },
+
+    { label:"教育", kicker:"教育", title:"求学轨迹", qh:"求学轨迹",
+      body:[
+        "前面说到我生长于京冀，其实在京只有幸经历过一段没什么记忆存在的幼儿园时光，之后踏上了 12 年的“逃离”河北的旅程，仅在周末反向通勤回北京的家。",
+        "高中还“有幸”在衡水实验中学存活了一年。但也感谢它把我带到了上海海洋大学，目前大三在读。",
+        "大三上学期也就是现在，人在韩国仁荷大学交换，专业工商管理方向。"
+      ],
+      note:"至此，求学地图从京冀一路延伸到了上海，再漂到了韩国。",
+      rows:[["京冀","12 年的“逃离”河北"],
+            ["高中","衡水实验中学 · 一年"],
+            ["2023—","上海海洋大学 · 英语文学学士"],
+            ["2026 秋","韩国仁荷大学 · 工商管理"]],
+      links:[] },
+
+    { label:"实习", kicker:"实习", title:"SMM 上海有色金属市场", qh:"实习经历",
+      body:["参与公司海外市场拓展与国际业务运营，围绕海外客户开发、国际会议协调及英文内容运营开展工作。"],
+      blocks:[
+        {h:"01 — 海外市场开发", items:[
+          "跟进约 35 位有效海外潜在客户，推动 15 位客户完成注册并参会。潜在客户转化率约 43%。"]},
+        {h:"02 — 国际合作与会议协调", items:[
+          "对接赞比亚当地政府机构、华人社团及商会等组织，协助拓展国际合作渠道。",
+          "参与 2026 年非洲关键矿产大会（ACM2026）的国际嘉宾邀约及会议协调。",
+          "协助推进企业及机构沟通、赞助商宣传权益协调等工作。"]},
+        {h:"03 — 内容与数字化运营", items:[
+          "负责部分英文 LinkedIn 内容的策划与制作，支持海外市场推广。",
+          "参与会议微信公众号内容策划与制作，支持行业信息传播及用户触达。",
+          "搭建 SMM 镍生铁（NPI）价格类 LinkedIn 内容发布 SOP，规范内容呈现与发布流程。"]}
+      ],
+      rows:[["岗位","海外市场开发"],
+            ["市场","关键矿产 · 非洲"],
+            ["范围","客户开发 · 会议协调 · 英文内容"]],
+      links:[] },
+
+    { label:"项目", kicker:"项目", title:"我做过的东西", qh:"我做过的东西",
+      body:["一边是自己做的项目，一边是课堂上的课题 —— 两边都在做同一件事：把大量散落的信息拿到手，再让它变得有用。"],
+      blocks:[
+        {h:"A — 自主项目", group:true},
+        {h:"01 — 跨平台双语时事观察（Global Media Hub）", items:[
+          "AI 驱动的全球新闻研究与内容运营项目。",
+          "建立 AI 内容生产 SOP，完成 2 篇原创文章及 14 篇平台适配内容。",
+          "已完成网站原型，尚未正式上线。"]},
+        {h:"02 — 云端大脑情报库（Global Intelligence Hub）", items:[
+          "全球区域与国家信息研究知识库。",
+          "整理国家背景、国际时事及区域经济信息。",
+          "已建立 GitHub 仓库并完成部分内容。"]},
+        {h:"B — 学术项目", group:true},
+        {h:"01 — AI 数据及其对环境的影响", items:[
+          "研究 AI 数据中心的水资源消耗、环境影响及社会争议。",
+          "完成专题研究、小组展示与互动活动设计。"]},
+        {h:"02 — 跨文化交流与连接", items:[
+          "探索韩国学生与国际学生之间的跨文化交流。",
+          "给出具体方案，方案落地在推进中。"]}
+      ],
+      rows:[["Global Media Hub","AI 辅助研究 · 内容 SOP · 网站发布"],
+            ["Global Intelligence Hub","国家研究 · GitHub 知识库"],
+            ["学术项目","AI 与环境 · 跨文化交流"]],
+      links:[] },
+
+    { label:"兴趣", kicker:"兴趣与联系", title:"我要往哪里走", qh:"我要往哪里走",
+      blocks:[
+        {h:"大量时间花在", p:"从国际商业到世界各地的新闻，从市场变化到不同国家的历史。我喜欢了解这个世界如何运转，也喜欢研究那些看起来毫无关联、实际上彼此联系的事情。"},
+        {h:"空闲时间", p:"大概会时在读书、徒步、旅行、写东西、沉迷影视作品（风骚律师在我这第一）。偶尔也会花时间在一些不知道有什么用、但就是很好奇的问题。（比如为什么大部分小韩的猫不理我）"},
+        {h:"下个阶段", ps:[
+          "我会坚定的走出研究英语相关的课堂（但会将它作为一门工具一生学习），接触更多真实的商业环境和国际市场。",
+          "我想多走进不同国家和地区，了解当地的商业环境和市场运作，也希望有机会参与跨境合作、市场研究和国际传播相关的工作。比起只关注新闻和表面的信息，我更想逐渐学会独立研究问题、判断信息，并把想法真正落实到实践中。最主要的不能空想。",
+          "目前还没有给自己设定一个特别固定的职业终点。比起急着确定答案，我更想通过学习、实践和不断尝试，找到真正感兴趣、也愿意长期投入的方向。初步想法是先通过所剩无几的大学时光中再积累一些实习经验，争取在未知的风云变化的 28 年就业市场中先找到一个萝卜坑。在积攒几年经历和金钱之后，找到余生可能专注的领域，靠自己去取得相关转的研究生学位。"
+        ]}
+      ],
+      rows:[["在读","读书 · 徒步 · 旅行 · 写东西 · 影视"],
+            ["好奇心","市场 · 各国历史 · 事物之间怎么连起来"],
+            ["想做的事","跨境合作 · 市场研究 · 国际传播"]],
       links:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
         ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]] }
   ],
-  qa:[
-    {h:"关于我", h3:"刘悦", p:["我是刘悦，上海海洋大学英语专业学生，正在探索国际商务、全球事务与数字研究的交叉地带。",
-      "我的学业和项目经历把我带出了传统语言学的范围，转向理解信息、市场、制度与人如何跨国连接。",
-      "我喜欢把散落的信息整理成结构化的知识，把复杂的想法翻译成可用的系统和读得懂的内容。",
-      "我认为理解全球事务不只是追踪事件，而是要看清事件背后的系统与关系。"]},
-    {h:"教育", items:[
-      {when:"上海海洋大学", h3:"英语文学学士", v:"本科在读 · 大三", p:"外国语学院 英语专业。"},
-      {when:"韩国仁荷大学", h3:"交换生 · 工商管理", v:"2026 年秋", p:""}]},
-    {h:"实习", items:[
-      {when:"SMM 上海有色金属市场", h3:"海外市场实习生", v:"", p:"",
-       li:["支持国际市场调研与英文内容开发。","协助海外受众运营与活动推广。","参与 2026 非洲关键矿产会议宣传物料制作。"]}]},
-    {h:"项目", items:[
-      {when:"Global Media Hub", h3:"独立数字研究平台", v:"主导",
-       p:"把全球事务、区域情报与国际信息整理成结构化的知识系统 —— 五个平台的发布管道，加一层记录每篇文章真实表现的数据层。"},
-      {when:"The Student AI Economy", h3:"第一篇长文", v:"Substack",
-       p:"建立在 1,503 份学生问卷、英国 AI 付费研究工作论文和订阅留存数据之上 —— 并写明这三份材料里哪一份其实回答不了问题。"},
-      {when:"ReadingDojo", h3:"自动化精读笔记系统", v:"Python · RSS · 自动化",
-       p:"每天早上从十二个国际信源抓取，摘要推送到飞书，再把带批注的英文笔记渲染成可直接发布的移动端页面。"},
-      {when:"智安游", h3:"学生出行安全研究", v:"研究设计 · 提示词架构",
-       p:"面向时间受限学生的算法辅助出行规划研究，安全阈值基于步行距离与学生铁路优惠建立。"}]},
+  qaExtra:[
     {h:"技能", cols:[
       {k:"语言", v:"中文（母语）· 英语（高级）· 韩语（基础）· 德语（入门）"},
-      {k:"研究", v:"市场研究 · 案头研究 · 信息分析"},
+      {k:"研究", v:"市场调研 · 案头研究 · 信息分析"},
       {k:"数据与工具", v:"Excel · SQL（基础）· Python · 数据整理 · API 集成"},
-      {k:"数字工具", v:"PowerPoint · Figma · Notion · Obsidian"},
-      {k:"沟通", v:"内容写作 · 跨文化沟通 · 演示开发"},
+      {k:"数字工具", v:"PowerPoint · Figma · Notion · Obsidian · GitHub"},
+      {k:"沟通", v:"内容写作 · 跨文化沟通 · 会议协调"},
       {k:"知识管理", v:"知识管理 · 信息架构 · AI 辅助工作流设计"}]},
-    {h:"兴趣", tags:["阅读","徒步","历史","国际事务","旅行","写作","语言学习"],
-      p:"我的目标是深耕国际商务、全球市场研究与战略传播的交叉地带 —— 特别是跨境协作、市场情报，以及把复杂信息变成可执行的判断。"},
     {h:"联系", kv:[{k:"邮箱",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
       {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
       cta:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
@@ -1380,28 +1455,47 @@ function applyLang(){
   if(openIdx!==null) openCard(openIdx);
   if(qaOpen) renderQA();
 }
+/* One set of words, two places. The card in the world and the one-page
+   version say the same thing, so the copy lives once and both read it. */
+function stopBody(sp){
+  let html='';
+  if(sp.body) for(const p of sp.body) html+='<p>'+p+'</p>';
+  if(sp.blocks) for(const b of sp.blocks){
+    html+='<div class="blk'+(b.group?' grp':'')+'">';
+    if(b.h) html+='<h4>'+b.h+'</h4>';
+    if(b.p) html+='<p>'+b.p+'</p>';
+    if(b.ps) for(const p of b.ps) html+='<p>'+p+'</p>';
+    if(b.items) html+='<ul>'+b.items.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+    html+='</div>';
+  }
+  if(sp.note) html+='<p class="note">'+sp.note+'</p>';
+  return html;
+}
+function stopRows(sp){
+  if(!sp.rows||!sp.rows.length) return '';
+  return '<div class="rows">'+sp.rows.map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>').join('')+'</div>';
+}
+function stopLinks(sp){
+  if(!sp.links||!sp.links.length) return '';
+  return '<div class="links">'+sp.links.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+'</a>').join('')+'</div>';
+}
 function renderQA(){
   const t=T(); let html='<h1>'+t.title+'</h1>'+
-    '<p class="lead">'+(LANG==='zh'?'英语专业学生，用系统化的方法理解全球事务。':'English major building systems to make sense of global affairs.')+'</p>'+
-    '<p class="sub">Global Research · Digital Projects · International Business</p>';
-  for(const s of t.qa){
+    '<p class="lead">'+t.lead+'</p>'+
+    '<p class="sub">'+t.sub+'</p>';
+  for(const sp of t.stops){
+    html+='<h2>'+sp.qh+'</h2>';
+    html+='<div class="job">'+(sp.title!==sp.qh?'<h3>'+sp.title+'</h3>':'')+stopBody(sp);
+    if(sp.rows&&sp.rows.length) html+='<div class="cols">'+sp.rows.map(r=>'<div class="kv"><div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div></div>').join('')+'</div>';
+    if(sp.links&&sp.links.length) html+='<div class="cta">'+sp.links.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+'</a>').join('')+'</div>';
+    html+='</div>';
+  }
+  for(const s of (t.qaExtra||[])){
     html+='<h2>'+s.h+'</h2>';
-    if(s.h3) html+='<div class="blk"><h3>'+s.h3+'</h3></div>';
-    if(s.tags) html+='<div class="tags">'+s.tags.map(x=>'<span>'+x+'</span>').join('')+'</div>';
-    if(s.p) html+='<div class="blk"><p>'+(Array.isArray(s.p)?s.p.join('</p><p>'):s.p)+'</p></div>';
-    if(s.items) for(const it of s.items){
-      html+='<div class="job">';
-      if(it.when) html+='<div class="when">'+it.when+'</div>';
-      html+='<h3>'+it.h3+'</h3>';
-      if(it.v) html+='<div class="kv"><div class="v">'+it.v+'</div></div>';
-      if(it.p) html+='<p>'+it.p+'</p>';
-      if(it.li) html+='<ul>'+it.li.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
-      html+='</div>';
-    }
     if(s.cols) html+='<div class="cols">'+s.cols.map(c=>'<div class="kv"><div class="k">'+c.k+'</div><div class="v">'+c.v+'</div></div>').join('')+'</div>';
     if(s.kv){
       html+='<div class="cols">'+s.kv.map(c=>'<div class="kv"><div class="k">'+c.k+'</div><div class="v">'+c.v+'</div></div>').join('')+'</div>';
-      html+='<div class="cta">'+s.cta.map(c=>'<a href="'+c[1]+'">'+c[0]+'</a>').join('')+'</div>';
+      html+='<div class="cta">'+s.cta.map(c=>'<a href="'+c[1]+'" target="_blank" rel="noopener">'+c[0]+'</a>').join('')+'</div>';
     }
   }
   html+='<footer>Liu Yue · Shanghai Ocean University · 2026</footer>';
@@ -1413,9 +1507,7 @@ function openCard(i){
   const card=document.getElementById('card');
   let html='<button class="x" aria-label="Close">&times;</button><p class="kick">'+sp.kicker+'</p><h3>'+sp.title+'</h3>';
   if(sp.photo) html+='<img class="ph" src="'+sp.photo+'" alt="" onerror="this.remove()">';
-  html+=sp.body.map(t=>'<p>'+t+'</p>').join('');
-  html+='<div class="rows">'+sp.rows.map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>').join('')+'</div>';
-  if(sp.links&&sp.links.length) html+='<div class="links">'+sp.links.map(l=>'<a href="'+l[1]+'">'+l[0]+'</a>').join('')+'</div>';
+  html+=stopBody(sp)+stopRows(sp)+stopLinks(sp);
   /* the way on: whichever stop this card belongs to, the next one is the
      stop after it. The button is there so the journey always has a next
      step on screen — closing the card and knowing to click the scene is
@@ -1845,6 +1937,7 @@ window.__dbg=()=>({mode,stopIdx,openIdx,curD:Math.round(curD),targetD:targetD===
   onStairs:crowd.filter(w=>w&&w.stair).length});
 const qp=new URLSearchParams(location.search);
 window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
+window.__openCard=(i)=>openCard(i);
 window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
   warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt};
 if(qp.has('lang')){ LANG=qp.get('lang'); applyLang(); }
