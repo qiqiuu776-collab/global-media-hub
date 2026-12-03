@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard — Global Media Hub</title>
-<meta name="description" content="Content performance, reader profile and platform measurement framework across Substack, LinkedIn, Threads, Reddit and Zhihu.">
+<meta name="description" content="Content performance, reader profile and platform measurement framework across Substack, LinkedIn, X, Threads, Reddit and Zhihu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Iowan+Old+Style:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -31,8 +31,9 @@
     <p class="eyebrow">Global Media Hub · Content operations</p>
     <h1>What each piece did, and who read it.</h1>
     <p class="lede">
-      Five platforms, one research pipeline. Every figure carries its origin:
-      pulled from a platform API, or read by hand from the platform's own
+      Six platforms, one research pipeline. Every figure carries its origin:
+      pulled from a platform's own API, read from the public metadata a
+      published page carries, or transcribed by hand from the platform's
       dashboard. Where a platform will not tell us something, this says so
       instead of showing a zero.
     </p>
@@ -88,7 +89,8 @@
           No demographic data collected yet. Threads is the only platform in
           this set whose API returns follower demographics, and it needs
           credentials plus 100 followers. Zhihu's creator centre has a
-          follower profile that can be transcribed by hand.
+          follower profile that can be transcribed by hand. X publishes no
+          follower breakdown at all, so there is nothing to wait for there.
         </div>
       </div>
     </div>
@@ -127,7 +129,7 @@
 
     <div class="panel">
       <header>
-        <h3>One source, five platform-native versions</h3>
+        <h3>One source, six platform-native versions</h3>
         <span class="hint">length against each platform's limit</span>
       </header>
       <div class="body">
@@ -523,7 +525,8 @@
       return;
     }
 
-    var ACCESS_CLASS = { full_api: "full", partial_api: "partial", manual_only: "manual" };
+    var ACCESS_CLASS = { full_api: "full", partial_api: "partial",
+                          public_read: "partial", manual_only: "manual" };
 
     bp.forEach(function (p) {
       var card = el("div", "bp");
@@ -711,6 +714,7 @@
     var API_PLATFORMS = ["threads", "reddit", "linkedin"];
     var MANUAL_NOTES = {
       "substack": "no official write API — copy the draft into the editor",
+      "x": "the write API exists but is paid per post — copy the draft in",
       "zhihu": "no public API — and the version must be rewritten, not translated"
     };
 
@@ -1003,7 +1007,8 @@
     body.innerHTML = "";
     var cov = (state.overview && state.overview.platform_coverage) || [];
     var statusText = {
-      full_api: "Full API", partial_api: "Partial API", manual_only: "Manual only"
+      full_api: "Full API", partial_api: "Partial API",
+      public_read: "Public read", manual_only: "Manual only"
     };
     cov.forEach(function (c) {
       var tr = el("tr");
@@ -1012,8 +1017,8 @@
       td.style.fontWeight = "500";
       tr.appendChild(td);
       var tdS = el("td");
-      tdS.appendChild(el("span", "pill " + (c.api_status === "full_api" ? "api" :
-                    c.api_status === "manual_only" ? "manual" : "import"),
+      tdS.appendChild(el("span", "pill " + (c.api_status === "manual_only"
+                    ? "manual" : "api"),
                     statusText[c.api_status] || c.api_status));
       tr.appendChild(tdS);
       tr.appendChild(cell(c.posts_tracked, "num"));

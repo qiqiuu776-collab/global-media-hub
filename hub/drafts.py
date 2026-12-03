@@ -4,7 +4,7 @@
     python hub/drafts.py --platform threads
     python hub/drafts.py --edit     # print the draft you asked for
 
-This is the human-machine handover point. The pipeline can produce five
+This is the human-machine handover point. The pipeline can produce six
 platform versions of a piece, but it does not decide that any of them are
 good enough to publish. That decision stays with a person, which is why the
 status field is a first-class part of every draft file rather than a log
@@ -26,9 +26,10 @@ from adapters.common import ROOT, now_iso  # noqa: E402
 API_PUBLISHABLE = {"threads", "reddit", "linkedin"}
 
 # Platforms that need a person. Substack has no write API; Zhihu has no
-# public API at all.
+# public API at all; X's write API exists but is charged per post.
 MANUAL_ONLY = {
     "substack": "no official write API — copy the draft into the editor",
+    "x": "the write API exists but is paid per post — copy the draft in",
     "zhihu": "no public API — and the version must be rewritten, not translated",
 }
 

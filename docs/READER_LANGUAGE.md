@@ -9,7 +9,8 @@ into a list of candidate follow-up pieces.
 |---|---|---|
 | **Reddit** | official OAuth — full comment access | comments on your own submissions, plus your own replies. The practical source today. |
 | **Substack** | session cookie required | no public comment API. The paths are undocumented and move. Without a cookie this contributes nothing and says so. |
-| **LinkedIn** | none | `r_member_social` is closed to new applications. Paste comments manually. |
+| **LinkedIn** | public page metadata for the counts; no comment text | `r_member_social` is closed to new applications, so no API reads a comment. A Pulse article's own comment count is readable from the page's metadata, but the text behind it is not. Paste comments manually. |
+| **X** | none | the public embed endpoint returns reply *counts*, not reply text. Paste manually. |
 | **Zhihu** | none | the developer platform does not expose creator reading data. Paste manually. |
 
 ## How themes are derived

@@ -1,11 +1,11 @@
-"""Content adapter — one source draft, five platform-native versions.
+"""Content adapter — one source draft, six platform-native versions.
 
-The problem this solves: the same research cannot be pasted into five
+The problem this solves: the same research cannot be pasted into six
 platforms. A Substack post wants 1,500 words with citations. A LinkedIn
-post wants 200 words that make a professional claim. A Reddit thread wants
-a genuine question with no link. A Threads post wants 400 characters. A
-Zhihu article wants 1,000 Chinese characters with a different argument
-framing.
+post wants 200 words that make a professional claim. An X post wants 280
+characters and one idea. A Reddit thread wants a genuine question with no
+link. A Threads post wants 400 characters. A Zhihu article wants 1,000
+Chinese characters with a different argument framing.
 
 So each source draft declares its facts once, and each platform adapter
 decides how to express them within that platform's constraints.
@@ -63,6 +63,12 @@ LIMITS = {
         "chars": 500,          # Meta: text posts capped at 500 characters
         "langs": ["zh-Hans", "zh-Hant", "en"],
         "note": "500 characters, UTF-8 bytes counted by Meta — emoji cost more",
+    },
+    "x": {
+        "chars": 280,          # free accounts: 280 characters, weighted
+        "langs": ["en"],
+        "note": "280 characters on the free tier; long posts are a paid "
+                "feature, and every character is read on a phone",
     },
     "linkedin": {
         "chars": 3000,         # generous; the real limit is attention
@@ -210,6 +216,8 @@ def build_drafts(source_path: str) -> dict:
             drafts[platform] = _threads_draft(title, content, meta)
         elif platform == "linkedin":
             drafts[platform] = _linkedin_draft(title, content, meta)
+        elif platform == "x":
+            drafts[platform] = _x_draft(title, content, meta)
         elif platform == "reddit":
             drafts[platform] = _reddit_draft(title, content, meta)
         elif platform == "substack":
@@ -267,6 +275,52 @@ def _threads_draft(title: str, content: str, meta: dict) -> dict:
         "title": title,
         "text": candidate,
         "chars": count_chars(candidate),
+    }
+
+
+def _x_draft(title: str, content: str, meta: dict) -> dict:
+    """X: 280 characters, one idea, no room to qualify anything.
+
+    A post that tries to carry the whole argument ends up carrying none of
+    it, and the qualification is what makes the piece worth reading — so
+    the question becomes the post. The body is dropped entirely and the
+    claim stands on its own, because that is the format a reader on a
+    phone can actually absorb.
+
+    The published version of this piece shows the shape: the question
+    first, three short lines of context, no link, no source list. The
+    sources live in the Substack post; the link goes in a reply.
+    """
+    paras = prose_paragraphs(content)
+    if not paras:
+        return {"status": "needs_input", "title": title,
+                "reason": "source has no prose paragraphs to draw from"}
+
+    question = meta.get("question") or title
+    limit = LIMITS["x"]["chars"]
+
+    # The opening claim is the hook; the second paragraph is usually the
+    # qualification that makes it interesting. Two paragraphs is usually
+    # already over 280 characters, so they are fitted and trimmed.
+    parts = [question]
+    used = len(question)
+    for p in paras[:2]:
+        if used + len(p) + 2 > limit - 20:
+            break
+        parts.append(p)
+        used += len(p) + 2
+
+    candidate = "\n\n".join(parts)
+    if len(candidate) > limit:
+        candidate = candidate[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+    return {
+        "status": "ready" if fits(candidate, "x") else "needs_trim",
+        "title": question,
+        "text": candidate,
+        "chars": count_chars(candidate),
+        "note": "no link in the body — put it in the first reply, and keep "
+                "the sources in the Substack version",
     }
 
 

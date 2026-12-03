@@ -31,11 +31,12 @@ from l3_semantic import analyse_l3  # noqa: E402
 DB_PATH = os.path.join(ROOT, "hub", "data", "hub.db")
 DATA_DIR = os.path.join(ROOT, "site", "data")
 
-PLATFORM_ORDER = ["substack", "linkedin", "threads", "reddit", "zhihu"]
+PLATFORM_ORDER = ["substack", "linkedin", "x", "threads", "reddit", "zhihu"]
 
 PLATFORM_LABELS = {
     "substack": "Substack",
     "linkedin": "LinkedIn",
+    "x": "X",
     "threads": "Threads",
     "reddit": "Reddit",
     "zhihu": "Zhihu",
@@ -53,8 +54,9 @@ def export_metrics(conn) -> dict:
                p.language, p.topic, p.published_at, p.method AS post_method,
                m.collected_at, m.method AS metric_method,
                m.impressions, m.views, m.reach, m.likes, m.comments, m.replies,
-               m.shares, m.reposts, m.quotes, m.clicks, m.saves, m.score,
-               m.upvote_ratio, m.open_rate, m.click_rate, m.paid_views, m.restacks
+               m.shares, m.reposts, m.quotes, m.clicks, m.saves, m.bookmarks,
+               m.score, m.upvote_ratio, m.open_rate, m.click_rate, m.paid_views,
+               m.restacks
         FROM posts p
         JOIN post_metrics m ON m.post_id = p.id
         WHERE m.collected_at = (
@@ -140,7 +142,13 @@ def export_audience(conn) -> dict:
 def export_overview(conn, metrics: dict, audience: dict) -> dict:
     plat_rows = rows(conn, "SELECT id, label, api_status, notes FROM platforms")
     coverage = []
-    for r in plat_rows:
+    # The table is shown in the order the operation reads in, not in the
+    # order rows happened to be inserted.
+    by_id = {r["id"]: r for r in plat_rows}
+    for pid in PLATFORM_ORDER:
+        r = by_id.get(pid)
+        if not r:
+            continue
         counts = conn.execute(
             "SELECT COUNT(*) FROM posts WHERE platform_id = ?", (r["id"],)
         ).fetchone()[0]
@@ -168,6 +176,8 @@ def export_overview(conn, metrics: dict, audience: dict) -> dict:
         "platform_coverage": coverage,
         "platforms_with_api": sum(
             1 for c in coverage if c["api_status"] == "full_api"),
+        "platforms_public_read": sum(
+            1 for c in coverage if c["api_status"] == "public_read"),
         "platforms_manual_only": sum(
             1 for c in coverage if c["api_status"] == "manual_only"),
     }

@@ -126,25 +126,97 @@ Yahoo Finance syndication of the Business Insider piece.
 
 ---
 
-## 5. Platform API reality (checked 2026-12-02)
+## 5. Platform API reality (checked 2026-12-02, re-checked 2026-12-03)
 
 This table governs what the dashboard can honestly show.
 
 | Platform | Read access | Write access | Verdict |
 |---|---|---|---|
 | **Substack** | `GET /api/v1/posts` and `/api/v1/publication` are public. Impressions, open rate and CTR need the author's `substack.sid` session cookie. | Email-to-post; unofficial endpoints exist | **partial** — cookies can be pasted in |
+| **X** | The official API is pay-per-use (about $0.001 per read of a post you own; the legacy Basic and Pro tiers are deprecated). But the public embed endpoint every website uses still answers: `cdn.syndication.twimg.com/tweet-result?id=<id>&token=a` returns `favorite_count`, `conversation_count`, `created_at` and `text` with no credential. | Paid API (about $0.015 per post, $0.20 with a link) | **public read** for likes and replies; paid for the rest |
 | **Threads** | `threads_basic` + `threads_manage_insights`. Reading your own account needs **no app review**. `followers_demographics` (country / city / age band / gender) needs ≥100 followers and returns one dimension per request. | Official two-step publishing API | **full** — the best case here |
 | **Reddit** | Official OAuth for script apps. Own submissions, score, comment count, upvote ratio, subreddit metadata. Impressions are advertiser-only. | Official API | **full** for everything except impressions |
-| **LinkedIn** | `w_member_social` (publishing) is open self-serve. `r_member_social` (reading own posts) has been **closed to new applications**. Member analytics (`r_member_postAnalytics`) sits behind Community Management, which needs a registered company, verified business email and a Page-admin vouch. | Official API | **manual for metrics** |
+| **LinkedIn** | `w_member_social` (publishing) is open self-serve. `r_member_social` (reading own posts) has been **closed to new applications**. Member analytics (`r_member_postAnalytics`) sits behind Community Management, which needs a registered company, verified business email and a Page-admin vouch. **But a published Pulse article is a web page**, and it embeds schema.org metadata with the article's own comment count, like count and the author's follower count. | Official API | **public read** for Pulse articles; **manual** for feed posts |
 | **Zhihu** | `developer.zhihu.com`, launched May 2026. `user/contents` returns the account's own work; search and hot-list endpoints available. Creator reading metrics are not exposed. | Not exposed | **manual for metrics** |
+
+### The two credential-free read paths (verified 2026-12-03)
+
+Both were found by asking a narrower question than "does this platform have
+an API": *what does the platform publish about my own post anyway?*
+
+**LinkedIn Pulse — schema.org metadata.** A Pulse article page returns
+HTTP 200 (unlike profile and activity pages, which return HTTP 999) and
+embeds:
+
+```html
+<script type="application/ld+json">
+{"@type": "Article",
+ "name": "…the article title…",
+ "commentCount": 0,
+ "interactionStatistic": [
+   {"@type": "InteractionCounter",
+    "interactionType": "http://schema.org/LikeAction",
+    "userInteractionCount": 0},
+   {"@type": "InteractionCounter",
+    "interactionType": "http://schema.org/CommentAction",
+    "userInteractionCount": 0}],
+ "datePublished": "2026-12-02T06:36:31.000+00:00",
+ "author": {"@type": "Person",
+   "interactionStatistic": {"@type": "InteractionCounter",
+     "interactionType": "https://schema.org/FollowAction",
+     "name": "Followers", "userInteractionCount": 0}}}
+</script>
+```
+
+Verified against a third-party article (116 comments, 1133 likes, 5302
+followers) so the counters are known to carry real values rather than
+reading zero. Two caveats are handled in the collector:
+
+- A follower count of `0` is not stored. The page renders 0 where it has
+  none or will not disclose one, and the two cannot be told apart from the
+  page alone — so it is left unset rather than published as a number.
+- Impressions, members reached, link clicks and follower demographics are
+  absent from that metadata and stay manual or unavailable.
+
+**X — the syndication endpoint.** `https://cdn.syndication.twimg.com/tweet-result?id=<id>&token=a`
+answers without a credential:
+
+```json
+{"favorite_count": 0, "conversation_count": 0,
+ "created_at": "2026-12-02T06:43:39.000Z", "lang": "en",
+ "id_str": "2128017233020645645", "text": "…",
+ "user": {"id_str": "…", "name": "…", "screen_name": "…"}}
+```
+
+Verified against a post with 325,656 likes, so the counters are known to be
+real. Retweets, quotes, bookmarks, impressions and link clicks are not in
+that response and stay pending — a task with a price on it, not a wall.
+
+### What still needs a credential
+
+- **Reddit** — every public endpoint returns HTTP 403 to an unauthenticated
+  client, including `www.reddit.com/user/*/submitted.json`, `api.reddit.com`
+  and `old.reddit.com`. OAuth is the only way in.
+- **Substack** — `GET /api/v1/publication` returns 403 "Not authorized", and
+  `GET /api/v1/post/<id>/comments` returns 200 with an empty list even for a
+  post that has comments. Both need the session cookie.
+- **LinkedIn feed posts** — impressions, members reached, shares and clicks
+  are in the app only.
+- **X follower count** — X stopped exposing follower counts through the
+  self-serve API tiers in April 2026, and the public profile page renders
+  them in the browser rather than in its HTML, so this one is read by hand.
 
 ### Consequences for the pipeline
 
-- Genuinely automated: **Threads, Reddit, Substack (public tier)**.
-- Manual snapshot entry: **LinkedIn, Zhihu**.
+- Genuinely automated: **Threads, Reddit, Substack (public tier), X, and
+  LinkedIn Pulse articles**.
+- Manual snapshot entry: **LinkedIn feed posts, Zhihu, X follower count**.
 - Every row in the database carries `method`, and the dashboard renders an
   `api` / `manual` badge per row. A manual figure is never presented as
   machine-pulled, and a missing figure is never rendered as zero.
+- `method = "api"` means the number was pulled by the pipeline without a
+  human in the loop. It does **not** mean the platform's official API was
+  used — the coverage table's access level says which.
 
 ### Sources for the API findings
 
@@ -154,6 +226,8 @@ This table governs what the dashboard can honestly show.
 - LinkedIn API overview 2026 — https://www.breakreach.com/developers/linkedin-api
 - Substack unofficial API reference — https://github.com/AnthonyDavidAdams/substack-api-reference
 - Zhihu developer platform — https://developer.zhihu.com/
+- X API pricing and pay-per-use model — https://docs.x.com/x-api/getting-started/pricing
+- schema.org `interactionStatistic` — https://schema.org/InteractionCounter
 
 ---
 
@@ -189,12 +263,13 @@ holds.
 |---|---|---|
 | Substack | Subscriber geography | country-level subscriber location is not in the native dashboard. Inferring it from email domains would be a guess, and a guess in this panel would look like data. |
 | LinkedIn | Follower demographics | job function, seniority, industry and company size are organisation-level features |
+| X | Follower demographics | X publishes no follower breakdown at all — not to individuals, not to advertisers. There is nothing to wait for. |
 | Threads | Reach / impressions | Threads has no reach, no impressions and no saves at all |
 | Reddit | Impressions | Reddit sells impressions as an advertising product |
 
 ### Database vocabulary
 
-The database stores one metric vocabulary for all five platforms, while each
+The database stores one metric vocabulary for every platform, while each
 platform names its own metrics differently. `DB_KEYS` in `blueprint.py` maps
 between them — the dashboard shows the platform's words, the join uses the
 database's.

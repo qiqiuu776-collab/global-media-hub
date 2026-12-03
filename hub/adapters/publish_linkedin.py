@@ -2,9 +2,11 @@
 
 This is the one platform where the write permission is open self-serve while
 the read permission is not. We can publish to a personal profile
-automatically; we cannot read the result back through the API. That
-asymmetry is a property of LinkedIn's access model, not a limitation of this
-code, and it is why LinkedIn metrics stay manual.
+automatically; we cannot read a feed post's result back through the API.
+That asymmetry is a property of LinkedIn's access model, not a limitation of
+this code, and it is why feed-post metrics stay manual. A published Pulse
+article is the exception: it is a web page, and its own metadata is public —
+see `linkedin_public.py`.
 
 Auth: OAuth 2.0 authorization code with PKCE (LinkedIn's current docs do
 not advertise PKCE for confidential web apps, so we do not send a
@@ -211,8 +213,9 @@ def publish(text: str, body: str = "", subreddit: str = "") -> dict:
         "author_name": author_name,
         "urn": urn,
         "published_at": now_iso(),
-        "note": "metrics are not available through the API — read them in the "
-                "LinkedIn app and record them in a manual snapshot",
+        "note": "feed-post metrics are not available through the API — read "
+                "them in the LinkedIn app and record them in a manual "
+                "snapshot. A Pulse article's own counts are public.",
     }
 
 

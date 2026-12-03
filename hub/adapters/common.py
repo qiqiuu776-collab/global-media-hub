@@ -89,6 +89,32 @@ def write_cache(platform_id: str, payload) -> str:
     return path
 
 
+def load_published(platform_id: str | None = None) -> list:
+    """Read the ledger of what was actually published.
+
+    Most platforms can be enumerated by their own API, so a collector
+    finds its posts on its own. Two cannot. LinkedIn's profile and
+    activity pages refuse programmatic reads outright (HTTP 999), and X's
+    public endpoints only answer for a post id you already hold. For those
+    two, content/published.json is the list of what exists — and because
+    every entry in it is a live public URL, it can be verified rather than
+    trusted. A ledger entry that no longer resolves is reported as an
+    error, not quietly skipped.
+    """
+    path = os.path.join(ROOT, "content", "published.json")
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    posts = data.get("posts") or []
+    if platform_id:
+        posts = [p for p in posts if p.get("platform") == platform_id]
+    return posts
+
+
 def topic_map() -> dict:
     """Map published URLs and slugs to research topics, from the source drafts.
 

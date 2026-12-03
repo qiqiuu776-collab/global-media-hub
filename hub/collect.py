@@ -29,6 +29,8 @@ SCHEMA_PATH = os.path.join(ROOT, "hub", "db", "schema.sql")
 # on different schedules.
 PLATFORMS = {
     "substack": ["adapters.substack", "adapters.substack_comments"],
+    "linkedin": ["adapters.linkedin_public"],
+    "x": ["adapters.x"],
     "threads": ["adapters.threads"],
     "reddit": ["adapters.reddit", "adapters.reddit_comments"],
 }
@@ -36,9 +38,14 @@ PLATFORMS = {
 PLATFORM_META = [
     ("substack", "Substack", "partial_api",
      "public post + subscriber endpoints; impressions need a session cookie"),
-    ("linkedin", "LinkedIn", "manual_only",
-     "w_member_social open for publishing; r_member_social closed to new apps, "
-     "member analytics gated behind Community Management review"),
+    ("linkedin", "LinkedIn", "public_read",
+     "official read API is closed (r_member_social), but a published Pulse "
+     "article's comment and like counts are readable from the page's own "
+     "schema.org metadata; feed-post analytics still need the app"),
+    ("x", "X", "public_read",
+     "public embed endpoint returns like and reply counts with no "
+     "credential; reposts, quotes, bookmarks, impressions and clicks are "
+     "behind the pay-per-use API"),
     ("threads", "Threads", "full_api",
      "official API; no app review needed to read own account, demographics "
      "need >= 100 followers"),
@@ -56,6 +63,7 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     with open(SCHEMA_PATH, "r", encoding="utf-8") as fh:
         conn.executescript(fh.read())
+    _migrate(conn)
     conn.execute(
         "INSERT OR IGNORE INTO platforms (id, label, api_status, notes) VALUES (?,?,?,?)",
         PLATFORM_META[0],
@@ -69,6 +77,24 @@ def connect() -> sqlite3.Connection:
         )
     conn.commit()
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns that were introduced after a database was first created.
+
+    `CREATE TABLE IF NOT EXISTS` does nothing to a table that already
+    exists, so a column added to schema.sql later would silently be
+    missing from every database created before it — and the query that
+    reads it would fail in a way that looks like "no data" rather than
+    "the column is not there yet". SQLite has no
+    `ADD COLUMN IF NOT EXISTS`, so it is checked by hand.
+    """
+    added = {"post_metrics": {"bookmarks": "INTEGER"}}
+    for table, columns in added.items():
+        have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for column, decl in columns.items():
+            if column not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
 
 def upsert_post(conn, p: dict) -> str:
@@ -104,7 +130,7 @@ def upsert_post(conn, p: dict) -> str:
 
 METRIC_FIELDS = [
     "impressions", "views", "reach", "likes", "comments", "replies", "shares",
-    "reposts", "quotes", "clicks", "saves", "score", "upvote_ratio",
+    "reposts", "quotes", "clicks", "saves", "bookmarks", "score", "upvote_ratio",
     "open_rate", "click_rate", "paid_views", "restacks",
 ]
 

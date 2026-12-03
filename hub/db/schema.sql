@@ -5,9 +5,9 @@
 PRAGMA journal_mode = WAL;
 
 CREATE TABLE IF NOT EXISTS platforms (
-    id          TEXT PRIMARY KEY,          -- substack | linkedin | threads | reddit | zhihu
+    id          TEXT PRIMARY KEY,          -- substack | linkedin | x | threads | reddit | zhihu
     label       TEXT NOT NULL,
-    api_status  TEXT NOT NULL,             -- full_api | partial_api | manual_only
+    api_status  TEXT NOT NULL,             -- full_api | partial_api | public_read | manual_only
     notes       TEXT
 );
 
@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS post_metrics (
     quotes          INTEGER,
     clicks          INTEGER,
     saves           INTEGER,
+    bookmarks       INTEGER,                 -- added 2026-12-03, for X
     score           INTEGER,
     upvote_ratio    REAL,
     open_rate       REAL,

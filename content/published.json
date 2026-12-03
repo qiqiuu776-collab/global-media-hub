@@ -1,0 +1,43 @@
+{
+  "_comment": "What was actually published, and where. This is the ledger of real publications — not a plan and not a draft. Every entry here corresponds to a live, public URL, so it can be verified rather than trusted.",
+
+  "_why": "Most platforms can be enumerated by their own API, so a collector finds its posts on its own. Two cannot: LinkedIn's profile and activity pages refuse programmatic reads outright (HTTP 999), and X's public endpoints answer only for a post id you already hold. For those two, this file is the list of what exists — and the collectors read it to know what to measure. X is additionally discovered from the public profile page, so a new post is measured even before this file catches up.",
+
+  "_note": "Substack's collector enumerates the publication directly and does not read this file; the Substack entry below is the record of the canonical version, not a collection driver.",
+
+  "posts": [
+    {
+      "platform": "substack",
+      "external_id": "227466728",
+      "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "published_at": "2026-12-02T06:21:30.977Z",
+      "format": "longform",
+      "language": "en",
+      "topic": "ai-economy",
+      "notes": "The canonical version of the piece."
+    },
+    {
+      "platform": "linkedin",
+      "external_id": "linkedin-pulse:students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf",
+      "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
+      "title": "Are students getting your money's worth from AI — or learning how to make money with it?",
+      "published_at": "2026-12-02T06:36:31Z",
+      "format": "longform",
+      "language": "en",
+      "topic": "ai-economy",
+      "notes": "Published as a LinkedIn Pulse article, not as the short-form feed draft. The comment count, like count and follower count are readable from the article's own public schema.org metadata; impressions, members reached and link clicks are not, and stay manual."
+    },
+    {
+      "platform": "x",
+      "external_id": "2128017233020645645",
+      "url": "https://x.com/qiqiuu77/status/2128017233020645645",
+      "title": "Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?",
+      "published_at": "2026-12-02T06:43:39Z",
+      "format": "short",
+      "language": "en",
+      "topic": "ai-economy",
+      "notes": "Short-form cross-post. X's public embed endpoint returns the like and reply counts without a credential; the official API charges per read and exposes the rest."
+    }
+  ]
+}

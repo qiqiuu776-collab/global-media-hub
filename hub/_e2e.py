@@ -48,6 +48,39 @@ FIXTURE_COMMENTS = {
     ]
 }
 
+# A published Pulse article carries its engagement counters in the page's
+# own schema.org metadata. This is what the public half of LinkedIn reads.
+FIXTURE_PULSE_HTML = """<html><head>
+<script type="application/ld+json">
+{"@context":"http://schema.org","@type":"Article",
+ "name":"Are students getting your money's worth from AI?",
+ "commentCount":4,
+ "interactionStatistic":[
+   {"@type":"InteractionCounter",
+    "interactionType":"http://schema.org/LikeAction",
+    "userInteractionCount":11},
+   {"@type":"InteractionCounter",
+    "interactionType":"http://schema.org/CommentAction",
+    "userInteractionCount":4}],
+ "datePublished":"2026-12-02T06:36:31.000+00:00",
+ "author":{"@type":"Person","name":"Lyndra Liu",
+   "interactionStatistic":{"@type":"InteractionCounter",
+     "interactionType":"https://schema.org/FollowAction","name":"Followers",
+     "userInteractionCount":0}}}
+</script></head><body>article</body></html>"""
+
+FIXTURE_TWEET = {
+    "__typename": "Tweet",
+    "favorite_count": 2,
+    "conversation_count": 1,
+    "created_at": "2026-12-02T06:43:39.000Z",
+    "lang": "en",
+    "id_str": "2128017233020645645",
+    "text": "Are students actually getting value from AI subscriptions?",
+    "user": {"id_str": "1973206711956807681", "name": "Lyndra Liu",
+             "screen_name": "qiqiuu77"},
+}
+
 failures = []
 
 
@@ -60,6 +93,13 @@ def check(label, condition, detail=""):
 
 
 def fake_get(url, headers=None, timeout=25, raw=False):
+    if "linkedin.com/pulse" in url:
+        return FIXTURE_PULSE_HTML.encode("utf-8")
+    if "syndication.twimg.com" in url:
+        return FIXTURE_TWEET
+    if "x.com/qiqiuu77" in url:
+        return (b'<html><a href="/qiqiuu77/status/2128017233020645645">'
+                b'post</a></html>')
     if "publication" in url:
         return {"subscriber_count": 42, "paid_subscriber_count": 0}
     if "/comments" in url:
@@ -157,6 +197,45 @@ def run(tmp):
               lookup_topic(None, "are-students-getting-their-moneys")
               == "ai-economy")
 
+    # --- the credential-free collectors ----------------------------------
+    # Two platforms are measured from their own public endpoints, with no
+    # credential at all. The parsing is the part that can break, so it is
+    # tested here rather than discovered live.
+    print("\npublic collectors")
+    from adapters import linkedin_public
+    from adapters import x as x_adapter
+
+    li = linkedin_public.collect()
+    check("the Pulse collector finds the published article",
+          len(li["posts"]) == 1, f"got {len(li['posts'])}")
+    if li["posts"]:
+        check("the live title wins over the ledger's copy",
+              li["posts"][0]["title"]
+              == "Are students getting your money's worth from AI?",
+              f"got {li['posts'][0]['title']!r}")
+    check("the like count is read from the public metadata",
+          bool(li["metrics"]) and li["metrics"][0].get("likes") == 11,
+          f"got {li['metrics']}")
+    check("the comment count is read from the public metadata",
+          bool(li["metrics"]) and li["metrics"][0].get("comments") == 4,
+          f"got {li['metrics']}")
+    # The page renders 0 for a follower count it will not disclose, and a
+    # zero that might mean "not disclosed" must not be stored as a number.
+    check("a zero follower count is not stored as a measurement",
+          not li["audience"], f"got {li['audience']}")
+
+    xt = x_adapter.collect()
+    check("the X collector finds the published post",
+          len(xt["posts"]) == 1, f"got {len(xt['posts'])}")
+    check("the like count is read from the embed endpoint",
+          bool(xt["metrics"]) and xt["metrics"][0].get("likes") == 2,
+          f"got {xt['metrics']}")
+    check("the reply count is read from the embed endpoint",
+          bool(xt["metrics"]) and xt["metrics"][0].get("comments") == 1,
+          f"got {xt['metrics']}")
+    check("a collector that cannot reach its endpoint says so",
+          all("error" in e for e in xt["errors"]) if xt["errors"] else True)
+
     # --- export -----------------------------------------------------------
     print("\nexport")
     rc = export_mod.main()
@@ -195,7 +274,7 @@ def run(tmp):
     with open(os.path.join(export_mod.DATA_DIR, "blueprint.json"), encoding="utf-8") as fh:
         bp = json.load(fh)
     plats = bp.get("platforms", [])
-    check("blueprint covers all five platforms", len(plats) == 5,
+    check("blueprint covers all six platforms", len(plats) == 6,
           f"got {len(plats)}")
     check("every platform states its access level",
           all(p.get("access") for p in plats))
@@ -203,6 +282,11 @@ def run(tmp):
           all(p.get("metrics_vocabulary") for p in plats))
     check("every platform states its constraint",
           all(p.get("constraint") for p in plats))
+    check("LinkedIn is measured from public metadata, not only by hand",
+          any(p["id"] == "linkedin" and p["access"] == "public_read"
+              for p in plats))
+    check("X is measured from a public endpoint",
+          any(p["id"] == "x" and p["access"] == "public_read" for p in plats))
 
     states = set()
     for p in plats:

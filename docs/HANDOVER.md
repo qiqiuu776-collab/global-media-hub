@@ -5,11 +5,11 @@ the working summary; `docs/RESEARCH.md` holds the source-level detail.
 
 ## What this is
 
-A research and content operations system. Five platforms, one research
+A research and content operations system. Six platforms, one research
 pipeline, and a dashboard that tracks how each piece performs.
 
 The point is not volume. It is that the same body of research gets read by
-five different audiences in five different native forms, and that the
+six different audiences in six different native forms, and that the
 performance of each form is measured rather than guessed.
 
 ## Platforms and their jobs
@@ -17,7 +17,8 @@ performance of each form is measured rather than guessed.
 | Platform | Job | Language | Access |
 |---|---|---|---|
 | Substack | Long-form original analysis, personal writing archive | English | public API + optional cookie |
-| LinkedIn | Professional distribution to international business readers | English | publish via API; metrics manual |
+| LinkedIn | Professional distribution to international business readers | English | publish via API; Pulse article metrics read from public page metadata, feed-post metrics manual |
+| X | Short-form cross-post — the argument in one breath | English | public embed endpoint for likes and replies; paid API for the rest |
 | Threads | Discussion with Chinese-speaking readers | Simplified + Traditional | full API |
 | Reddit | Community conversation — questions, not promotion | English | full API |
 | Zhihu | Chinese long-form | Simplified | manual metrics |
@@ -38,8 +39,10 @@ Three linked sub-questions:
 3. Should AI companies treat students as a market in their own right rather
    than as low-budget subscribers?
 
-Published on Substack and LinkedIn. Reddit discussion and Zhihu long-form
-still to go.
+Published on Substack, LinkedIn Pulse and X. Reddit discussion and Zhihu
+long-form still to go. The published URLs are recorded in
+`content/published.json`, which is the ledger the collectors read to know
+what to measure.
 
 ## Working principles
 
@@ -95,8 +98,9 @@ subheads; let data and cases enter naturally; no generic closing summary.
 research  →  platform-native drafts  →  publish  →  collect metrics  →  export  →  dashboard
 ```
 
-- `hub/collect.py` — pulls Substack, Threads, Reddit; merges manual snapshots
-  for LinkedIn and Zhihu
+- `hub/collect.py` — pulls Substack, X, LinkedIn Pulse articles, Threads and
+  Reddit; merges manual snapshots for LinkedIn feed posts, Zhihu and the X
+  follower count
 - `hub/export.py` — writes `site/data/*.json`
 - `site/dashboard.html` — static panel reading that JSON
 - `hub/serve.py` — local preview

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-03T02:39:17+09:00",
-  "total_posts": 1,
-  "metric_rows_api": 2,
+  "generated_at": "2026-12-03T15:43:49+09:00",
+  "total_posts": 3,
+  "metric_rows_api": 14,
   "metric_rows_manual": 0,
   "platform_coverage": [
     {
@@ -14,9 +14,16 @@
     {
       "id": "linkedin",
       "label": "LinkedIn",
-      "api_status": "manual_only",
-      "notes": "w_member_social open for publishing; r_member_social closed to new apps, member analytics gated behind Community Management review",
-      "posts_tracked": 0
+      "api_status": "public_read",
+      "notes": "official read API is closed (r_member_social), but a published Pulse article's comment and like counts are readable from the page's own schema.org metadata; feed-post analytics still need the app",
+      "posts_tracked": 1
+    },
+    {
+      "id": "x",
+      "label": "X",
+      "api_status": "public_read",
+      "notes": "public embed endpoint returns like and reply counts with no credential; reposts, quotes, bookmarks, impressions and clicks are behind the pay-per-use API",
+      "posts_tracked": 1
     },
     {
       "id": "threads",
@@ -41,5 +48,6 @@
     }
   ],
   "platforms_with_api": 2,
-  "platforms_manual_only": 2
+  "platforms_public_read": 2,
+  "platforms_manual_only": 1
 }

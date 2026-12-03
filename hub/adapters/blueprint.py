@@ -37,8 +37,8 @@ from __future__ import annotations
 #   permanent  — True when the platform will never expose this to us
 #
 # `key` is the platform-facing name; `db_key` is where the number is stored.
-# They differ because the database uses one metric vocabulary for all five
-# platforms, while each platform names its own metrics differently. The
+# They differ because the database uses one metric vocabulary for every
+# platform, while each platform names its own metrics differently. The
 # dashboard shows the platform's words; the join uses the database's.
 
 BLUEPRINT = [
@@ -130,27 +130,37 @@ BLUEPRINT = [
         "id": "linkedin",
         "name": "LinkedIn",
         "role": "Professional distribution to international business readers",
-        "access": "manual_only",
-        "access_label": "Manual metrics",
+        "access": "public_read",
+        "access_label": "Public read",
         "home": "https://www.linkedin.com",
         "summary": (
-            "The only platform where the write permission is open and the "
-            "read permission is not. Publishing is automated; measurement is "
-            "not, and cannot be made to be without an enterprise application."
+            "The platform where the official write permission is open and "
+            "the official read permission is not. But a Pulse article is a "
+            "web page, and the page carries schema.org metadata with the "
+            "article's own comment and like counts. Those are read "
+            "automatically. Feed-post analytics still come from the app, "
+            "by hand."
         ),
         "dimensions": [
             {"key": "impressions", "label": "Impressions",
-             "source": "Page / profile analytics",
-             "note": "from the app, transcribed manually",
+             "source": "post analytics (app)",
+             "note": "feed posts only; a Pulse article exposes no "
+                     "impressions publicly — transcribed manually",
              "permanent": False},
             {"key": "members_reached", "label": "Members reached",
              "source": "post analytics",
              "note": "distinct members, not impressions",
              "permanent": False},
             {"key": "reaction_count", "label": "Reactions",
-             "source": "post analytics", "note": "", "permanent": False},
+             "source": "public metadata on the Pulse article",
+             "note": "the article's own LikeAction counter; a feed post "
+                     "still needs the app",
+             "permanent": False},
             {"key": "comment_count", "label": "Comments",
-             "source": "post analytics", "note": "", "permanent": False},
+             "source": "public metadata on the Pulse article",
+             "note": "the article's commentCount; a feed post still needs "
+                     "the app",
+             "permanent": False},
             {"key": "share_count", "label": "Shares / reposts",
              "source": "post analytics", "note": "", "permanent": False},
             {"key": "click_count", "label": "Link clicks",
@@ -159,7 +169,12 @@ BLUEPRINT = [
                      "enough to act on",
              "permanent": False},
             {"key": "follower_count", "label": "Followers",
-             "source": "profile analytics", "note": "", "permanent": False},
+             "source": "public metadata on the Pulse article",
+             "note": "the page reports the author's follower count, but "
+                     "renders 0 where it has none or will not disclose "
+                     "one, and the two cannot be told apart — so a zero "
+                     "is not stored as a measurement",
+             "permanent": False},
             {"key": "follower_demographics", "label": "Follower demographics",
              "source": "not exposed to a personal account",
              "note": "job function, seniority, industry and company size are "
@@ -179,14 +194,94 @@ BLUEPRINT = [
             "(`r_member_postAnalytics`) sits behind the Community Management "
             "API, which requires a registered company, a verified business "
             "email and a Page administrator vouching for the application. "
-            "Publishing under `w_member_social` remains open self-serve. So "
-            "the pipeline can post to LinkedIn automatically and cannot read "
-            "the result back."
+            "Publishing under `w_member_social` remains open self-serve. The "
+            "public schema.org metadata on a published Pulse article is the "
+            "one read path that survives all of that, and it covers the "
+            "article's own engagement and nothing else."
         ),
         "vocab_note": (
             "This asymmetry is the clearest example in the project of why the "
             "method column in the database exists: the platform knows the "
-            "answer and will not hand it over."
+            "answer and will not hand it over. It is also why the platform's "
+            "access label is split — a Pulse article is measured, a feed post "
+            "is transcribed, and the label says which."
+        ),
+    },
+    {
+        "id": "x",
+        "name": "X",
+        "role": "Short-form English cross-post — the argument in one breath",
+        "access": "public_read",
+        "access_label": "Public read",
+        "home": "https://x.com/qiqiuu77",
+        "summary": (
+            "The cheapest platform in the set to measure and the most "
+            "expensive one to read in full. The public embed endpoint that "
+            "every website uses to show a post returns the like and reply "
+            "counts with no credential. Everything else — reposts, quotes, "
+            "bookmarks, impressions, clicks — sits behind a paid API."
+        ),
+        "dimensions": [
+            {"key": "likes", "label": "Likes",
+             "source": "public embed endpoint",
+             "note": "the counter the embed widget shows a reader",
+             "permanent": False},
+            {"key": "replies", "label": "Replies",
+             "source": "public embed endpoint",
+             "note": "conversation_count, which counts direct replies",
+             "permanent": False},
+            {"key": "reposts", "label": "Reposts",
+             "source": "official API",
+             "note": "a task with a price on it — about $0.001 per read",
+             "permanent": False},
+            {"key": "quotes", "label": "Quotes",
+             "source": "official API", "note": "", "permanent": False},
+            {"key": "bookmarks", "label": "Bookmarks",
+             "source": "official API",
+             "note": "the strongest intent signal X records — a reader who "
+                     "bookmarks intends to come back to it",
+             "permanent": False},
+            {"key": "impressions", "label": "Impressions",
+             "source": "official API", "note": "", "permanent": False},
+            {"key": "link_clicks", "label": "Link clicks",
+             "source": "account-level, paid tier",
+             "note": "not reported per post",
+             "permanent": False},
+            {"key": "followers", "label": "Followers",
+             "source": "profile page or a paid tier",
+             "note": "X stopped exposing follower counts through the "
+                     "self-serve API tiers in April 2026, and the profile "
+                     "page renders them in the browser rather than in its "
+                     "HTML — so this one is read by hand",
+             "permanent": False},
+            {"key": "follower_demographics", "label": "Follower demographics",
+             "source": "not exposed to a personal account",
+             "note": "X publishes no follower breakdown at all — not to "
+                     "individuals, not to advertisers. There is nothing to "
+                     "read, so there is nothing to wait for.",
+             "permanent": True},
+        ],
+        "metrics_vocabulary": {
+            "Likes": "favorites on the post",
+            "Replies": "direct replies to the post",
+            "Reposts": "posts forwarded, including the facade type",
+            "Quotes": "posts quoting this one with commentary",
+            "Bookmarks": "private saves",
+            "Impressions": "times the post was served",
+        },
+        "constraint": (
+            "The legacy Basic tier was deprecated after 2026-06-01 and Pro "
+            "after 2026-09-01; the pay-per-use model that replaced them "
+            "charges per resource, with a read of a post you own at about "
+            "$0.001. So the official API is available and affordable, but "
+            "not free — and the public embed endpoint covers exactly the "
+            "two counters that are worth having for free."
+        ),
+        "vocab_note": (
+            "X's conversation_count counts direct replies only, so a reply "
+            "that itself gets replies is counted once at the top. The "
+            "figure is smaller than the same number on Threads, where the "
+            "root post's reply count includes the whole thread."
         ),
     },
     {
@@ -407,10 +502,10 @@ BLUEPRINT = [
 
 
 # ---------------------------------------------------------------
-# The database stores one metric vocabulary for all five platforms:
+# The database stores one metric vocabulary for every platform:
 #
 #   post_metrics    impressions views reach likes comments replies
-#                   shares reposts quotes clicks saves score
+#                   shares reposts quotes clicks saves bookmarks score
 #                   upvote_ratio open_rate paid_views restacks
 #   audience_daily  followers subscribers paid_subs
 #   reader_profile  dimension (country|city|age_band|gender|occupation|
@@ -444,6 +539,17 @@ DB_KEYS = {
         "share_count": "shares",
         "click_count": "clicks",
         "follower_count": "followers",
+        "follower_demographics": None,
+    },
+    "x": {
+        "likes": "likes",
+        "replies": "comments",
+        "reposts": "reposts",
+        "quotes": "quotes",
+        "bookmarks": "bookmarks",
+        "impressions": "impressions",
+        "link_clicks": "clicks",
+        "followers": "followers",
         "follower_demographics": None,
     },
     "threads": {
@@ -526,7 +632,7 @@ def blueprint_rows(db=None) -> dict:
             rows = conn.execute("""
                 SELECT m.post_id, m.impressions, m.views, m.reach, m.likes,
                        m.comments, m.replies, m.shares, m.reposts, m.quotes,
-                       m.clicks, m.saves, m.score, m.upvote_ratio,
+                       m.clicks, m.saves, m.bookmarks, m.score, m.upvote_ratio,
                        m.open_rate, m.click_rate, m.paid_views, m.restacks,
                        p.platform_id
                 FROM post_metrics m JOIN posts p ON p.id = m.post_id
