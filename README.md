@@ -3,6 +3,9 @@
 Personal research, analysis and content operations infrastructure. A static
 site plus a data pipeline that measures how published work actually performs.
 
+**Live site:** https://qiqiuu776-collab.github.io/global-media-hub/
+**Dashboard:** https://qiqiuu776-collab.github.io/global-media-hub/dashboard.html
+
 ## What this is
 
 Five platforms, one research pipeline, and a dashboard that tracks results
@@ -80,11 +83,17 @@ python hub/serve.py                          # preview at http://localhost:8000
 
 The site is pure static HTML/CSS/JS — no build step, no framework.
 
-**GitHub Pages** — the site directory is already the Pages root:
+**GitHub Pages** — this is how the live site is published:
 
-- Settings → Pages → Source: *Deploy from a branch*
-- Branch: `main`, folder: `/site`
-- `site/.nojekyll` is committed so GitHub does not try to run Jekyll over it
+```bash
+bash publish.sh
+```
+
+That regenerates `site/data/*.json`, splits `site/` into the `gh-pages`
+branch, and pushes it. Pages serves that branch at the repository root.
+
+It uses `git subtree` rather than a GitHub Actions workflow on purpose: no
+runner, no workflow YAML to keep valid, and publishing is one command.
 
 The dashboard reads `site/data/*.json` with `fetch()`, so it needs to be
 served over HTTP — opening `dashboard.html` from the filesystem shows an
@@ -112,8 +121,8 @@ then set the output directory to `site` when prompted, or add a
 }
 ```
 
-To keep the dashboard current, re-run `python hub/export.py` and commit the
-updated `site/data/*.json`, or wire the pipeline into CI.
+To keep the dashboard current on Vercel or Cloudflare, re-run
+`python hub/export.py` and commit the updated `site/data/*.json`.
 
 ## Platform API reality (checked 2026-12-02)
 
