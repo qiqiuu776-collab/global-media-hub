@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-03T15:43:49+09:00",
+  "generated_at": "2026-12-03T16:21:29+09:00",
   "l2": {
-    "generated_at": "2026-12-03T15:43:49+09:00",
+    "generated_at": "2026-12-03T16:21:29+09:00",
     "status": "ok",
     "posts": 3,
     "by_topic": [
@@ -113,7 +113,7 @@
         "published_at": "2026-12-02T06:21:30.977Z",
         "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
         "post_method": "api",
-        "collected_at": "2026-12-03T15:43:47+09:00",
+        "collected_at": "2026-12-03T16:21:27+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -146,7 +146,7 @@
         "published_at": "2026-12-02T06:36:31.000+00:00",
         "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
         "post_method": "api",
-        "collected_at": "2026-12-03T15:43:48+09:00",
+        "collected_at": "2026-12-03T16:21:27+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -179,7 +179,7 @@
         "published_at": "2026-12-02T06:43:39.000Z",
         "url": "https://x.com/qiqiuu77/status/2128017233020645645",
         "post_method": "api",
-        "collected_at": "2026-12-03T15:43:49+09:00",
+        "collected_at": "2026-12-03T16:21:28+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -210,13 +210,13 @@
     ]
   },
   "l1": {
-    "generated_at": "2026-12-03T15:43:49+09:00",
+    "generated_at": "2026-12-03T16:21:29+09:00",
     "status": "no_data",
     "platforms": {},
     "note": "only Threads (API) and Zhihu (creator centre) expose follower demographics; LinkedIn and Substack do not"
   },
   "l3": {
-    "generated_at": "2026-12-03T15:43:49+09:00",
+    "generated_at": "2026-12-03T16:21:29+09:00",
     "status": "no_data",
     "message": "no reader comments collected yet",
     "comments": 0,
