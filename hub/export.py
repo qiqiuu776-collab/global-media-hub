@@ -173,9 +173,36 @@ def export_overview(conn, metrics: dict, audience: dict) -> dict:
     }
 
 
+def _without_timestamps(value):
+    """Strip every generated_at, at any depth.
+
+    The timestamp says when the data was gathered. If nothing was gathered
+    differently, rewriting the file with a new timestamp would claim the
+    data is fresher than it is, and would leave a diff every time the
+    export runs. So an unchanged payload keeps its original timestamps.
+    """
+    if isinstance(value, dict):
+        return {k: _without_timestamps(v) for k, v in value.items()
+                if k != "generated_at"}
+    if isinstance(value, list):
+        return [_without_timestamps(v) for v in value]
+    return value
+
+
 def write_json(name: str, payload: dict) -> str:
+    """Write a JSON file, but only if its content actually changed."""
     os.makedirs(DATA_DIR, exist_ok=True)
     path = os.path.join(DATA_DIR, name)
+
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                old = json.load(fh)
+        except (OSError, ValueError):
+            old = None
+        if isinstance(old, dict) and _without_timestamps(old) == _without_timestamps(payload):
+            return path
+
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
     return path
