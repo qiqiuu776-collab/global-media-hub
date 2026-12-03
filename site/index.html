@@ -1717,11 +1717,14 @@ function animate(){
   if(mode==='gate'){
     /* slow endless orbit around the spot she stands on, so she is in
        frame from the very first screen — never leaves the world, never
-       stops */
+       stops. The lens swings around her and keeps looking at her: before,
+       the camera looked at the middle of its own orbit, which left her
+       off in the corner of the first screen anyone sees. */
     const a=et*0.020;
-    t1.set(route[0].x+Math.cos(a)*34, route[0].y+4, route[0].z+Math.sin(a)*34).add(panOffset);
+    t1.set(route[0].x, route[0].y+1.2, route[0].z).add(panOffset);
     camTarget.lerp(t1,1-Math.pow(0.002,dt));
-    camera.position.copy(camTarget).addScaledVector(camDir, CFG.camDist*zoom);
+    t2.set(route[0].x+Math.cos(a)*30, route[0].y+4, route[0].z+Math.sin(a)*30).add(panOffset);
+    camera.position.copy(t2).addScaledVector(camDir, CFG.camDist*zoom);
   } else {
     /* Follow the hiker from a fixed 32° elevation. The camera height is not
        a guess: it is solved so the line from the lens to her clears every
@@ -1814,8 +1817,11 @@ function animate(){
   };
   t3.copy(camTarget); t3.y+=9; t3.addScaledVector(new THREE.Vector3(1,0,1).normalize(),14);
   proj(t3,gate);
-  /* her tag follows her everywhere — the one label that never hides */
-  { t3.copy(hiker.position); t3.y+=2.9; proj(t3,meAnchor); }
+  /* her tag follows her everywhere — the one label that never hides.
+     On the gate it would sit on top of the title, so it steps aside
+     there: the pin over her head still says where she is. */
+  { t3.copy(hiker.position); t3.y+=2.9; proj(t3,meAnchor);
+    if(mode==='gate') meAnchor.style.visibility='hidden'; }
   for(const st of STOPS){ if(st.hot!==null){
     const k=st.hot; t3.copy(st.v); t3.y+=6.5; proj(t3,spotAnchors[k]);
   }}
