@@ -1,482 +1,1889 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liu Yue — Global Media Intelligence &amp; Content Operations</title>
-<meta name="description" content="English major at Shanghai Ocean University building an AI-assisted research and content operations system covering global affairs, technology and energy.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Iowan+Old+Style:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<title>刘悦的世界 · LYNDRA'S WORLD</title>
+<meta name="description" content="Liu Yue's World. An architecture world to walk through, and a one-page introduction. 刘悦的世界：一个可以走进去的建筑世界，和一页读完的自我介绍。">
+<meta property="og:title" content="刘悦的世界 · LYNDRA'S WORLD">
+<meta property="og:description" content="Two ways to know Liu Yue — a walk through an architecture world, and a one-page introduction.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235A3A46'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23E8AC55'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#DCA79C; --cream:#FCF6EF;
+    --ink:#3A2E33; --ink2:#7A6870; --ink3:#9C7E86; --rule:#EADDD6;
+    --gold:#E0A144;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","SimSun",serif;
+    --sans:"Inter",-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{font-family:var(--sans);color:var(--ink);background:var(--bg)}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:default}
+  canvas.walk{cursor:pointer}
+
+  #anchors{position:fixed;inset:0;z-index:8;pointer-events:none}
+  /* anchors are moved with transform only — writing left/top every frame
+     forces a layout pass and is a real source of stutter */
+  .anchor{position:absolute;left:0;top:0;transform:translate3d(0,0,0);
+    pointer-events:none;will-change:transform}
+  .anchor > *{pointer-events:auto}
+
+  /* NOTE: no backdrop-filter anywhere over the canvas — it forces a per-frame
+     re-blur of the WebGL surface and is the #1 cause of stutter here. */
+  #gate{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    text-align:center;white-space:nowrap;transition:opacity .45s ease;
+    background:rgba(255,251,246,.90);border:1px solid rgba(255,255,255,.75);
+    border-radius:20px;padding:24px 34px 26px;box-shadow:0 14px 44px rgba(120,70,75,.20)}
+  #gate .g-title{font-family:var(--serif);font-weight:400;font-size:clamp(22px,3.4vw,38px);
+    letter-spacing:.02em;line-height:1;margin:0 0 5px;color:#46363C}
+  #gate .g-title em{font-style:italic;color:#B05C6A}
+  #gate .g-sub{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:#8B6E74;margin:0 0 14px}
+  #gate .g-opts{display:flex;gap:10px;justify-content:center}
+  .gopt{display:flex;align-items:center;gap:9px;padding:11px 17px;
+    background:#fff;border:1px solid #E8DAD4;border-radius:999px;
+    box-shadow:0 4px 14px rgba(120,70,75,.12);transition:transform .16s ease,box-shadow .16s ease}
+  .gopt:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(120,70,75,.18)}
+  .gopt .ico{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:grid;place-items:center;
+    font-size:11px;color:#fff;background:#B98C86}
+  .gopt.pri .ico{background:#96706E}
+  .gopt .t{display:block;font-family:var(--serif);font-size:16px;line-height:1.15}
+  .gopt .d{display:block;font-size:10.5px;color:var(--ink3);margin-top:2px}
+
+  .spot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    display:flex;align-items:center;gap:8px;white-space:nowrap;
+    font-size:12.5px;color:#46363C;background:rgba(255,252,249,.96);
+    border:1px solid #E8DAD4;border-radius:999px;padding:8px 15px;cursor:pointer;
+    box-shadow:0 4px 14px rgba(120,70,75,.16);transition:transform .16s ease}
+  .spot:hover{transform:translate(-50%,-50%) scale(1.05)}
+  .spot .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:0 0 7px}
+  .spot.hidden{opacity:0;pointer-events:none}
+  /* her own tag: dark plum, so it reads against the cream city, and never
+     clickable — it only says where she is */
+  .spot.me{background:#5A3A46;border-color:#4A2E38;color:#FCF6EF;pointer-events:none}
+  .spot.me .dot{background:var(--gold)}
+
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:14;display:flex;align-items:center;gap:10px;padding:14px 16px;pointer-events:none}
+  #topbar > *{pointer-events:auto}
+  .chip{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+    color:#6B555B;background:rgba(255,252,248,.92);border:1px solid rgba(255,255,255,.7);
+    border-radius:999px;padding:8px 15px}
+  .chip:hover{background:#fff}
+  #lang{margin-left:auto;display:flex;background:rgba(255,252,248,.92);border:1px solid rgba(255,255,255,.7);
+    border-radius:999px;padding:3px}
+  #lang button{font-size:11.5px;letter-spacing:.08em;padding:5px 13px;border-radius:999px;color:#7A6870}
+  #lang button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(120,70,75,.14)}
+
+  #siblinks{position:fixed;z-index:10;right:14px;bottom:14px;display:flex;gap:8px}
+  #siblinks a{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:#7A6870;background:rgba(255,252,248,.88);border:1px solid rgba(255,255,255,.7);
+    border-radius:999px;padding:7px 13px;text-decoration:none}
+  #siblinks a:hover{color:var(--ink);background:#fff}
+  #hint{position:fixed;z-index:9;left:50%;bottom:22px;transform:translateX(-50%);pointer-events:none;
+    font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#6B555B;
+    background:rgba(255,252,248,.88);border-radius:999px;padding:8px 17px;transition:opacity .4s}
+
+  .veil{position:fixed;inset:0;z-index:20;background:rgba(72,44,50,.30);
+    opacity:0;visibility:hidden;transition:opacity .26s ease,visibility .26s}
+  .veil.on{opacity:1;visibility:visible}
+
+  #card{position:fixed;z-index:21;top:50%;right:clamp(16px,4vw,50px);transform:translateY(-50%) translateX(22px);
+    opacity:0;width:min(430px,calc(100vw - 32px));max-height:84vh;overflow:auto;
+    background:#fff;border-radius:16px;padding:26px 28px;box-shadow:0 24px 60px rgba(90,50,58,.26);
+    transition:opacity .26s ease,transform .26s cubic-bezier(.2,.7,.3,1)}
+  #card.on{opacity:1;transform:translateY(-50%) translateX(0)}
+  #card .x{position:absolute;top:13px;right:13px;width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;font-size:15px;color:#8A757C;background:#F8F1EE}
+  #card .x:hover{background:#F1E5E1;color:var(--ink)}
+  #card .kick{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#A9767E;margin:0 0 9px}
+  #card h3{font-family:var(--serif);font-weight:400;font-size:25px;margin:0 0 13px;letter-spacing:-.01em}
+  #card .ph{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin:2px 0 15px;
+    box-shadow:0 2px 12px rgba(90,60,60,.16)}
+  #card p{font-size:14px;line-height:1.72;color:#5C4C53;margin:0 0 11px}
+  #card .rows{border-top:1px solid var(--rule);margin-top:14px;padding-top:4px}
+  #card .row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+  #card .row:last-child{border-bottom:0}
+  #card .row .k{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:#9C7E86;flex:0 0 74px;padding-top:2px}
+  #card .row .v{font-size:13.5px;color:#4A3C42}
+  #card .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  #card .links a{font-size:12px;text-decoration:none;color:#8E4A55;border:1px solid #E4CFD0;
+    border-radius:999px;padding:7px 13px;background:#FBF4F3}
+  #card .next{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+  #card .nx{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+    background:#5A3A46;color:#FCF6EF;border-radius:12px;padding:11px 15px;
+    font-size:13px;letter-spacing:.04em;transition:background .16s ease}
+  #card .nx:hover{background:#4A2E38}
+  #card .nx b{font-weight:400;font-size:16px;opacity:.9}
+
+  #qa{position:fixed;inset:0;z-index:22;background:var(--cream);overflow:auto;
+    transform:translateY(16px);opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility .3s}
+  #qa.on{opacity:1;transform:translateY(0);visibility:visible}
+  #qa .bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 18px;
+    background:#FBF5EE;border-bottom:1px solid var(--rule)}
+  #qa .wrap{max-width:880px;margin:0 auto;padding:0 24px 90px}
+  #qa h1{font-family:var(--serif);font-weight:400;font-size:clamp(32px,5.4vw,52px);margin:52px 0 6px;letter-spacing:-.02em}
+  #qa h1 em{font-style:italic;color:#B05C6A}
+  #qa .lead{font-family:var(--serif);font-size:19px;color:var(--ink2);margin:0 0 4px;max-width:62ch;line-height:1.6}
+  #qa .sub{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin:0 0 40px}
+  #qa h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#B05C6A;
+    border-top:1px solid var(--rule);padding-top:22px;margin:0 0 20px}
+  #qa h3{font-family:var(--serif);font-weight:400;font-size:20px;margin:0 0 7px}
+  #qa .blk{margin-bottom:26px}
+  #qa p{font-size:15px;line-height:1.75;color:#54454C;max-width:66ch;margin:0 0 12px}
+  #qa .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 34px}
+  #qa .kv .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
+  #qa .kv .v{font-size:14.5px;color:#4A3C42;line-height:1.6}
+  #qa .job{border-top:1px solid var(--rule);padding-top:18px;margin-top:6px}
+  #qa .job .when{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+  #qa ul{margin:8px 0 0;padding-left:18px}
+  #qa li{font-size:14.5px;line-height:1.72;color:#54454C;margin-bottom:5px}
+  #qa .tags{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 16px}
+  #qa .tags span{font-size:11.5px;color:#6B5A62;background:#F5EDE8;border:1px solid var(--rule);border-radius:999px;padding:5px 12px}
+  #qa .cta{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  #qa .cta a{font-size:12.5px;text-decoration:none;color:#8E4A55;border:1px solid #E4CFD0;border-radius:999px;padding:9px 16px;background:#FBF4F3}
+  #qa footer{border-top:1px solid var(--rule);margin-top:52px;padding-top:22px;font-size:12px;color:var(--ink3)}
+</style>
 </head>
 <body>
 
-<header class="masthead">
-  <div class="wrap">
-    <p class="eyebrow">Shanghai Ocean University &middot; English &middot; Class of 2028</p>
-    <h1>Liu Yue, reading the world <em>one question at a time</em>.</h1>
-    <p class="lede">
-      I build research and content systems around global affairs, technology, energy and
-      critical minerals. The writing is the visible part; the pipeline behind it is the
-      actual work.
-    </p>
-    <ul class="byline">
-      <li><a href="mailto:qiqiuu776@gmail.com">qiqiuu776@gmail.com</a></li>
-      <li><a href="https://linkedin.com/in/lyndraliu" target="_blank" rel="noopener">LinkedIn</a></li>
-      <li><a href="https://x.com/qiqiuu77" target="_blank" rel="noopener">X</a></li>
-      <li>Shanghai, China</li>
-    </ul>
+<canvas id="c"></canvas>
+<div id="anchors"></div>
+
+<div id="topbar">
+  <button class="chip" id="btn-home" style="display:none">&#8592; <span id="lbl-back">Scene</span></button>
+  <span class="chip" id="sceneTag">Scene 1</span>
+  <div id="lang">
+    <button data-l="en" class="on">EN</button>
+    <button data-l="zh">中文</button>
   </div>
-</header>
+</div>
 
-<nav class="top">
-  <div class="wrap">
-    <span class="brand">GM<span>H</span></span>
-    <a href="#work">Work</a>
-    <a href="#writing">Writing</a>
-    <a href="#focus">Focus</a>
-    <a href="#skills">Skills</a>
-    <a href="#elsewhere">Elsewhere</a>
-    <a href="dashboard.html">Dashboard</a>
-  </div>
-</nav>
+<div id="hint"></div>
+<div id="siblinks"><a href="global-media-hub/">Global Media Hub</a><a href="dashboard.html">Dashboard</a></div>
+<div class="veil" id="scrim"></div>
+<div id="card"></div>
 
-<main>
-
-<section id="intro">
-  <div class="wrap">
-    <div class="intro-grid">
-      <div>
-        <p>
-          I am an English major who got interested in how the world actually works rather
-          than how it is reported. My degree is in language; my work is in
-          <strong>global business, technology and energy</strong> &mdash; and in building the
-          research systems that let me form a view of my own instead of repeating one.
-        </p>
-        <p>
-          My working method is deliberately unglamorous. I collect sources, separate what
-          is measured from what is claimed, and only then write. When the evidence is thin
-          I say so in the piece rather than padding it. The first long-form article I
-          published ran on a survey of 1,503 students, a working paper built from
-          14.2 million UK bank accounts, and a subscription-retention dataset from
-          RevenueCat &mdash; and said plainly which of those three could not tell us about
-          Chinese students.
-        </p>
-        <p>
-          Right now I am turning that practice into infrastructure: a multi-platform
-          publishing system, a data pipeline that tracks how each piece actually
-          performs, and this site.
-        </p>
-      </div>
-
-      <div class="facts">
-        <dl>
-          <dt>Focus</dt>
-          <dd>Cross-border business, outbound operations and market research</dd>
-
-          <dt>Watch list</dt>
-          <dd>Geopolitics &middot; AI industry &middot; Energy transition &middot; Critical minerals &middot; Africa</dd>
-
-          <dt>Tools</dt>
-          <dd>Python, data collection pipelines, SQL, API integration, Excel (pivot tables), PPT</dd>
-
-          <dt>Languages</dt>
-          <dd>Chinese (native) &middot; English (professional) &middot; Korean (in progress)</dd>
-
-          <dt>Exchange</dt>
-          <dd>Inha University, Business Administration &mdash; South Korea, from autumn 2026</dd>
-
-          <dt>Also</dt>
-          <dd>University arts troupe &middot; Class committee</dd>
-        </dl>
-      </div>
+<div id="qa">
+  <div class="bar">
+    <button class="chip" id="btn-closeqa">&#8592; <span id="lbl-back2">Back to the scene</span></button>
+    <div style="margin-left:auto;display:flex;background:#fff;border:1px solid var(--rule);border-radius:999px;padding:3px">
+      <button data-l="en" class="on">EN</button><button data-l="zh">中文</button>
     </div>
   </div>
-</section>
+  <div class="wrap" id="qaBody"></div>
+</div>
 
-<section id="work">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Work</h2>
-      <span class="rule"></span>
-      <span class="num">01</span>
-    </div>
+<script type="module">
+let THREE;
+try { THREE = await import('./vendor/three.module.js'); }
+catch (e) { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
 
-    <ul class="work">
+/* ====================================================================== */
+const CFG = {
+  seed: 11,
+  cell: 5.0,
+  iMin:-16, iMax:16, kMin:-16, kMax:16,
+  base: 8.0, ampB: 5.0, noiseA: 5.0,
+  gradI: 0.22, gradK: 0.16,
+  flatBias: 0.45,     // steps whose field is under this keep no staircase
+  treads: 8,          // steps in one cube of staircase
+  flights: 34,        // flights to cut into the ground
+  flightMin: 5, flightMax: 12,
+  walkers: 260,
+  walkSpeed: 8.0,
+  fov: 9,           // long lens → near-isometric, like the reference
+  camDist: 430,
+  zoomGate: 1.0, zoomWalk: 0.42,
+  camLiftCap: 1.8,      // how much extra height the lens may take, in units of the base height
+  camAzPenalty: 60,     // what swinging the lens costs, in units of height
+  camSwing: 3.5,        // how fast the lens swings round
+  camAzRange: 3.2,      // how far the lens may go round looking for a clear line (0 = it may not)
+  camEl: 44,             // how far the lens looks down, in degrees
+  camEase: 3.0          // how fast the height settles
+};
+/* the settings are reachable from the console, so a look can be tuned
+   without editing the file and reloading — the difference between one
+   change and twenty */
+window.CFG=CFG;
 
-      <li>
-        <span class="when">2026</span>
-        <div>
-          <h3>Overseas Market Intern &mdash; SMM, Shanghai Metals Market</h3>
-          <p>
-            International market research and English content development for overseas
-            audiences, covering how overseas-facing commodities and industrial materials
-            markets are covered and communicated &mdash; including material for the
-            Africa Critical Minerals Conference 2026.
-          </p>
-          <p>
-            The work sits directly upstream of what I do with Global Media Hub: reading a
-            market properly, writing it in English for people who are not Chinese, and
-            being accountable for whether the audience actually understood it.
-          </p>
-          <div class="tagrow">
-            <span class="tag">Market research</span>
-            <span class="tag">English content</span>
-            <span class="tag">Overseas audiences</span>
-            <span class="tag">Critical minerals</span>
-          </div>
-        </div>
-      </li>
+const PAL = {
+  bg:      0xE7B7A8,
+  block:   0xFFF6EE,
+  stair:   0xFFFBF6,
+  deep:    0xD09B94,
+  gold:    0xE8AC55,
+  glowHot: 0xFFC46A,
+  hat:0xEFE3CC, pack:0xD2554A, top:0x35303A, sleeve:0xF7F4EE,
+  pant:0x7A68A8, pole:0x9A9A94, skin:0xDCB49A, hair:0x332A24
+};
 
-      <li>
-        <span class="when">2026 &mdash; present</span>
-        <div>
-          <h3>Global Media Hub</h3>
-          <p>
-            A research and content operations system spanning six platforms, each doing a
-            different job: Substack for long-form English analysis, LinkedIn Pulse for
-            professional long-form, X for short-form English cross-posts, Threads for
-            Chinese-language discussion, Reddit for community conversation, Zhihu for
-            Chinese long-form. Same research, six different native forms &mdash; never the
-            same post twice.
-          </p>
-          <p>
-            Underneath it sits a data pipeline that pulls what each platform actually
-            exposes &mdash; including the public metadata a published page carries when the
-            official API is closed &mdash; stores every metric with its provenance, and
-            separates three things that usually get conflated: what happened, what it
-            means, and what I still do not know. Where a platform withholds data, the
-            dashboard says so instead of showing a zero.
-          </p>
-          <div class="tagrow">
-            <span class="tag">Research</span>
-            <span class="tag">Data pipeline</span>
-            <span class="tag">Editorial</span>
-            <span class="tag is-live">Live</span>
-            <a class="tag" href="dashboard.html">Dashboard</a>
-          </div>
-        </div>
-      </li>
+/* ====================================================================== */
+const PHOTO='';
 
-      <li>
-        <span class="when">2026</span>
-        <div>
-          <h3>The Student AI Economy</h3>
-          <p>
-            First published feature, on the question of whether students are simply
-            paying for AI or learning to convert it into an economic asset. Built on the
-            University of Alberta Students' Union survey (n=1,503), the Warwick CAGE
-            working paper on who actually pays for AI in the UK, RevenueCat's 2026
-            subscription-retention data, and a reported case of a 19-year-old creator
-            who left university and now runs on brand deals.
-          </p>
-          <p>
-            The article's real argument is about what the data cannot say: the Alberta
-            survey's 19% includes shared family accounts, the Warwick figures describe
-            British adults rather than students, and retention data says nothing about
-            why anyone cancels.
-          </p>
-          <p>
-            Published in three native forms:
-            <a href="https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys" target="_blank" rel="noopener">Substack</a>,
-            <a href="https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/" target="_blank" rel="noopener">LinkedIn Pulse</a>,
-            <a href="https://x.com/qiqiuu77/status/2128017233020645645" target="_blank" rel="noopener">X</a>.
-          </p>
-          <div class="tagrow">
-            <span class="tag">Long-form</span>
-            <span class="tag">Data journalism</span>
-            <span class="tag">EN</span>
-            <span class="tag is-live">Published</span>
-          </div>
-        </div>
-      </li>
+const CONTENT = {
+en: {
+  title:"LYNDRA'S <em>WORLD</em>", tagline:"Two ways to know me",
+  explore:{t:"Explore My World", d:"A walk through the architecture world"},
+  quick:{t:"Quick Access", d:"A one-page introduction"},
+  hintIdle:"Choose where to begin", hintWalk:"Click anywhere to walk to the next stop",
+  me:"You",
+  backScene:"Back to the scene", sceneTag:"Scene 1 · The Architecture World",
+  stops:[
+    { label:"About Me", kicker:"About", title:"About Me", photo:PHOTO,
+      body:["I’m Liu Yue, an English major at Shanghai Ocean University, exploring the intersection of international business, global affairs, and digital research.",
+        "My academic and project experiences have taken me beyond traditional language studies, toward understanding how information, markets, institutions, and people connect across borders.",
+        "I enjoy turning scattered information into structured knowledge, and translating complex ideas into practical systems and accessible content.",
+        "I believe understanding global affairs requires more than following events — it requires understanding the systems and relationships behind them."],
+      rows:[["Focus","Cross-border business, outbound operations, market research"],
+            ["Tools","Python, SQL, data pipelines, API integration"],
+            ["Languages","Chinese (native) · English (advanced) · Korean (basic)"]], links:[] },
+    { label:"Education", kicker:"Education", title:"Where I studied",
+      body:["Shanghai Ocean University — Bachelor of Arts in English. Undergraduate, junior year.",
+        "Inha University, South Korea — exchange student, Business Administration.",
+        "My degree is in language; my work is in global business, technology and energy."],
+      rows:[["2023—","Shanghai Ocean University · BA in English"],
+            ["2026 Fall","Inha University · Business Administration"],
+            ["Focus","Global Research · Digital Projects · International Business"]], links:[] },
+    { label:"Experience", kicker:"Experience", title:"SMM — Shanghai Metals Market",
+      body:["Overseas Market Intern. International market research and English-language content, plus overseas audience work for the Africa Critical Minerals Conference 2026."],
+      rows:[["Role","Overseas Market Intern"],
+            ["Market","Critical minerals · Africa"],
+            ["Scope","Market research · English content · Overseas engagement"]],
+      links:[["Full profile","#"]] },
+    { label:"Projects", kicker:"Projects", title:"Things I built",
+      body:["Global Media Hub — an independent digital research platform that organises global affairs, regional intelligence and international information into a structured knowledge system, with a publishing pipeline across five platforms and a data layer tracking what each piece actually performs.",
+        "The Student AI Economy — a published feature built on a survey of 1,503 students, a working paper on who pays for AI in the UK, and subscription-retention data — including which of those three could not actually answer the question.",
+        "ReadingDojo — an automated reading-note system that pulls from twelve international sources each morning and renders annotated English notes into mobile-format pages designed to be published as-is.",
+        "Zhi An You — university research on algorithm-assisted travel planning for time-constrained students, with safety thresholds built on walking distance and student-rail discounts."],
+      rows:[["Global Media Hub","Research · Data pipeline · Editorial"],
+            ["ReadingDojo","Python · RSS · Automation"],
+            ["Zhi An You","Research design · Prompt architecture"]],
+      links:[["Dashboard","#"],["ReadingDojo","#"]] },
+    { label:"Interests", kicker:"Interests & Contact", title:"Where I’m heading",
+      body:["I aim to build a career at the intersection of international business, global market research, and strategic communications — particularly in cross-border collaboration, market intelligence, and turning complex information into actionable insights.",
+        "Outside work: reading, hiking, history, international affairs, travel, writing, language learning."],
+      rows:[["Reading","Hiking · History · International Affairs"],
+            ["Travel","Writing · Language learning"],
+            ["Next","International business · Market research · Strategy"]],
+      links:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]] }
+  ],
+  qa:[
+    {h:"About", h3:"Liu Yue", p:["I’m Liu Yue, an English major at Shanghai Ocean University, exploring the intersection of international business, global affairs, and digital research.",
+      "My academic and project experiences have taken me beyond traditional language studies, toward understanding how information, markets, institutions, and people connect across borders.",
+      "I enjoy turning scattered information into structured knowledge, and translating complex ideas into practical systems and accessible content.",
+      "I believe understanding global affairs requires more than following events — it requires understanding the systems and relationships behind them."]},
+    {h:"Education", items:[
+      {when:"Shanghai Ocean University", h3:"Bachelor of Arts in English", v:"Undergraduate · Junior Year", p:"English major, School of Foreign Languages."},
+      {when:"Inha University, South Korea", h3:"Exchange Student · Business Administration", v:"2026 Fall", p:""}]},
+    {h:"Experience", items:[
+      {when:"SMM — Shanghai Metals Market", h3:"Overseas Market Intern", v:"", p:"",
+       li:["Supported international market research and English-language content development.",
+           "Assisted with overseas audience engagement and event promotion.",
+           "Contributed to marketing materials for Africa Critical Minerals Conference 2026."]}]},
+    {h:"Projects", items:[
+      {when:"Global Media Hub", h3:"An independent digital research platform", v:"Lead",
+       p:"Organising global affairs, regional intelligence and international information into a structured knowledge system — with a publishing pipeline across five platforms and a data layer that tracks what each piece actually performs."},
+      {when:"The Student AI Economy", h3:"First published feature", v:"Substack",
+       p:"Built on a survey of 1,503 students, a working paper on who pays for AI in the UK, and subscription-retention data — including which of those three could not actually answer the question."},
+      {when:"ReadingDojo", h3:"Automated reading-note system", v:"Python · RSS · Automation",
+       p:"Pulls from twelve international sources each morning, pushes a digest to Feishu, and renders annotated English notes into mobile-format pages designed to be published as-is."},
+      {when:"Zhi An You", h3:"Student travel safety research", v:"Research design · Prompt architecture",
+       p:"University research project on algorithm-assisted travel planning for time-constrained students, with safety thresholds built on walking distance and student-rail discounts."}]},
+    {h:"Skills", cols:[
+      {k:"Languages", v:"Chinese (native) · English (advanced) · Korean (basic) · German (starting)"},
+      {k:"Research", v:"Market research · Desk research · Information analysis"},
+      {k:"Data & tools", v:"Excel · SQL (basic) · Python · Data organisation · API integration"},
+      {k:"Digital tools", v:"PowerPoint · Figma · Notion · Obsidian"},
+      {k:"Communication", v:"Content writing · Cross-cultural communication · Presentation development"},
+      {k:"Knowledge", v:"Knowledge management · Information architecture · AI-assisted workflow design"}]},
+    {h:"Interests", tags:["Reading","Hiking","History","International Affairs","Travel","Writing","Language Learning"],
+      p:"I aim to build a career at the intersection of international business, global market research, and strategic communications — particularly in cross-border collaboration, market intelligence, and turning complex information into actionable insights."},
+    {h:"Contact", kv:[{k:"Email",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
+      {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
+      cta:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]]}
+  ]
+},
+zh: {
+  title:"刘悦的<em>世界</em>", tagline:"两种认识我的方式",
+  explore:{t:"探索我的世界", d:"在建筑世界里走一段路"},
+  quick:{t:"快速了解", d:"一页读完我的背景"},
+  hintIdle:"选一个入口", hintWalk:"点击画面，走到下一个节点",
+  me:"你",
+  backScene:"回到场景", sceneTag:"场景一 · 建筑世界",
+  stops:[
+    { label:"关于我", kicker:"关于", title:"关于我", photo:PHOTO,
+      body:["我是刘悦，上海海洋大学英语专业学生，正在探索国际商务、全球事务与数字研究的交叉地带。",
+        "我的学业和项目经历把我带出了传统语言学的范围，转向理解信息、市场、制度与人如何跨国连接。",
+        "我喜欢把散落的信息整理成结构化的知识，把复杂的想法翻译成可用的系统和读得懂的内容。",
+        "我认为理解全球事务不只是追踪事件，而是要看清事件背后的系统与关系。"],
+      rows:[["关注","跨境业务、出海运营、市场研究"],["工具","Python、SQL、数据管道、API 集成"],
+            ["语言","中文（母语）· 英语（高级）· 韩语（基础）"]], links:[] },
+    { label:"教育", kicker:"教育", title:"我在哪里读过书",
+      body:["上海海洋大学 —— 英语文学学士，本科在读，大三。",
+        "韩国仁荷大学 —— 交换生，工商管理专业。",
+        "我的学位是语言，但我做的是全球商务、科技与能源。"],
+      rows:[["2023—","上海海洋大学 · 英语文学学士"],["2026 秋","仁荷大学 · 工商管理"],
+            ["方向","全球研究 · 数字项目 · 国际商务"]], links:[] },
+    { label:"实习", kicker:"实习", title:"SMM 上海有色金属市场",
+      body:["海外市场实习生。国际市场调研与英文内容开发，以及 2026 非洲关键矿产会议的海外受众运营。"],
+      rows:[["岗位","海外市场实习生"],["市场","关键矿产 · 非洲"],
+            ["范围","市场调研 · 英文内容 · 海外运营"]],
+      links:[["完整经历","#"]] },
+    { label:"项目", kicker:"项目", title:"我做过的东西",
+      body:["Global Media Hub —— 独立数字研究平台，把全球事务、区域情报与国际信息整理成结构化的知识系统，含五个平台的发布管道，以及记录每篇文章真实表现的数据层。",
+        "The Student AI Economy —— 已发表长文，建立在 1,503 份学生问卷、英国 AI 付费研究工作论文和订阅留存数据之上 —— 并写明这三份材料里哪一份其实回答不了问题。",
+        "ReadingDojo —— 自动化精读笔记系统，每天早上从十二个国际信源抓取，把带批注的英文笔记渲染成可直接发布的移动端页面。",
+        "智安游 —— 面向时间受限学生的算法辅助出行规划研究，安全阈值基于步行距离与学生铁路优惠建立。"],
+      rows:[["Global Media Hub","研究 · 数据管道 · 编辑"],
+            ["ReadingDojo","Python · RSS · 自动化"],
+            ["智安游","研究设计 · 提示词架构"]],
+      links:[["数据后台","#"],["ReadingDojo","#"]] },
+    { label:"兴趣", kicker:"兴趣与联系", title:"我要往哪里走",
+      body:["我的目标是深耕国际商务、全球市场研究与战略传播的交叉地带 —— 特别是跨境协作、市场情报，以及把复杂信息变成可执行的判断。",
+        "工作之外：阅读、徒步、历史、国际事务、旅行、写作、语言学习。"],
+      rows:[["阅读","徒步 · 历史 · 国际事务"],["旅行","写作 · 语言学习"],
+            ["下一步","国际商务 · 市场研究 · 战略传播"]],
+      links:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]] }
+  ],
+  qa:[
+    {h:"关于我", h3:"刘悦", p:["我是刘悦，上海海洋大学英语专业学生，正在探索国际商务、全球事务与数字研究的交叉地带。",
+      "我的学业和项目经历把我带出了传统语言学的范围，转向理解信息、市场、制度与人如何跨国连接。",
+      "我喜欢把散落的信息整理成结构化的知识，把复杂的想法翻译成可用的系统和读得懂的内容。",
+      "我认为理解全球事务不只是追踪事件，而是要看清事件背后的系统与关系。"]},
+    {h:"教育", items:[
+      {when:"上海海洋大学", h3:"英语文学学士", v:"本科在读 · 大三", p:"外国语学院 英语专业。"},
+      {when:"韩国仁荷大学", h3:"交换生 · 工商管理", v:"2026 年秋", p:""}]},
+    {h:"实习", items:[
+      {when:"SMM 上海有色金属市场", h3:"海外市场实习生", v:"", p:"",
+       li:["支持国际市场调研与英文内容开发。","协助海外受众运营与活动推广。","参与 2026 非洲关键矿产会议宣传物料制作。"]}]},
+    {h:"项目", items:[
+      {when:"Global Media Hub", h3:"独立数字研究平台", v:"主导",
+       p:"把全球事务、区域情报与国际信息整理成结构化的知识系统 —— 五个平台的发布管道，加一层记录每篇文章真实表现的数据层。"},
+      {when:"The Student AI Economy", h3:"第一篇长文", v:"Substack",
+       p:"建立在 1,503 份学生问卷、英国 AI 付费研究工作论文和订阅留存数据之上 —— 并写明这三份材料里哪一份其实回答不了问题。"},
+      {when:"ReadingDojo", h3:"自动化精读笔记系统", v:"Python · RSS · 自动化",
+       p:"每天早上从十二个国际信源抓取，摘要推送到飞书，再把带批注的英文笔记渲染成可直接发布的移动端页面。"},
+      {when:"智安游", h3:"学生出行安全研究", v:"研究设计 · 提示词架构",
+       p:"面向时间受限学生的算法辅助出行规划研究，安全阈值基于步行距离与学生铁路优惠建立。"}]},
+    {h:"技能", cols:[
+      {k:"语言", v:"中文（母语）· 英语（高级）· 韩语（基础）· 德语（入门）"},
+      {k:"研究", v:"市场研究 · 案头研究 · 信息分析"},
+      {k:"数据与工具", v:"Excel · SQL（基础）· Python · 数据整理 · API 集成"},
+      {k:"数字工具", v:"PowerPoint · Figma · Notion · Obsidian"},
+      {k:"沟通", v:"内容写作 · 跨文化沟通 · 演示开发"},
+      {k:"知识管理", v:"知识管理 · 信息架构 · AI 辅助工作流设计"}]},
+    {h:"兴趣", tags:["阅读","徒步","历史","国际事务","旅行","写作","语言学习"],
+      p:"我的目标是深耕国际商务、全球市场研究与战略传播的交叉地带 —— 特别是跨境协作、市场情报，以及把复杂信息变成可执行的判断。"},
+    {h:"联系", kv:[{k:"邮箱",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
+      {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
+      cta:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"]]}
+  ]
+}};
+let LANG='en';
+const T=()=>CONTENT[LANG];
 
-      <li>
-        <span class="when">2026</span>
-        <div>
-          <h3>ReadingDojo</h3>
-          <p>
-            An automated reading-note system. It pulls from twelve international sources
-            every morning, pushes a digest to Feishu, and renders annotated English
-            notes &mdash; word highlights, phrase highlights, line-by-line interpretation
-            &mdash; into mobile-format pages designed to be published as-is. Scheduled,
-            self-starting, and recoverable when the underlying accounts break.
-          </p>
-          <div class="tagrow">
-            <span class="tag">Python</span>
-            <span class="tag">Automation</span>
-            <span class="tag">RSS</span>
-            <span class="tag">HTML/CSS</span>
-          </div>
-        </div>
-      </li>
+/* ====================================================================== */
+/* RENDERER — perspective, long lens, fog now works (ortho + fog = wash)   */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+/* Quality follows the screen. The stutter was never caused by pixels — it
+   was backdrop-filter, a shadow map and per-frame layout. */
+let DPR=Math.min(window.devicePixelRatio||1, 2);
+renderer.setPixelRatio(DPR);
+/* No shadow map. The architecture never moves, so sun occlusion is baked into
+   the instance colours at build time — one less full geometry pass per frame. */
+renderer.shadowMap.enabled=false;
+renderer.toneMapping=THREE.NoToneMapping;
 
-      <li>
-        <span class="when">2026</span>
-        <div>
-          <h3>Zhi An You &mdash; student travel safety research</h3>
-          <p>
-            University research project on algorithm-assisted travel planning for
-            time-constrained students, with safety thresholds built on walking distance
-            and student-rail discounts. I owned the research design, the prompt
-            architecture, and the final report &mdash; and removed every statistic we
-            could not evidence.
-          </p>
-          <div class="tagrow">
-            <span class="tag">Research design</span>
-            <span class="tag">Prompt engineering</span>
-            <span class="tag">Technical writing</span>
-          </div>
-        </div>
-      </li>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(PAL.bg);
+scene.fog=new THREE.Fog(PAL.bg, 260, 480);
 
-    </ul>
-  </div>
-</section>
+const camera=new THREE.PerspectiveCamera(CFG.fov, 1, 1, 900);
+const camTarget=new THREE.Vector3(0,10,-6);
+/* the lens lift is a separate, smoothed value: the solver below answers
+   a yes/no question about the terrain, and its answer flips from one frame
+   to the next as she walks past a step. Lifting the camera instantly on
+   every flip is what read as a stutter — the whole scene jumps. */
+let camLift=0;
+/* where the lens stands, as an angle in the ground plane. It is allowed
+   to move: when a building stands between the camera and her, the answer
+   is to look from another side, not to climb until the shot is a map. */
+let camAz=Math.PI*0.25;
+const AZ_ALL=[0,0.52,-0.52,1.05,-1.05,1.57,-1.57,2.09,-2.09,2.62,-2.62,3.14,-3.14];
 
-<section id="writing">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Writing</h2>
-      <span class="rule"></span>
-      <span class="num">02</span>
-    </div>
+const camDir=new THREE.Vector3(1,1,1).normalize();
+const camDirWalk=new THREE.Vector3(0.42,1.25,0.42).normalize();
+let zoom=CFG.zoomGate, zoomTarget=CFG.zoomGate;
 
-    <div class="notes-grid">
+/* bright, pink, airy — but with enough directional contrast to keep the
+   cubes from flattening into one tone */
+scene.add(new THREE.AmbientLight(0xFFF4EC, 2.20));
+const sun=new THREE.DirectionalLight(0xFFF2E4,0.85);
+sun.position.set(60,90,40);
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xF9AAB5,0.28);
+fill.position.set(-40,20,-20);
+scene.add(fill);
+const SUN_DIR=new THREE.Vector3(60,90,40).normalize();
 
-      <article class="note">
-        <p class="kicker">Long-form &middot; Substack</p>
-        <h3><a href="https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys" target="_blank" rel="noopener">Are students getting their money's worth, or simply paying for another monthly subscription?</a></h3>
-        <p>
-          The canonical version of the piece: what a 19% paid-access rate actually
-          means once you strip out shared family accounts, what retention data does
-          and does not explain, and how AI companies might think about the segment.
-        </p>
-        <div class="meta">
-          <span class="stat">Published</span>
-          <span>2 Dec 2026</span>
-          <span>EN</span>
-        </div>
-      </article>
+/* ====================================================================== */
+/* WORLD                                                                    */
+function hash2(i,k){
+  let h=(i|0)*374761393+(k|0)*668265263+CFG.seed*1013904223;
+  h=(h^(h>>>13))*1274126177;
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+function vnoise(i,k,scale){
+  const fi=i/scale, fk=k/scale;
+  const i0=Math.floor(fi), k0=Math.floor(fk);
+  const tx=fi-i0, tz=fk-k0;
+  const u=tx*tx*(3-2*tx), v=tz*tz*(3-2*tz);
+  const a=hash2(i0,k0), b=hash2(i0+1,k0), c=hash2(i0,k0+1), d=hash2(i0+1,k0+1);
+  return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v;
+}
+const S=CFG.cell;
+/* the city is drawn from a seed, so it is the same city every time you
+   open it — and so a change can be compared against the last one */
+let _seed=(CFG.seed*2654435761)>>>0;
+function rnd(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; }
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const K=(i,k)=>i+','+k;
 
-      <article class="note">
-        <p class="kicker">Long-form &middot; LinkedIn Pulse</p>
-        <h3><a href="https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/" target="_blank" rel="noopener">Are students getting your money's worth from AI &mdash; or learning how to make money with it?</a></h3>
-        <p>
-          The same argument, written for a professional audience: a working paper on
-          who actually pays for AI in the UK, and why the creator economy around
-          these tools is not what it looks like from the outside.
-        </p>
-        <div class="meta">
-          <span class="stat">Published</span>
-          <span>2 Dec 2026</span>
-          <span>EN</span>
-        </div>
-      </article>
+const GI0=CFG.iMin,GI1=CFG.iMax,GK0=CFG.kMin,GK1=CFG.kMax;
+const H=new Map();     // the level of every column, in whole cubes
+/* --- 1. the ground: broad terraces running downhill, with no step
+   anywhere bigger than one cube --- */
+for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+  const h=CFG.base + CFG.ampB*vnoise(i,k,CFG.noiseA)
+          - CFG.gradI*(i-GI0) - CFG.gradK*(k-GK0);
+  H.set(K(i,k), Math.round(h));
+}
+(function settleGround(){
+  const get=(i,k)=> H.has(K(i,k))? H.get(K(i,k)) : null;
+  for(let pass=0; pass<40; pass++){
+    let changed=false;
+    for(let k=GK0;k<=GK1;k++) for(let i=GI0;i<=GI1;i++){
+      const v=get(i,k); let lo=-1e9, hi=1e9;
+      for(const d of DIRS){
+        const nv=get(i+d[0],k+d[1]); if(nv==null) continue;
+        if(nv-1>lo) lo=nv-1;
+        if(nv+1<hi) hi=nv+1;
+      }
+      let best=v, bestBad=1e9;
+      for(let cand=lo-2; cand<=hi+2; cand++){
+        let bad=0;
+        for(const d of DIRS){
+          const nv=get(i+d[0],k+d[1]); if(nv==null) continue;
+          bad+=Math.max(0, Math.abs(cand-nv)-1);
+        }
+        const pen=bad*10 + Math.abs(cand-v);
+        if(pen<bestBad){ bestBad=pen; best=cand; }
+      }
+      if(best!==v){ H.set(K(i,k),best); changed=true; }
+    }
+    if(!changed) break;
+  }
+  let mn=1e9; for(const v of H.values()) if(v<mn) mn=v;
+  if(mn<1) for(const [kk,v] of H) H.set(kk, v+(1-mn));
+})();
+function heightAt(i,k){ return H.has(K(i,k))? H.get(K(i,k)) : 0; }
 
-      <article class="note">
-        <p class="kicker">Short-form &middot; X</p>
-        <h3><a href="https://x.com/qiqiuu77/status/2128017233020645645" target="_blank" rel="noopener">Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?</a></h3>
-        <p>
-          The claim with no room to qualify it: using AI and paying for AI are two
-          different things, and paying does not necessarily mean getting value.
-        </p>
-        <div class="meta">
-          <span class="stat">Published</span>
-          <span>2 Dec 2026</span>
-          <span>EN</span>
-        </div>
-      </article>
+/* --- 2. THE FLIGHTS. A run of columns cut into the ground, each one cube
+   lower than the one before, with a staircase fitted into each step. These
+   are the broad bands of steps in the picture, and the only way down from
+   one terrace to the next: the ground steps down by a cube, and a staircase
+   is fitted into that step, so a walker can take it instead of falling. --- */
+const RISER=S/CFG.treads;      // one tread: how high it is, and how deep
+const TREADW=S/CFG.treads;
+const fdir=new Map();           // K(i,k) -> the way the stair in it climbs
+const flights=[];
+{
+  const cand=[];
+  for(let i=GI0+2;i<=GI1-2;i++) for(let k=GK0+2;k<=GK1-2;k++) cand.push([i,k]);
+  for(let n=cand.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
+    const t=cand[n]; cand[n]=cand[m]; cand[m]=t; }
+  for(const [i0,k0] of cand){
+    if(flights.length>=CFG.flights) break;
+    for(const d of DIRS){
+      const L=CFG.flightMin+Math.floor(rnd()*(CFG.flightMax-CFG.flightMin+1));
+      const cells=[]; let ok=true;
+      for(let j=0;j<L;j++){
+        const c=[i0+d[0]*j, k0+d[1]*j];
+        if(c[0]<=GI0||c[0]>=GI1||c[1]<=GK0||c[1]>=GK1){ ok=false; break; }
+        if(fdir.has(K(c[0],c[1]))){ ok=false; break; }
+        cells.push(c);
+      }
+      if(!ok) continue;
+      /* two flights must not crowd each other: the ground beside a flight
+         has to be able to close up against it, and it cannot do that if the
+         other side is already a flight */
+      {
+        const mine=new Set(cells.map(c=>K(c[0],c[1])));
+        let crowd=false;
+        for(const c of cells){
+          for(const dd of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+            const kk=K(c[0]+dd[0],c[1]+dd[1]);
+            if(mine.has(kk)) continue;
+            if(fdir.has(kk)) crowd=true;
+          }
+        }
+        if(crowd) continue;
+      }
+      /* it must begin on a terrace of its own level, and land not too far
+         from where the ground already is */
+      const up=[i0-d[0], k0-d[1]];
+      const dn=[cells[L-1][0]+d[0], cells[L-1][1]+d[1]];
+      const b0=heightAt(up[0],up[1]);
+      if(!b0) continue;
+      if(b0-L<2) continue;                 // it must not run below the ground
+      if(Math.abs(heightAt(dn[0],dn[1])-(b0-L))>2) continue;
+      for(let j=0;j<L;j++){
+        H.set(K(cells[j][0],cells[j][1]), b0-1-j);
+        fdir.set(K(cells[j][0],cells[j][1]), [-d[0],-d[1]]);
+      }
+      H.set(K(up[0],up[1]), b0);
+      H.set(K(dn[0],dn[1]), b0-L);
+      flights.push({cells, d});
+      break;
+    }
+  }
+}
+/* the ground closes up around the flights */
+(function settleAroundFlights(){
+  /* cells whose height is already right and must never be moved again: the
+     flight itself, and the terraces it begins from and lands on. Everything
+     else is projected onto the rule about neighbours with these taken as
+     fixed — the reference's way of it: cut the flight, then put the pile
+     about it right, never the flight itself. (Before, the landings were
+     free to drift in a later pass, which left stair bands hanging in the
+     air at both ends — the "floating stairs" look.) */
+  const locked=new Set();
+  for(const f of flights){
+    for(const c of f.cells) locked.add(K(c[0],c[1]));
+    const a=f.cells[0], b=f.cells[f.cells.length-1];
+    locked.add(K(a[0]-f.d[0], a[1]-f.d[1]));   // the terrace it begins from
+    locked.add(K(b[0]+f.d[0], b[1]+f.d[1]));   // the terrace it lands on
+  }
+  const project=(passes)=>{
+    for(let pass=0; pass<passes; pass++){
+      let changed=false;
+      for(let k=GK0;k<=GK1;k++) for(let i=GI0;i<=GI1;i++){
+        if(locked.has(K(i,k))) continue;
+        const v=heightAt(i,k); let lo=-1e9, hi=1e9;
+        for(const d of DIRS){
+          const nv=heightAt(i+d[0],k+d[1]); if(!nv) continue;
+          if(nv-1>lo) lo=nv-1;
+          if(nv+1<hi) hi=nv+1;
+        }
+        let best;
+        if(lo>hi) best=Math.round((lo+hi)/2);
+        else best=Math.min(Math.max(v,lo),hi);
+        if(best!==v){ H.set(K(i,k),best); changed=true; }
+      }
+      if(!changed) break;
+    }
+  };
+  project(80);
+  /* the ground beside a flight is brought up to the level of the flight's
+     TOP tread, not its base. A stair standing on a floor with air past its
+     sides reads as a band of ribs hanging in the air; brought up to the
+     top, the flight is cut into a wall with a face on either side — which
+     is how the reference cuts its flights into the pile */
+  for(const f of flights){
+    for(const c of f.cells){
+      const d=fdir.get(K(c[0],c[1]));
+      const perp=[-d[1],d[0]];
+      const h=heightAt(c[0],c[1])+1;        // the level the treads reach
+      for(const w of [-1,1]){
+        const i=c[0]+perp[0]*w, k=c[1]+perp[1]*w;
+        if(i<GI0||i>GI1||k<GK0||k>GK1) continue;
+        if(locked.has(K(i,k))) continue;
+        H.set(K(i,k), h); locked.add(K(i,k));
+      }
+    }
+  }
+  project(80);
+  let mn=1e9; for(const v of H.values()) if(v<mn) mn=v;
+  if(mn<1) for(const [kk,v] of H) H.set(kk, v+(1-mn));
+})();
+/* --- 3. and where the ground steps down by a cube outside a flight, a
+   staircase is fitted into that step as well. Only where the ground on
+   both sides of it stands at least as high as its base: past that, the
+   treads would overhang a drop and read as floating. --- */
+for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+  if(fdir.has(K(i,k))) continue;
+  const h=heightAt(i,k); if(h<1) continue;
+  const upX=heightAt(i-1,k)===h+1, upZ=heightAt(i,k-1)===h+1;
+  if(!upX && !upZ) continue;
+  /* a slow field decides which steps keep their stair, so the staircases
+     come in bands rather than speckling the whole city */
+  if(vnoise(i*0.55,k*0.55,4.3)<CFG.flatBias) continue;
+  /* the stair climbs toward the taller column; its two flanks are the
+     columns on either side of that climb, and they must support it; and
+     the ground past its foot must not be a wall — a stair boxed in at
+     both ends is a stair to nowhere */
+  const sideOKx=heightAt(i,k-1)>=h && heightAt(i,k+1)>=h && heightAt(i+1,k)<=h;
+  const sideOKz=heightAt(i-1,k)>=h && heightAt(i+1,k)>=h && heightAt(i,k+1)<=h;
+  let d=null;
+  if(upX && sideOKx) d=[-1,0];
+  else if(upZ && sideOKz) d=[0,-1];
+  if(!d) continue;
+  fdir.set(K(i,k), d);
+}
+/* the top of a cell: the flat one, or the head of the stair in it */
+function topAt(i,k){
+  const h=heightAt(i,k);
+  if(!h) return 0;
+  return h + (fdir.has(K(i,k))?1:0);
+}
+/* The same thing in a flat array. The camera has to look at a few
+   thousand columns every frame, and asking a Map with a string key that
+   many times is slow enough to show. */
+const TW=GI1-GI0+3, TH=GK1-GK0+3;
+const TOP=new Float32Array(TW*TH);
+{
+  for(let i=GI0-1;i<=GI1+1;i++) for(let k=GK0-1;k<=GK1+1;k++){
+    const h=heightAt(i,k);
+    TOP[(i-GI0+1)*TH+(k-GK0+1)] = h ? h+(fdir.has(K(i,k))?1:0) : 0;
+  }
+}
+function topFast(i,k){
+  const x=i-GI0+1, y=k-GK0+1;
+  if(x<0||y<0||x>=TW||y>=TH) return 0;
+  return TOP[x*TH+y];
+}
+/* the surface under a point: the flat top, or the tread of a staircase */
+function surfaceAt(x,z){
+  const i=Math.floor(x/S), k=Math.floor(z/S);
+  const h=heightAt(i,k);
+  if(!h) return 0;
+  const d=fdir.get(K(i,k));
+  if(!d) return h*S;
+  const along=(d[0]>0)? (x-i*S) : (d[0]<0)? ((i+1)*S-x)
+             : (d[1]>0)? (z-k*S) : ((k+1)*S-z);
+  let t=Math.floor(along/TREADW);
+  if(t<0) t=0; if(t>CFG.treads-1) t=CFG.treads-1;
+  return h*S + (t+1)*RISER;
+}
+/* how many stair treads are not joined to the ground beside them: a flight
+   whose sides are more than a cube away hangs in the air */
+function looseSteps(){
+  let n=0;
+  for(const f of flights){
+    for(const c of f.cells){
+      const d=fdir.get(K(c[0],c[1]));
+      const h=heightAt(c[0],c[1])+1;      // the top tread is the surface
+      const perp=[-d[1],d[0]];
+      for(const w of [-1,1]){
+        const nh=heightAt(c[0]+perp[0]*w, c[1]+perp[1]*w);
+        if(!nh || Math.abs(nh-h)>1) n++;
+      }
+    }
+  }
+  return n;
+}
+/* Is anything standing between the lens and her? The line is marched in
+   world steps, not in fractions of its length: right beside her the line
+   crosses a whole cell in a sliver of its length, and stepping over that
+   sliver is how a block could stand in front of her and go unnoticed.
+   `skip` is the cell she is standing in — that is not a blocker. */
+let lastBlocker=null;
+let lastNeed=null;
+function blockedTo(tx,ty,tz,skip,margin){
+  const dx=tx-camera.position.x, dy=ty-camera.position.y, dz=tz-camera.position.z;
+  const horiz=Math.hypot(dx,dz);
+  const n=Math.max(24, Math.ceil(horiz/(S*0.2)));
+  for(let i=1;i<n;i++){
+    const t=i/n;
+    const px=camera.position.x+dx*t, py=camera.position.y+dy*t, pz=camera.position.z+dz*t;
+    const gi=Math.floor(px/S), gk=Math.floor(pz/S);
+    if(skip && gi===skip[0] && gk===skip[1]) continue;
+    if(topFast(gi,gk)*S > py+margin){
+      lastBlocker={gi,gk,th:topFast(gi,gk)*S,py,t,
+        dist:+Math.hypot(px-camera.position.x,pz-camera.position.z).toFixed(1),
+        hx:+hiker.position.x.toFixed(1),hz:+hiker.position.z.toFixed(1)};
+      return true;
+    }
+  }
+  lastBlocker=null;
+  return false;
+}
 
-      <article class="note">
-        <p class="kicker">Discussion &middot; Reddit</p>
-        <h3>Is paying for an AI subscription actually worth it as a student?</h3>
-        <p>
-          A genuine question rather than a link drop: short-term subscriptions around
-          deadlines, why people cancel, whether anyone has actually earned from these
-          tools, and where the real value of an AI service sits.
-        </p>
-        <div class="meta">
-          <span class="stat">In progress</span>
-          <span>Community</span>
-        </div>
-      </article>
+/* where she is on the screen, in pixels */
+function herScreen(){
+  const v=hiker.position.clone().project(camera);
+  return ((v.x*0.5+0.5)*innerWidth).toFixed(0)+','+((-v.y*0.5+0.5)*innerHeight).toFixed(0);
+}
+/* the real test of a stair: its top tread must meet a floor at the level
+   it climbs to, and the ground past its foot must not rise into it. A
+   stair failing either hangs in the air at one end — the look the
+   reference never has, because it cuts its stairs into walls that exist */
+function stairEnds(){
+  let bad=0;
+  for(const [kk,dir] of fdir){
+    const [i,k]=kk.split(',').map(Number);
+    const h=heightAt(i,k);
+    const hiN=heightAt(i+dir[0],k+dir[1]);
+    const loN=heightAt(i-dir[0],k-dir[1]);
+    if(hiN!==h+1) bad++;          // nothing at the top to step onto
+    if(loN>h) bad++;              // a wall where the foot should be
+  }
+  return bad;
+}
+/* and a check on a way, the way the reference makes: every foot must stand
+   on a surface, or the way is no way */
+function badFeet(pts){
+  let bad=0;
+  for(const p of pts){
+    const s=surfaceAt(p.x,p.z);
+    if(Math.abs(p.y-s)>RISER*1.3) bad++;
+  }
+  return bad;
+}
 
-      <article class="note">
-        <p class="kicker">Long-form &middot; Zhihu</p>
-        <h3>学生为什么愿意为 AI 付费</h3>
-        <p>
-          The Chinese-language version, rewritten rather than translated &mdash; built
-          around what a Chinese student audience has actually asked about, not a
-          literal rendering of the English piece.
-        </p>
-        <div class="meta">
-          <span class="stat">In progress</span>
-          <span>ZH</span>
-        </div>
-      </article>
+/* ---- baked sun occlusion (replaces the runtime shadow map) ---- */
+/* the shadow is warm, not grey: multiply by a rose, not by a number */
+const SHADOW=new THREE.Color(0.82,0.74,0.72);
+const LIT=new THREE.Color(1,1,1);
+function sunShade(i,k,l){
+  let x=(i+0.5)*S, y=(l+1)*S, z=(k+0.5)*S;
+  for(let s=1;s<=9;s++){
+    const step=s*0.55*S;
+    x+=SUN_DIR.x*step; y+=SUN_DIR.y*step; z+=SUN_DIR.z*step;
+    const ci=Math.floor(x/S), ck=Math.floor(z/S), cl=Math.floor(y/S);
+    if(topAt(ci,ck)>cl) return SHADOW;
+  }
+  return LIT;
+}
 
-    </div>
-  </div>
-</section>
+const cubes=[], glows=[], golds=[];
+function push(x,y,z,sx,sy,sz,col){ cubes.push({x,y,z,sx,sy,sz,col}); }
+function tint(base,v){ const c=new THREE.Color(base);
+  if(v && v.isColor) c.multiply(v); else c.multiplyScalar(v); return c; }
+/* the colour of a block: its own tint, times the warm shadow it stands in */
+function cubeCol(base,v,i,k,l){ return tint(base, v).multiply(sunShade(i,k,l)); }
 
-<section id="focus">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Focus</h2>
-      <span class="rule"></span>
-      <span class="num">03</span>
-    </div>
+for(let i=GI0;i<=GI1;i++){
+  for(let k=GK0;k<=GK1;k++){
+    const h=heightAt(i,k);
+    if(h<1) continue;
+    const cx=i*S, cz=k*S;
+    const w=0.995;
+    /* and here and there a room cut into the top of a column, with a warm
+       light in it — the reference's orange interiors */
+    const room = !fdir.has(K(i,k)) && h>=3 && hash2(i*13+7,k*17+3)<0.030;
+    /* the solid part of the column */
+    for(let l=0;l<(room? h-1 : h);l++){
+      const ao=0.82+0.18*(l/Math.max(1,h-1));
+      const v=ao*(0.97+0.03*vnoise(i*3+l,k*3,2)+0.03*vnoise(i,k,5.1));
+      push(cx, l*S+S/2, cz, S*w, S, S*w, cubeCol(0xFFFDFB, v, i,k,l));
+    }
+    /* and the staircase standing on it, if this column carries one:
+       a flight of treads climbing from the low edge to the high edge, so
+       the drop of one cube is walked down, not jumped */
+    const dir=fdir.get(K(i,k));
+    if(dir){
+      for(let t=0;t<CFG.treads;t++){
+        const th=S/CFG.treads;
+        const topY=h*S+(t+1)*th;
+        const off=(t+0.5)*TREADW;
+        const v=0.97+0.03*vnoise(i*3+t,k*3,2);
+        if(dir[0]>0)      push(cx+off, topY-th/2, cz,        TREADW, th, S*w, cubeCol(0xFFFDFB,v,i,k,h));
+        else if(dir[0]<0) push(cx+S-off, topY-th/2, cz,     TREADW, th, S*w, cubeCol(0xFFFDFB,v,i,k,h));
+        else if(dir[1]>0) push(cx, topY-th/2, cz+off,        S*w, th, TREADW, cubeCol(0xFFFDFB,v,i,k,h));
+        else              push(cx, topY-th/2, cz+S-off,     S*w, th, TREADW, cubeCol(0xFFFDFB,v,i,k,h));
+      }
+    }
+    if(room){
+      golds.push({x:cx,y:(h-0.72)*S,z:cz,s:S*0.78});
+      golds.push({x:cx,y:(h-0.72)*S+S*0.46,z:cz,s:S*0.48});
+    }
+    /* a lit lantern on top of a column now and then */
+    else if(hash2(i*7,k*11)<0.010 && h>=3 && !fdir.has(K(i,k))){
+      golds.push({x:cx,y:topAt(i,k)*S+S*0.18,z:cz,s:S*0.30});
+    }
+  }
+}
 
-    <div class="skill-cols">
-      <div>
-        <h3>Geopolitics</h3>
-        <ul>
-          <li>Trade and industrial policy <span class="lvl">active</span></li>
-          <li>Resource competition <span class="lvl">active</span></li>
-          <li>Diplomatic and sanctions regimes <span class="lvl">active</span></li>
-          <li>Supply-chain restructuring <span class="lvl">active</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Technology</h3>
-        <ul>
-          <li>AI industry structure <span class="lvl">active</span></li>
-          <li>AI commercialisation <span class="lvl">active</span></li>
-          <li>Company and product strategy <span class="lvl">active</span></li>
-          <li>Creator and side-hustle economies <span class="lvl">active</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Energy &amp; Minerals</h3>
-        <ul>
-          <li>Critical mineral supply chains <span class="lvl">active</span></li>
-          <li>Energy transition economics <span class="lvl">developing</span></li>
-          <li>Mining and refining geography <span class="lvl">developing</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Africa</h3>
-        <ul>
-          <li>Critical minerals and investment <span class="lvl">active</span></li>
-          <li>Market entry and localisation <span class="lvl">developing</span></li>
-          <li>Infrastructure and policy <span class="lvl">exploring</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+/* instanced meshes — the box carries its own vertex colours so that every
+   top face reads cream and every side face reads salmon, exactly like the
+   reference, regardless of how the light falls */
+const geo=new THREE.BoxGeometry(1,1,1);
+{
+  const nrm=geo.attributes.normal, pos=geo.attributes.position;
+  const cols=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    const ny=nrm.getY(i);
+    let r,g,b;
+    if(ny>0.5){ r=1.000; g=0.920; b=0.850; }        // top -> cream
+    else if(ny<-0.5){ r=0.800; g=0.550; b=0.500; }  // underside -> deep rose
+    else { r=1.000; g=0.775; b=0.690; }             // sides -> salmon
+    /* these are the colours you see, so they are written in sRGB — three.js
+       works in linear light and would otherwise wash them out */
+    const c=new THREE.Color().setRGB(r,g,b,THREE.SRGBColorSpace);
+    cols[i*3]=c.r; cols[i*3+1]=c.g; cols[i*3+2]=c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols,3));
+}
+const mesh=new THREE.InstancedMesh(geo,
+  new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),cubes.length);
+mesh.castShadow=false; mesh.receiveShadow=false;
+const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v3=new THREE.Vector3(), sc=new THREE.Vector3();
+cubes.forEach((c,n)=>{
+  v3.set(c.x,c.y,c.z); sc.set(c.sx,c.sy,c.sz);
+  m4.compose(v3,q.identity(),sc); mesh.setMatrixAt(n,m4); mesh.setColorAt(n,c.col);
+});
+mesh.instanceMatrix.needsUpdate=true;
+if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+scene.add(mesh);
 
-<section id="skills">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Skills</h2>
-      <span class="rule"></span>
-      <span class="num">04</span>
-    </div>
+if(golds.length){
+  const gMesh=new THREE.InstancedMesh(geo,
+    new THREE.MeshBasicMaterial({color:PAL.glowHot}),golds.length);
+  golds.forEach((g,n)=>{ v3.set(g.x,g.y,g.z); sc.set(g.s,g.s,g.s); m4.compose(v3,q.identity(),sc); gMesh.setMatrixAt(n,m4); });
+  gMesh.instanceMatrix.needsUpdate=true; scene.add(gMesh);
+}
 
-    <div class="skill-cols">
-      <div>
-        <h3>Language</h3>
-        <ul>
-          <li>Chinese <span class="lvl">native</span></li>
-          <li>English <span class="lvl">professional</span></li>
-          <li>International reading <span class="lvl">strong</span></li>
-          <li>Korean <span class="lvl">in progress</span></li>
-          <li>German <span class="lvl">starting</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Data &amp; tooling</h3>
-        <ul>
-          <li>Python <span class="lvl">working</span></li>
-          <li>API integration <span class="lvl">working</span></li>
-          <li>SQL / SQLite <span class="lvl">working</span></li>
-          <li>Excel, pivot tables <span class="lvl">proficient</span></li>
-          <li>Data collection pipelines <span class="lvl">proficient</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Research</h3>
-        <ul>
-          <li>Source verification <span class="lvl">strong</span></li>
-          <li>Competitive analysis <span class="lvl">strong</span></li>
-          <li>First-principles framing <span class="lvl">strong</span></li>
-          <li>Statistical literacy <span class="lvl">working</span></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Content</h3>
-        <ul>
-          <li>Long-form editorial <span class="lvl">proficient</span></li>
-          <li>Platform-native adaptation <span class="lvl">proficient</span></li>
-          <li>Editorial photography &amp; layout <span class="lvl">working</span></li>
-          <li>Presentation design <span class="lvl">proficient</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:PAL.deep}));
+ground.rotation.x=-Math.PI/2; ground.position.y=-0.7; ground.receiveShadow=false; scene.add(ground);
 
-<section id="elsewhere">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Elsewhere</h2>
-      <span class="rule"></span>
-      <span class="num">05</span>
-    </div>
+/* ====================================================================== */
+/* THE CROWD — everyone is the hiker (hat / red pack / black top / purple)   */
+/* soft contact shadow texture, shared by the protagonist and the crowd */
+const blobTex=(()=>{
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,2,32,32,30);
+  gr.addColorStop(0,'rgba(120,70,70,.42)'); gr.addColorStop(1,'rgba(120,70,70,0)');
+  g.fillStyle=gr; g.fillRect(0,0,64,64);
+  const t=new THREE.CanvasTexture(c); t.needsUpdate=true; return t;
+})();
+const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
 
-    <ul class="links">
-      <li>
-        <span class="plat">Substack</span>
-        <span class="what"><b>Long-form English analysis</b> &mdash; full research pieces</span>
-        <a href="https://yuelyndraliu.substack.com" target="_blank" rel="noopener">open &rarr;</a>
-      </li>
-      <li>
-        <span class="plat">LinkedIn</span>
-        <span class="what"><b>Professional distribution</b> &mdash; for international business readers</span>
-        <a href="https://linkedin.com/in/lyndraliu" target="_blank" rel="noopener">open &rarr;</a>
-      </li>
-      <li>
-        <span class="plat">X</span>
-        <span class="what"><b>Short-form cross-posts</b> &mdash; the argument in one breath</span>
-        <a href="https://x.com/qiqiuu77" target="_blank" rel="noopener">open &rarr;</a>
-      </li>
-      <li>
-        <span class="plat">Threads</span>
-        <span class="what"><b>Chinese-language discussion</b> &mdash; simplified and traditional</span>
-        <span class="soon">planned</span>
-      </li>
-      <li>
-        <span class="plat">Reddit</span>
-        <span class="what"><b>Community conversation</b> &mdash; questions, not promotion</span>
-        <span class="soon">planned</span>
-      </li>
-      <li>
-        <span class="plat">Zhihu</span>
-        <span class="what"><b>Chinese long-form</b> &mdash; the deeper cuts</span>
-        <span class="soon">planned</span>
-      </li>
-      <li>
-        <span class="plat">Dashboard</span>
-        <span class="what"><b>Performance and audience data</b> &mdash; the pipeline behind the writing</span>
-        <a href="dashboard.html">open &rarr;</a>
-      </li>
-    </ul>
+const N=CFG.walkers;
+const WSC=1.55;  // figure scale against a 5-unit cube
+const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,10);
+const headGeo=new THREE.SphereGeometry(0.105,6,5);
+const torsoGeo=new THREE.CapsuleGeometry(0.125,0.22,3,6);
+const packGeo=new THREE.BoxGeometry(0.26,0.30,0.13);
+const armGeo=new THREE.CapsuleGeometry(0.05,0.24,3,5);
+const legGeo=new THREE.CapsuleGeometry(0.062,0.28,3,5);
+const mkMat=c=>new THREE.MeshLambertMaterial({color:c});
+const mHat=new THREE.InstancedMesh(hatGeo,mkMat(PAL.hat),N);
+const mHead=new THREE.InstancedMesh(headGeo,mkMat(PAL.skin),N);
+const mTorso=new THREE.InstancedMesh(torsoGeo,mkMat(PAL.top),N);
+const mPack=new THREE.InstancedMesh(packGeo,mkMat(PAL.pack),N);
+const mArm=new THREE.InstancedMesh(armGeo,mkMat(PAL.sleeve),N*2);
+const mLeg=new THREE.InstancedMesh(legGeo,mkMat(PAL.pant),N*2);
+const mShadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05,1.05),blobMat,N);
+mShadow.renderOrder=3;
+for(const m of [mHat,mHead,mTorso,mPack,mArm,mLeg,mShadow]){ m.castShadow=false; m.receiveShadow=false; scene.add(m); }
 
-    <a class="dash-link" href="dashboard.html">View the analytics dashboard &rarr;</a>
-  </div>
-</section>
+const crowd=[];   // filled in once the routes exist (see below)
+{
+  const far=new THREE.Vector3(0,-9999,0);
+  for(let n=0;n<N;n++){
+    for(const [m,idx] of [[mHat,n],[mHead,n],[mTorso,n],[mPack,n],[mArm,n*2],[mArm,n*2+1],[mLeg,n*2],[mLeg,n*2+1]]){
+      m4.compose(far,q.identity(),new THREE.Vector3(1,1,1)); m.setMatrixAt(idx,m4);
+    }
+  }
+}
 
-</main>
+/* ====================================================================== */
+/* THE PROTAGONIST — same design, bigger                                  */
+function makeHiker(){
+  const g=new THREE.Group();
+  const M={ hat:mkMat(PAL.hat), pack:mkMat(PAL.pack), top:mkMat(PAL.top),
+            slv:mkMat(PAL.sleeve), pant:mkMat(PAL.pant), pole:mkMat(PAL.pole),
+            skin:mkMat(PAL.skin), hair:mkMat(PAL.hair) };
+  const mk=(p,gm,mt,x,y,z)=>{const m=new THREE.Mesh(gm,mt);m.position.set(x,y,z);
+    m.castShadow=false;m.receiveShadow=true;p.add(m);return m;};
+  const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,3,8);
+  const legs=[];
+  for(const s of [-1,1]){
+    const leg=new THREE.Group(); leg.position.set(s*0.11,0.42,0);
+    mk(leg,cap(0.07,0.32),M.pant,0,-0.20,0);
+    mk(leg,new THREE.SphereGeometry(0.072,7,5),M.pole,0,-0.42,0.015);
+    g.add(leg); legs.push(leg);
+  }
+  const hips=new THREE.Group();
+  mk(hips,cap(0.125,0.22),M.top,0,0.55,0);
+  const head=mk(hips,new THREE.SphereGeometry(0.105,10,8),M.skin,0,0.83,0);
+  const hair=mk(hips,new THREE.SphereGeometry(0.107,10,8),M.hair,0,0.84,-0.02); hair.scale.set(1,0.92,1);
+  mk(hips,new THREE.CylinderGeometry(0.20,0.21,0.045,14),M.hat,0,0.895,0);
+  mk(hips,new THREE.CylinderGeometry(0.135,0.15,0.11,14),M.hat,0,0.965,0);
+  const arms=[];
+  for(const s of [-1,1]){
+    const arm=new THREE.Group(); arm.position.set(s*0.135,0.64,0);
+    mk(arm,cap(0.05,0.14),M.top,0,-0.11,0);
+    mk(arm,cap(0.047,0.11),M.slv,0,-0.26,0);
+    mk(arm,new THREE.SphereGeometry(0.052,7,5),M.skin,0,-0.37,0);
+    hips.add(arm); arms.push(arm);
+  }
+  for(const s of [-1,1]){
+    const pole=mk(hips,new THREE.CylinderGeometry(0.014,0.014,0.66,5),M.pole,s*0.175,-0.06,0.03);
+    pole.rotation.z=s*0.10; pole.rotation.x=0.16;
+  }
+  mk(hips,new THREE.BoxGeometry(0.26,0.33,0.13),M.pack,0,0.575,-0.15);
+  mk(hips,new THREE.BoxGeometry(0.26,0.08,0.14),mkMat(0xEDE1CC),0,0.67,-0.16);
+  for(const s of [-1,1]) mk(hips,new THREE.BoxGeometry(0.035,0.33,0.15),M.pack,s*0.085,0.58,-0.02);
+  g.add(hips);
+  g.userData={legs,arms,hips,head};
+  return g;
+}
+const hiker=makeHiker();
+hiker.scale.setScalar(1.95);
+scene.add(hiker);
 
-<footer>
-  <div class="wrap">
-    <p>Built by hand, instrumented with a data pipeline. No template.</p>
-    <p>Liu Yue &middot; Shanghai Ocean University &middot; 2026</p>
-  </div>
-</footer>
+/* a marker so the player can always find herself in the crowd — a deep
+   plum ring on the floor (cream on cream is invisible) and a gold
+   octahedron over her head drawn with no depth test, so no block can ever
+   hide it. Gold is reserved for the next destination; the ring is hers. */
+const heroRing=new THREE.Mesh(new THREE.RingGeometry(2.0,2.45,40),
+  new THREE.MeshBasicMaterial({color:0x5A3A46,transparent:true,opacity:.9,
+    side:THREE.DoubleSide,depthWrite:false}));
+heroRing.rotation.x=-Math.PI/2; heroRing.renderOrder=4; scene.add(heroRing);
 
+/* a soft contact shadow under the protagonist (cheap, no shadow-map cost) */
+const blob=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),blobMat);
+blob.rotation.x=-Math.PI/2; blob.renderOrder=3; scene.add(blob);
+
+/* A marker over her head, drawn with no depth test, so it shows through
+   the buildings: a gold pin pointing down at her. This is the one mark
+   that never fails — the ring on the floor is hidden when she is behind
+   a wall, this is not, and it is unmistakable. */
+const heroMark=new THREE.Mesh(new THREE.ConeGeometry(0.62,1.25,14),
+  new THREE.MeshBasicMaterial({color:PAL.gold,depthTest:false,depthWrite:false}));
+heroMark.rotation.x=Math.PI; heroMark.renderOrder=999; scene.add(heroMark);
+
+/* ====================================================================== */
+/* ROUTES                                                                    */
+/* The reference's way of it, one plane up: a map of places to stand (a   */
+/* floor, or the two ends of a staircase), a search over it with the cost */
+/* of every step drawn afresh (so each search finds a different way), and  */
+/* the way it finds turned into a line of feet — on every tread, and a     */
+/* stride apart on the level.                                              */
+const PLACES=[];
+const placesOf=new Map();          // K(i,k) -> the places in that column
+function rectOf(i,k,kind){
+  const x0=i*S, z0=k*S;
+  if(kind==='flat') return [x0, x0+S, z0, z0+S];
+  const d=fdir.get(K(i,k));
+  const w=TREADW;
+  if(d[0]>0)      return kind==='low'? [x0, x0+w, z0, z0+S] : [x0+S-w, x0+S, z0, z0+S];
+  else if(d[0]<0) return kind==='low'? [x0+S-w, x0+S, z0, z0+S] : [x0, x0+w, z0, z0+S];
+  else if(d[1]>0) return kind==='low'? [x0, x0+S, z0, z0+w] : [x0, x0+S, z0+S-w, z0+S];
+  else            return kind==='low'? [x0, x0+S, z0+S-w, z0+S] : [x0, x0+S, z0, z0+w];
+}
+function addPlace(i,k,kind){
+  const h=heightAt(i,k);
+  const rect=rectOf(i,k,kind);
+  const y = kind==='flat'? h*S
+          : kind==='low'? (h+1/CFG.treads)*S     // the first tread
+          :                (h+1)*S;              // the last tread
+  const p={i,k,kind,rect,y,id:PLACES.length,edges:[]};
+  PLACES.push(p);
+  const key=K(i,k);
+  if(!placesOf.has(key)) placesOf.set(key,[]);
+  placesOf.get(key).push(p);
+  return p;
+}
+for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+  if(heightAt(i,k)<1) continue;
+  if(fdir.has(K(i,k))){ addPlace(i,k,'low'); addPlace(i,k,'high'); }
+  else addPlace(i,k,'flat');
+}
+/* the treads of a staircase, from the low end to the high */
+function treadsOf(i,k){
+  const d=fdir.get(K(i,k)); if(!d) return [];
+  const h=heightAt(i,k), out=[], th=S/CFG.treads;
+  for(let t=0;t<CFG.treads;t++){
+    const off=(t+0.5)*TREADW, y=h*S+(t+1)*th;
+    if(d[0]>0)      out.push(new THREE.Vector3(i*S+off, y, k*S+S/2));
+    else if(d[0]<0) out.push(new THREE.Vector3((i+1)*S-off, y, k*S+S/2));
+    else if(d[1]>0) out.push(new THREE.Vector3(i*S+S/2, y, k*S+off));
+    else            out.push(new THREE.Vector3(i*S+S/2, y, (k+1)*S-off));
+  }
+  return out;
+}
+/* where two places touch: the middle of the edge they share */
+function rectsTouch(a,b){
+  const e=1e-6;
+  if((Math.abs(a[1]-b[0])<e||Math.abs(b[1]-a[0])<e)){
+    const z0=Math.max(a[2],b[2]), z1=Math.min(a[3],b[3]);
+    if(z1-z0>e) return true;
+  }
+  if((Math.abs(a[3]-b[2])<e||Math.abs(b[3]-a[2])<e)){
+    const x0=Math.max(a[0],b[0]), x1=Math.min(a[1],b[1]);
+    if(x1-x0>e) return true;
+  }
+  return false;
+}
+function touchMid(a,b){
+  const e=1e-6;
+  if(Math.abs(a[1]-b[0])<e||Math.abs(b[1]-a[0])<e){
+    const x=(Math.abs(a[1]-b[0])<e)? a[1] : a[0];
+    const z0=Math.max(a[2],b[2]), z1=Math.min(a[3],b[3]);
+    return {x, z:(z0+z1)/2};
+  }
+  const z=(Math.abs(a[3]-b[2])<e)? a[3] : a[2];
+  const x0=Math.max(a[0],b[0]), x1=Math.min(a[1],b[1]);
+  return {x:(x0+x1)/2, z};
+}
+for(const p of PLACES){
+  /* up and down its own staircase */
+  if(p.kind!=='flat'){
+    const q=placesOf.get(K(p.i,p.k)).find(x=>x.kind!==p.kind);
+    if(q) p.edges.push({to:q, how:'stairs'});
+  }
+  /* and to every place it touches about it — but only if they are within
+     one tread of each other in height: any more and there is a wall */
+  for(const d of DIRS){
+    const list=placesOf.get(K(p.i+d[0], p.k+d[1]));
+    if(!list) continue;
+    for(const q of list){
+      if(q===p) continue;
+      if(!rectsTouch(p.rect,q.rect)) continue;
+      if(Math.abs(p.y-q.y)>RISER+1e-6) continue;
+      p.edges.push({to:q, how:'level'});
+    }
+  }
+}
+/* A search: the cost of every step is drawn afresh, so each search finds
+   another way; steps onto a staircase cost less, to draw the ways to them */
+class Heap{
+  constructor(){ this.a=[]; }
+  get size(){ return this.a.length; }
+  push(it){ const a=this.a; a.push(it); let i=a.length-1;
+    while(i>0){ const p=(i-1)>>1; if(a[p][0]<=a[i][0]) break;
+      const t=a[p]; a[p]=a[i]; a[i]=t; i=p; } }
+  pop(){ const a=this.a, top=a[0], last=a.pop();
+    if(a.length){ a[0]=last; let i=0;
+      for(;;){ const l=2*i+1, r=l+1; let s=i;
+        if(l<a.length&&a[l][0]<a[s][0]) s=l;
+        if(r<a.length&&a[r][0]<a[s][0]) s=r;
+        if(s===i) break; const t=a[s]; a[s]=a[i]; a[i]=t; i=s; } }
+    return top; }
+}
+function search(from, maxCost){
+  const N=PLACES.length;
+  const dist=new Float64Array(N).fill(Infinity);
+  const prev=new Int32Array(N).fill(-1);
+  const done=new Uint8Array(N);
+  dist[from.id]=0;
+  const heap=new Heap(); heap.push([0,from.id]);
+  while(heap.size){
+    const top=heap.pop(), id=top[1], c=top[0];
+    if(done[id]) continue;
+    done[id]=1;
+    if(c>maxCost) continue;
+    for(const e of PLACES[id].edges){
+      const step=(e.how==='level'?1:0.45)*(0.6+0.9*rnd());
+      const nc=c+step;
+      if(nc<dist[e.to.id]){ dist[e.to.id]=nc; prev[e.to.id]=id; heap.push([nc,e.to.id]); }
+    }
+  }
+  return {dist,prev};
+}
+function pathOf(from,to,prev){
+  const out=[]; let id=to.id, guard=0;
+  while(id!==from.id && guard++<8000){
+    out.push(PLACES[id]);
+    id=prev[id];
+    if(id<0) return null;
+  }
+  if(id!==from.id) return null;
+  out.push(from); out.reverse();
+  return out;
+}
+/* The line of feet: a point on every tread of every staircase, and level
+   ground between them. The height is carried in the point itself, so she
+   always stands on a surface and never cuts through a block. */
+function feetOf(path){
+  const pts=[];
+  for(let j=0;j<path.length;j++){
+    const p=path[j];
+    const stand=new THREE.Vector3((p.rect[0]+p.rect[1])/2, p.y, (p.rect[2]+p.rect[3])/2);
+    if(j===0){ pts.push(stand); continue; }
+    const prev=path[j-1];
+    if(prev.i===p.i && prev.k===p.k){
+      const tr=treadsOf(p.i,p.k);
+      for(let t=1;t<tr.length-1;t++) pts.push(tr[t]);
+    } else {
+      const mid=touchMid(prev.rect,p.rect);
+      const lo=Math.min(prev.y,p.y), hi=Math.max(prev.y,p.y);
+      pts.push(new THREE.Vector3(mid.x, lo, mid.z));
+      if(hi-lo>1e-6) pts.push(new THREE.Vector3(mid.x, hi, mid.z));
+    }
+    pts.push(stand);
+  }
+  return pts;
+}
+function measure(pts){
+  const cum=[0];
+  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
+  return cum;
+}
+
+/* ---- which places stand together: the city is not all one piece, and the
+   way she walks has to lie in a single piece of it ---- */
+const comp=new Int32Array(PLACES.length).fill(-1);
+const compSize=[];
+{
+  const stack=[];
+  for(const p of PLACES){
+    if(comp[p.id]>=0) continue;
+    const c=compSize.length; let n=0;
+    comp[p.id]=c; stack.push(p);
+    while(stack.length){
+      const q=stack.pop(); n++;
+      for(const e of q.edges) if(comp[e.to.id]<0){ comp[e.to.id]=c; stack.push(e.to); }
+    }
+    compSize.push(n);
+  }
+}
+
+/* ---- the protagonist's way: a long one, found by search, so that she
+   really travels through the city instead of pacing one platform ---- */
+const route=[], rcum=[];
+(function(){
+  let big=0;
+  for(let c=1;c<compSize.length;c++) if(compSize[c]>compSize[big]) big=c;
+  const members=PLACES.filter(p=>comp[p.id]===big);
+  if(!members.length) return;
+  const mid=[(GI0+GI1)/2, (GK0+GK1)/2];
+  /* She starts in the open. The camera looks along the +x+z diagonal, so
+     a column standing that way from her would hide her the moment the
+     scene opens — and the first thing anyone sees should be her. */
+  const wallToward=(i,k)=>{
+    let worst=0;
+    for(let n=1;n<=3;n++){
+      const h=heightAt(i+n,k+n);
+      if(h>worst) worst=h;
+    }
+    return worst;
+  };
+  let start=members[0], bd=1e9;
+  for(const p of members){
+    const d=Math.abs(p.i-mid[0])+Math.abs(p.k-mid[1]);
+    const score=d + (wallToward(p.i,p.k)-p.y/S)*7;
+    if(score<bd){ bd=score; start=p; }
+  }
+  /* She ends at the top of the city. The last card — where she is
+     heading — belongs on the highest ground she can reach, so the route
+     is searched to a summit rather than to whatever place happens to be
+     the furthest away. */
+  const byHeight=members.filter(p=>p.kind==='flat').slice().sort((a,b)=>b.y-a.y);
+  let path=null;
+  {
+    const r=search(start, 3000);
+    for(const cand of byHeight){
+      if(!isFinite(r.dist[cand.id])) continue;
+      const p2=pathOf(start,cand,r.prev);
+      if(!p2) continue;
+      if(!path) path=p2;
+      if(p2.length>=16){ path=p2; break; }
+    }
+  }
+  if(!path) path=[start];
+  const pts=feetOf(path);
+  for(const p of pts) route.push(p);
+  const cum=measure(route);
+  for(const c of cum) rcum.push(c);
+})();
+const routeLen=rcum.length? rcum[rcum.length-1] : 1;
+/* she stands on her way from the very first screen, so that "where am I"
+   has an answer before anything is clicked */
+hiker.position.copy(route[0]);
+camTarget.set(route[0].x, route[0].y+1.2, route[0].z);
+
+/* ---- the crowd: everyone walks a route of their own, found the same
+   way, so every one of them is on a real surface the whole time ---- */
+{
+  /* Everyone is given a station of their own, so nobody stands in a clump
+     and nothing is left empty. The stairs are dealt out first and spread
+     along each flight, so every flight in the city has people climbing
+     it; the rest are dealt out over the open ground, one to a column.
+     Every route is searched with the cost of each step drawn afresh, so
+     no two walkers take the same way. */
+  const stairStations=[];
+  for(const f of flights){
+    const step=Math.max(1, Math.ceil(f.cells.length/3));
+    for(let j=0;j<f.cells.length;j+=step){
+      const c=f.cells[j];
+      const list=placesOf.get(K(c[0],c[1])); if(!list) continue;
+      const low=list.find(p=>p.kind==='low'), high=list.find(p=>p.kind==='high');
+      if(low&&high) stairStations.push({low, high});
+    }
+  }
+  const flats=[];
+  for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+    if(fdir.has(K(i,k))) continue;
+    const list=placesOf.get(K(i,k)); if(!list) continue;
+    const flat=list.find(p=>p.kind==='flat');
+    if(flat) flats.push(flat);
+  }
+  for(let n=flats.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
+    const t=flats[n]; flats[n]=flats[m]; flats[m]=t; }
+  const nStair=Math.min(stairStations.length, Math.floor(N*0.45));
+  for(let n=0;n<N;n++){
+    let feet=null, cum=null, len=0;
+    if(n<nStair){
+      /* a walker on a flight: comes in from the terrace, climbs the steps,
+         and turns round at the top */
+      const st=stairStations[n];
+      const r=search(st.low, 30);
+      const opts=[];
+      for(const p of PLACES){ const c=r.dist[p.id];
+        if(isFinite(c)&&c>2&&c<14) opts.push(p); }
+      const s0=opts.length? opts[Math.floor(rnd()*opts.length)] : st.low;
+      const r2=search(s0, 40);
+      if(isFinite(r2.dist[st.low.id])){
+        const p1=pathOf(s0, st.low, r2.prev);
+        if(p1&&p1.length){
+          const path=p1.concat([st.high]);
+          const f=feetOf(path);
+          if(f.length>=3){ feet=f; cum=measure(f); len=cum[cum.length-1]; }
+        }
+      }
+    } else {
+      const start=flats[(n-nStair)%flats.length];
+      if(start) for(const maxC of [40,26,16]){
+        const r=search(start, maxC);
+        const opts=[];
+        for(const p of PLACES){ const c=r.dist[p.id];
+          if(isFinite(c)&&c>5&&c<maxC*0.75) opts.push(p); }
+        if(opts.length<2) continue;
+        const end=opts[Math.floor(rnd()*opts.length)];
+        const path=pathOf(start,end,r.prev);
+        if(!path||path.length<3) continue;
+        const f=feetOf(path);
+        if(f.length<3) continue;
+        const cc=measure(f); const L=cc[cc.length-1];
+        if(L<2) continue;
+        feet=f; cum=cc; len=L; break;
+      }
+    }
+    if(!feet||len<1){ crowd.push(null); continue; }
+    crowd.push({feet, cum, len, stair:n<nStair,
+      speed:0.5+rnd()*0.6,               // a stroll, not a march
+      phase:rnd()*len*2, fx:0, fz:1});
+  }
+}
+
+/* --- the 5 content stops: on open ground, spread along the way. A stop
+   in the middle of a flight of steps reads as nowhere in particular, so
+   each one is put on a platform with room around it. --- */
+const STOPS=[];
+{
+  const open=[];
+  for(let i=2;i<route.length-2;i++){
+    const p=route[i];
+    if(Math.abs(p.y-surfaceAt(p.x,p.z))>0.02) continue;   // a flat top, not a tread
+    open.push(i);
+  }
+  /* the first four sit on open ground along the way; the last one is the
+     summit — the very end of the route, the highest ground she reaches */
+  for(let s=0;s<4;s++){
+    const want=routeLen*(0.10+0.72*s/3);
+    let pick=open.length? open[0] : 0, bd=1e9;
+    for(const i of open){
+      const dd=Math.abs(rcum[i]-want);
+      if(dd<bd){ bd=dd; pick=i; }
+    }
+    STOPS.push({v:route[pick], d:rcum[pick], hot:s});
+  }
+  STOPS.push({v:route[route.length-1], d:rcum[rcum.length-1], hot:4});
+}
+
+/* --- the way itself is not drawn. A line of dots down the whole route was
+   visual noise and read as a queue of breadcrumbs; the next stop has its
+   own lit marker, and she has the pin over her head. --- */
+
+/* --- a lit marker at every stop, so all five are visible from the start --- */
+const stopMarks=[];
+for(let s=0;s<STOPS.length;s++){
+  const g2=new THREE.Group();
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(S*0.34,S*0.44,S*0.34),
+    new THREE.MeshBasicMaterial({color:PAL.glowHot}));
+  cube.position.y=S*0.16;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(S*0.30,S*0.34,S*0.14,14),
+    new THREE.MeshBasicMaterial({color:0xE2A46A}));
+  base.position.y=S*0.07;
+  g2.add(cube); g2.add(base);
+  g2.position.set(STOPS[s].v.x, STOPS[s].v.y, STOPS[s].v.z);
+  g2.renderOrder=3; scene.add(g2);
+  stopMarks.push(g2);
+}
+
+/* ====================================================================== */
+/* UI                                                                       */
+let mode='gate', stopIdx=0, curD=0, targetD=null, walkingNow=false, followTarget=null;
+const anchorsEl=document.getElementById('anchors');
+function makeAnchor(){const d=document.createElement('div');d.className='anchor';anchorsEl.appendChild(d);return d;}
+const gate=makeAnchor();
+gate.innerHTML=`<div id="gate">
+  <h1 class="g-title"></h1><p class="g-sub"></p>
+  <div class="g-opts">
+    <button class="gopt pri" data-go="explore"><span class="ico">&#9650;</span><span><span class="t"></span><span class="d"></span></span></button>
+    <button class="gopt" data-go="quick"><span class="ico">&#9889;</span><span><span class="t"></span><span class="d"></span></span></button>
+  </div></div>`;
+
+const spotEls=[], spotAnchors=[];
+CONTENT.en.stops.forEach((s,i)=>{
+  const wrap=document.createElement('div'); wrap.className='anchor';
+  const el=document.createElement('div'); el.className='spot hidden';
+  el.innerHTML='<span class="dot"></span><span class="lbl"></span>';
+  el.addEventListener('click',e=>{e.stopPropagation();openCard(i);});
+  wrap.appendChild(el); anchorsEl.appendChild(wrap);
+  spotEls.push(el); spotAnchors.push(wrap);
+});
+/* her own tag, so "where am I" always has an answer on screen */
+const meAnchor=makeAnchor();
+const meTag=document.createElement('div');
+meTag.className='spot me';
+meTag.innerHTML='<span class="dot"></span><span class="lbl"></span>';
+meAnchor.appendChild(meTag); anchorsEl.appendChild(meAnchor);
+
+const ringMat=new THREE.MeshBasicMaterial({color:PAL.gold,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false});
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.5,30),ringMat);
+ring.rotation.x=-Math.PI/2; ring.renderOrder=3; scene.add(ring);
+const ring2=new THREE.Mesh(new THREE.RingGeometry(1.8,2.0,30),
+  new THREE.MeshBasicMaterial({color:PAL.glowHot,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
+ring2.rotation.x=-Math.PI/2; ring2.renderOrder=3; scene.add(ring2);
+
+function setHint(s){document.getElementById('hint').textContent=s;}
+function applyLang(){
+  const t=T();
+  document.documentElement.lang=LANG;
+  gate.querySelector('.g-title').innerHTML=t.title;
+  gate.querySelector('.g-sub').textContent=t.tagline;
+  gate.querySelectorAll('.gopt').forEach(b=>{
+    const k=b.dataset.go==='explore'?'explore':'quick';
+    b.querySelector('.t').textContent=t[k].t; b.querySelector('.d').textContent=t[k].d;
+  });
+  document.getElementById('sceneTag').textContent=t.sceneTag;
+  document.getElementById('lbl-back').textContent=t.backScene;
+  document.getElementById('lbl-back2').textContent=t.backScene;
+  spotEls.forEach((e,i)=>e.querySelector('.lbl').textContent=t.stops[i].label);
+  meTag.querySelector('.lbl').textContent=t.me;
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+  setHint(mode==='walk'?t.hintWalk:t.hintIdle);
+  if(openIdx!==null) openCard(openIdx);
+  if(qaOpen) renderQA();
+}
+function renderQA(){
+  const t=T(); let html='<h1>'+t.title+'</h1>'+
+    '<p class="lead">'+(LANG==='zh'?'英语专业学生，用系统化的方法理解全球事务。':'English major building systems to make sense of global affairs.')+'</p>'+
+    '<p class="sub">Global Research · Digital Projects · International Business</p>';
+  for(const s of t.qa){
+    html+='<h2>'+s.h+'</h2>';
+    if(s.h3) html+='<div class="blk"><h3>'+s.h3+'</h3></div>';
+    if(s.tags) html+='<div class="tags">'+s.tags.map(x=>'<span>'+x+'</span>').join('')+'</div>';
+    if(s.p) html+='<div class="blk"><p>'+(Array.isArray(s.p)?s.p.join('</p><p>'):s.p)+'</p></div>';
+    if(s.items) for(const it of s.items){
+      html+='<div class="job">';
+      if(it.when) html+='<div class="when">'+it.when+'</div>';
+      html+='<h3>'+it.h3+'</h3>';
+      if(it.v) html+='<div class="kv"><div class="v">'+it.v+'</div></div>';
+      if(it.p) html+='<p>'+it.p+'</p>';
+      if(it.li) html+='<ul>'+it.li.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+      html+='</div>';
+    }
+    if(s.cols) html+='<div class="cols">'+s.cols.map(c=>'<div class="kv"><div class="k">'+c.k+'</div><div class="v">'+c.v+'</div></div>').join('')+'</div>';
+    if(s.kv){
+      html+='<div class="cols">'+s.kv.map(c=>'<div class="kv"><div class="k">'+c.k+'</div><div class="v">'+c.v+'</div></div>').join('')+'</div>';
+      html+='<div class="cta">'+s.cta.map(c=>'<a href="'+c[1]+'">'+c[0]+'</a>').join('')+'</div>';
+    }
+  }
+  html+='<footer>Liu Yue · Shanghai Ocean University · 2026</footer>';
+  document.getElementById('qaBody').innerHTML=html;
+}
+let openIdx=null;
+function openCard(i){
+  const sp=T().stops[i]; openIdx=i;
+  const card=document.getElementById('card');
+  let html='<button class="x" aria-label="Close">&times;</button><p class="kick">'+sp.kicker+'</p><h3>'+sp.title+'</h3>';
+  if(sp.photo) html+='<img class="ph" src="'+sp.photo+'" alt="" onerror="this.remove()">';
+  html+=sp.body.map(t=>'<p>'+t+'</p>').join('');
+  html+='<div class="rows">'+sp.rows.map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>').join('')+'</div>';
+  if(sp.links&&sp.links.length) html+='<div class="links">'+sp.links.map(l=>'<a href="'+l[1]+'">'+l[0]+'</a>').join('')+'</div>';
+  /* the way on: whichever stop this card belongs to, the next one is the
+     stop after it. The button is there so the journey always has a next
+     step on screen — closing the card and knowing to click the scene is
+     too much to ask of a first-time visitor. */
+  if(mode==='walk'){
+    const n=STOPS.findIndex(s=>s.hot===i);
+    if(n>-1 && n+1<STOPS.length){
+      const nl=T().stops[STOPS[n+1].hot].label;
+      html+='<div class="next"><button class="nx" data-nx="1"><span>'+nl+'</span><b>&#8594;</b></button></div>';
+    } else if(n===STOPS.length-1){
+      html+='<div class="next"><button class="nx" data-home="1"><span>'+T().backScene+'</span><b>&#8634;</b></button></div>';
+    }
+  }
+  card.innerHTML=html;
+  card.querySelector('.x').addEventListener('click',closeCard);
+  const nx=card.querySelector('.nx');
+  if(nx){
+    nx.addEventListener('click',e=>{
+      e.stopPropagation();
+      closeCard();
+      if(nx.dataset.home){ backToGate(); return; }
+      /* walk on from wherever she stands to the stop after this card's */
+      const n=STOPS.findIndex(s=>s.hot===i);
+      const go=STOPS[Math.min(n+1, STOPS.length-1)].d;
+      if(mode==='walk' && targetD===null && curD<go) targetD=go;
+    });
+  }
+  document.getElementById('scrim').classList.add('on'); card.classList.add('on');
+}
+function closeCard(){openIdx=null;document.getElementById('scrim').classList.remove('on');
+  document.getElementById('card').classList.remove('on');}
+let qaOpen=false;
+function openQA(){
+  if(mode==='walk') return;          // only from the gate, never from the scene
+  qaOpen=true;renderQA();document.getElementById('qa').classList.add('on');
+  document.getElementById('btn-home').style.display='flex';}
+function closeQA(){qaOpen=false;document.getElementById('qa').classList.remove('on');}
+
+/* the gate must not only fade out but stop taking clicks: an invisible
+   card sitting over the scene was eating every click in explore mode, so
+   clicking "walk on" did nothing and the journey never went past the
+   first stop. pointer-events:none has to go on the card itself — the
+   `.anchor > *` rule re-enables it for the wrapper's children. */
+function setGateGone(gone){
+  const card=document.getElementById('gate');
+  gate.style.opacity=gone?'0':'1';
+  gate.style.pointerEvents=gone?'none':'auto';
+  if(card) card.style.pointerEvents=gone?'none':'auto';
+}
+
+function beginExplore(){
+  mode='walk'; stopIdx=0; curD=0; targetD=null; followTarget=null;
+  hiker.position.copy(route[0]); zoomTarget=CFG.zoomWalk;
+  setGateGone(true);
+  document.getElementById('btn-home').style.display='flex';
+  document.getElementById('sceneTag').textContent=T().sceneTag;
+  setHint(T().hintWalk); canvas.classList.add('walk');
+  camTarget.copy(hiker.position); camTarget.y+=1.2;
+}
+function backToGate(){
+  mode='gate'; stopIdx=0; curD=0; targetD=null; followTarget=null;
+  hiker.position.copy(route[0]); zoomTarget=CFG.zoomGate;
+  setGateGone(false);
+  document.getElementById('btn-home').style.display='none';
+  document.getElementById('sceneTag').textContent=T().sceneTag;
+  spotEls.forEach(e=>e.classList.add('hidden'));
+  canvas.classList.remove('walk'); setHint(T().hintIdle);
+}
+function advance(){
+  if(mode!=='walk'||targetD!==null||followTarget) return;
+  if(openIdx!==null) return;              // a card is open — close it first
+  if(stopIdx>=STOPS.length) return;
+  targetD=STOPS[stopIdx].d;               // walk to the next stop along the way
+}
+
+document.getElementById('scrim').addEventListener('click',closeCard);
+document.getElementById('btn-closeqa').addEventListener('click',closeQA);
+document.getElementById('btn-home').addEventListener('click',()=>{closeQA();backToGate();});
+gate.querySelectorAll('.gopt').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation(); if(b.dataset.go==='explore') beginExplore(); else openQA();
+}));
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.l;applyLang();}));
+
+let dragging=false,lastX=0,lastY=0,moved=0;
+const panOffset=new THREE.Vector3();
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+canvas.addEventListener('pointerdown',e=>{dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;
+  canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging) return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY; lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+  const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+  const k=(CFG.camDist*zoom)/canvas.clientHeight;
+  panOffset.addScaledVector(right,-dx*k).addScaledVector(up,dy*k);
+});
+let lastTap=0;
+canvas.addEventListener('pointerup',e=>{
+  dragging=false;
+  if(moved>=6||mode!=='walk') return;
+  const now=performance.now();
+  if(now-lastTap<280) return;        // a double click is one intention
+  lastTap=now;
+  advance();
+});
+canvas.addEventListener('pointercancel',()=>{dragging=false;});
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  zoom=THREE.MathUtils.clamp(zoom*(1+Math.sign(e.deltaY)*0.06),0.4,1.8); zoomTarget=zoom;},{passive:false});
+
+function applyZoom(){ camera.updateProjectionMatrix(); }
+function resize(){renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight; applyZoom();}
+addEventListener('resize',resize); resize();
+
+/* ====================================================================== */
+const clock=new THREE.Clock();
+const t1=new THREE.Vector3(),t2=new THREE.Vector3(),t3=new THREE.Vector3(),t4=new THREE.Vector3();
+const axX=new THREE.Vector3(),axY=new THREE.Vector3(),axZ=new THREE.Vector3(),tmpSide=new THREE.Vector3();
+const tmpMtx=new THREE.Matrix4(), ONE=new THREE.Vector3(1,1,1);
+const BIG=new THREE.Vector3(2.0,2.0,2.0);
+const qq=new THREE.Quaternion(),qq2=new THREE.Quaternion(),qqS=new THREE.Quaternion();
+let driftPos=new THREE.Vector3(0,0,0);
+let pFrames=0,pT0=performance.now(),degraded=false;
+let sheHidden=false;
+
+function perfCheck(){
+  pFrames++;
+  const dt=performance.now()-pT0;
+  if(dt<2500) return;
+  const fps=pFrames/(dt/1000);
+  pFrames=0; pT0=performance.now();
+  if(!degraded && fps<34){
+    degraded=true;
+    DPR=Math.max(0.75, DPR*0.6);
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(innerWidth,innerHeight,false);
+    scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; });
+  }
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  if(qaOpen) return;
+  const dt=Math.min(clock.getDelta(),0.05);
+  const et=clock.elapsedTime;
+
+  /* ---- protagonist ---- */
+  let arrived=false;
+  if(mode==='walk'){
+    if(followTarget){
+      const w=followTarget;
+      t1.copy(w.origin).addScaledVector(w.dir, Math.sin(et*w.speed+w.phase)*w.len*0.5);
+      t2.copy(t1); t2.y=hiker.position.y;
+      const d=t2.distanceTo(hiker.position);
+      if(d>0.7){
+        const step=Math.min(d,CFG.walkSpeed*dt);
+        t3.copy(t2).sub(hiker.position); t3.y=0; t3.normalize();
+        hiker.position.addScaledVector(t3,step);
+        hiker.rotation.y=Math.atan2(t3.x,t3.z);
+        walkingNow=true;
+      } else walkingNow=false;
+    } else {
+      if(targetD!==null){
+        const d=targetD-curD, step=CFG.walkSpeed*dt;
+        if(Math.abs(d)<=step){curD=targetD;targetD=null;arrived=true;} else curD+=Math.sign(d)*step;
+      }
+      let i=1; while(i<rcum.length-1&&rcum[i]<curD) i++;
+      const seg=rcum[i]-rcum[i-1];
+      const f=seg>0?THREE.MathUtils.clamp((curD-rcum[i-1])/seg,0,1):0;
+      /* the route carries its own height: every point on it is a surface
+         she stands on, so this is a plain walk along a line — constant
+         speed, no easing, or she stutters at every waypoint */
+      const a=route[i-1], b=route[i];
+      t1.set(a.x+(b.x-a.x)*f, a.y+(b.y-a.y)*f, a.z+(b.z-a.z)*f);
+      hiker.position.copy(t1);
+      t2.copy(route[Math.min(i+1,route.length-1)]).sub(route[Math.max(i-2,0)]);
+      if(t2.lengthSq()>1e-6){
+        /* turn smoothly — snapping the facing at every waypoint reads as a
+           twitch even though the position is continuous */
+        let want=Math.atan2(t2.x,t2.z)-hiker.rotation.y;
+        while(want>Math.PI) want-=Math.PI*2;
+        while(want<-Math.PI) want+=Math.PI*2;
+        hiker.rotation.y+=want*Math.min(1,dt*7);
+      }
+      walkingNow=(targetD!==null);
+    }
+    /* she reached the next landmark — the experience card opens by itself.
+       The card is the one for whichever stop she actually arrived at, not
+       just "the next one in the count": the journey can also be stepped
+       through out of order from the spot labels or the card buttons. */
+    if(arrived && openIdx===null){
+      let n=0, bd=1e9;
+      for(let s=0;s<STOPS.length;s++){
+        const dd=Math.abs(STOPS[s].d-curD);
+        if(dd<bd){ bd=dd; n=s; }
+      }
+      openCard(STOPS[n].hot);
+      stopIdx=Math.max(stopIdx, n+1);
+    }
+  } else walkingNow=false;
+
+  const U=hiker.userData;
+  const ph=curD*2.4+et*0.4;
+  /* ease the limbs instead of snapping them — a hard 0 on every stop reads
+     as a stutter at 60fps */
+  const k=Math.min(1,dt*10);
+  const tgtL0=walkingNow?Math.sin(ph)*0.44:0, tgtL1=walkingNow?Math.sin(ph+Math.PI)*0.44:0;
+  const tgtA0=walkingNow?Math.sin(ph+Math.PI)*0.26:0, tgtA1=walkingNow?Math.sin(ph)*0.26:0;
+  U.legs[0].rotation.x+=(tgtL0-U.legs[0].rotation.x)*k;
+  U.legs[1].rotation.x+=(tgtL1-U.legs[1].rotation.x)*k;
+  U.arms[0].rotation.x+=(tgtA0-U.arms[0].rotation.x)*k;
+  U.arms[1].rotation.x+=(tgtA1-U.arms[1].rotation.x)*k;
+  const bob=walkingNow?Math.abs(Math.sin(ph))*0.030:Math.sin(et*1.5)*0.006;
+  U.hips.position.y+=(bob-U.hips.position.y)*k;
+  blob.position.set(hiker.position.x, hiker.position.y+0.03, hiker.position.z);
+  heroRing.visible=true;
+  heroRing.position.set(hiker.position.x, hiker.position.y+0.16, hiker.position.z);
+  heroRing.scale.setScalar(1+Math.sin(et*2.4)*0.06);
+  heroMark.visible=true;
+  heroMark.position.set(hiker.position.x, hiker.position.y+4.1+Math.sin(et*2.0)*0.16, hiker.position.z);
+  heroMark.rotation.y=et*1.4;
+
+  /* ---- crowd: everyone's the hiker ---- */
+  for(let n=0;n<N;n++){
+    const w=crowd[n]; if(!w) continue;
+    /* where on their own route this one is, walking out and back */
+    const L=w.len;
+    let s=(et*w.speed + w.phase) % (L*2); if(s<0) s+=L*2;
+    const back=s>L;
+    const d=back? (L*2-s) : s;
+    let lo=0, hi=w.cum.length-1;
+    while(lo<hi-1){ const md=(lo+hi)>>1; if(w.cum[md]<=d) lo=md; else hi=md; }
+    const seg=w.cum[hi]-w.cum[lo];
+    const f=seg>1e-9? (d-w.cum[lo])/seg : 0;
+    const pa=w.feet[lo], pb=w.feet[hi];
+    t1.set(pa.x+(pb.x-pa.x)*f, pa.y+(pb.y-pa.y)*f, pa.z+(pb.z-pa.z)*f);
+    let dx=pb.x-pa.x, dz=pb.z-pa.z;
+    const dl=Math.hypot(dx,dz);
+    if(dl>1e-6){ dx/=dl; dz/=dl; w.fx=dx; w.fz=dz; }
+    else { dx=w.fx||0; dz=w.fz||1; }
+    if(back){ dx=-dx; dz=-dz; }
+    axZ.set(dx,0,dz);
+    axY.set(0,1,0);
+    axX.crossVectors(axY,axZ).normalize();
+    tmpMtx.makeBasis(axX,axY,axZ);
+    qq.setFromRotationMatrix(tmpMtx);
+    const walking=true;
+    const ang=Math.sin(et*w.speed*3+w.phase)*0.4;
+    /* legs */
+    for(let L=0;L<2;L++){
+      tmpSide.crossVectors(axY,axZ).normalize();
+      qq2.setFromAxisAngle(tmpSide, L? ang : -ang); qq2.multiply(qq);
+      v3.copy(t1).addScaledVector(axY,0.20*WSC).addScaledVector(tmpSide,(L?0.075:-0.075)*WSC);
+      m4.compose(v3,qq2,BIG); mLeg.setMatrixAt(n*2+L,m4);
+      qq2.setFromAxisAngle(tmpSide, L? -ang*0.6 : ang*0.6); qq2.multiply(qq);
+      v3.copy(t1).addScaledVector(axY,0.46*WSC).addScaledVector(tmpSide,(L?0.135:-0.135)*WSC);
+      m4.compose(v3,qq2,BIG); mArm.setMatrixAt(n*2+L,m4);
+    }
+    /* contact shadow lying on the surface the walker stands on */
+    tmpMtx.makeBasis(axX, axZ, axY);           /* plane normal = walker's up */
+    qqS.setFromRotationMatrix(tmpMtx);
+    v3.copy(t1).addScaledVector(axY,0.04*WSC);
+    m4.compose(v3,qqS,BIG); mShadow.setMatrixAt(n,m4);
+    v3.copy(t1).addScaledVector(axY,0.51*WSC); m4.compose(v3,qq,BIG); mTorso.setMatrixAt(n,m4);
+    v3.copy(t1).addScaledVector(axY,0.74*WSC); m4.compose(v3,qq,BIG); mHead.setMatrixAt(n,m4);
+    v3.copy(t1).addScaledVector(axY,0.83*WSC); m4.compose(v3,qq,BIG); mHat.setMatrixAt(n,m4);
+    v3.copy(t1).addScaledVector(axY,0.53*WSC).addScaledVector(axZ,-0.16*WSC); m4.compose(v3,qq,BIG); mPack.setMatrixAt(n,m4);
+  }
+  mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
+  mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
+  mArm.instanceMatrix.needsUpdate=true; mLeg.instanceMatrix.needsUpdate=true;
+  mShadow.instanceMatrix.needsUpdate=true;
+
+  /* ---- next-stop ring ---- */
+  const showRing=mode==='walk'&&targetD===null&&!followTarget&&stopIdx<STOPS.length;
+  ring.visible=ring2.visible=showRing;
+  if(showRing){
+    const n=STOPS[Math.min(stopIdx,STOPS.length-1)];
+    ring.position.set(n.v.x,n.v.y+0.06,n.v.z); ring2.position.copy(ring.position);
+    const p=0.5+0.5*Math.sin(et*2.2);
+    ringMat.opacity=0.3+p*0.32; ring2.scale.setScalar(1+p*0.2);
+  }
+
+  /* ---- the label of every stop, so the whole journey is legible ---- */
+  for(let k=0;k<spotEls.length;k++){
+    const show=(mode==='walk');
+    spotEls[k].classList.toggle('hidden',!show);
+  }
+  /* ---- the markers breathe, and the one she is going to glows ---- */
+  for(let k=0;k<stopMarks.length;k++){
+    const m2=stopMarks[k];
+    const p=0.5+0.5*Math.sin(et*2.0+k*1.3);
+    m2.children[0].scale.setScalar(1+p*0.10);
+    m2.children[0].position.y=S*0.16+p*0.10;
+  }
+
+/* ---- camera ---- */
+  zoom+=(zoomTarget-zoom)*Math.min(1,dt*6);
+  if(mode==='gate'){
+    /* slow endless orbit around the spot she stands on, so she is in
+       frame from the very first screen — never leaves the world, never
+       stops */
+    const a=et*0.020;
+    t1.set(route[0].x+Math.cos(a)*34, route[0].y+4, route[0].z+Math.sin(a)*34).add(panOffset);
+    camTarget.lerp(t1,1-Math.pow(0.002,dt));
+    camera.position.copy(camTarget).addScaledVector(camDir, CFG.camDist*zoom);
+  } else {
+    /* Follow the hiker from a fixed 32° elevation. The camera height is not
+       a guess: it is solved so the line from the lens to her clears every
+       block in between — that is the only way she can never disappear
+       behind a tower. */
+    t1.copy(hiker.position); t1.y+=1.2; t1.add(panOffset);
+    camTarget.lerp(t1,Math.min(1,dt*26));
+    const D=CFG.camDist*zoom*0.85, el=CFG.camEl*Math.PI/180;
+    const hh=D*Math.cos(el), v0=D*Math.sin(el);
+    const y0=hiker.position.y+1.0;
+    const ci=Math.floor(hiker.position.x/S), ck=Math.floor(hiker.position.z/S);
+    /* How much extra height the lens needs, if it stands at this angle.
+       The line is drawn to her head, not her feet: a column beside her
+       with a staircase on it is taller than the ground she stands on, and
+       judged against her feet it counted as a wall in front of her and
+       threw the camera up into the sky. */
+    const liftAt=(az)=>{
+      const ca=Math.cos(az), sa=Math.sin(az);
+      const cx=camTarget.x+hh*ca, cz=camTarget.z+hh*sa;
+      const dx=hiker.position.x-cx, dz=hiker.position.z-cz;
+      const horiz=Math.hypot(dx,dz);
+      const n=Math.max(24, Math.ceil(horiz/(S*0.15)));
+      let cy=camTarget.y+v0, worst=null;
+      for(let i=1;i<n;i++){
+        const s=i/n;
+        const px=cx+dx*s, pz=cz+dz*s;
+        const gi=Math.floor(px/S), gk=Math.floor(pz/S);
+        if(gi===ci&&gk===ck) continue;      // her own column is not in the way
+        const th=topFast(gi,gk)*S;
+        if(th<=y0) continue;                 // it is below her head already
+        const req=(th+0.2-y0*s)/(1-s);
+        if(req>cy){ cy=req; worst={gi,gk,th:+th.toFixed(1),s:+s.toFixed(3),req:+req.toFixed(1)}; }
+      }
+      if(az===camAz) lastNeed={need:+(cy-(camTarget.y+v0)).toFixed(1), worst};
+      return Math.max(0, cy-(camTarget.y+v0));
+    };
+    /* several angles are tried and the one that needs the least extra
+       height wins; the swing is eased, so it reads as a move and not a
+       cut, and the height is eased as well so the two never argue */
+    const cap=v0*CFG.camLiftCap;
+    const azOptions=CFG.camAzRange>0
+      ? AZ_ALL.filter(o=>Math.abs(o)<=CFG.camAzRange)
+      : [0];
+    let bestAz=camAz, bestCost=Infinity;
+    for(const off of azOptions){
+      const L=liftAt(camAz+off);
+      /* an angle that needs more lift than the lens is allowed is not a
+         choice — it is the same as being hidden. So the height beyond the
+         limit is charged for three times over, and the lens prefers to
+         go round instead. */
+      /* an angle that cannot be made clear is not a choice at all, so the
+         height beyond the limit is charged for out of all proportion: the
+         lens would rather go right round than leave her behind a wall */
+      const over=Math.max(0, L-cap);
+      const cost=over*1000+Math.min(L,cap)+CFG.camAzPenalty*Math.abs(off);
+      if(cost<bestCost){ bestCost=cost; bestAz=camAz+off; }
+    }
+    let da=bestAz-camAz;
+    while(da>Math.PI) da-=Math.PI*2;
+    while(da<-Math.PI) da+=Math.PI*2;
+    camAz+=da*Math.min(1,dt*CFG.camSwing);
+    const lift=Math.min(liftAt(camAz), cap);
+    camLift+=(lift-camLift)*Math.min(1,dt*CFG.camEase);
+    const ch=Math.cos(camAz), sh=Math.sin(camAz);
+    camera.position.set(camTarget.x+hh*ch, camTarget.y+v0+camLift, camTarget.z+hh*sh);
+  }
+  camera.lookAt(camTarget);
+  /* Is a block standing between her and the lens? The answer is only a
+     diagnostic now — the pin over her head is drawn with no depth test,
+     so she can be found whether she is hidden or not — but it is worth
+     knowing how often it happens. */
+  if(mode==='walk'){
+    const ci=Math.floor(hiker.position.x/S), ck=Math.floor(hiker.position.z/S);
+    sheHidden=blockedTo(hiker.position.x, hiker.position.y+1.0, hiker.position.z, [ci,ck], 0.2);
+  }
+  /* fog follows the camera distance so the aerial haze reads the same
+     whether we are far away in the gate or close in the walk */
+  { const cd=camera.position.distanceTo(camTarget);
+    scene.fog.near=cd*0.82; scene.fog.far=cd*2.3; }
+
+  /* ---- project anchors (transform only — no layout thrash) ---- */
+  const proj=(vec,el)=>{
+    t4.copy(vec).project(camera);
+    const x=((t4.x*0.5+0.5)*innerWidth), y=((-t4.y*0.5+0.5)*innerHeight);
+    if(Math.abs(x-el._lx)>0.4||Math.abs(y-el._ly)>0.4||el._lz!==t4.z){
+      el._lx=x; el._ly=y; el._lz=t4.z;
+      el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
+    }
+    el.style.visibility=t4.z<1?'visible':'hidden';
+  };
+  t3.copy(camTarget); t3.y+=9; t3.addScaledVector(new THREE.Vector3(1,0,1).normalize(),14);
+  proj(t3,gate);
+  /* her tag follows her everywhere — the one label that never hides */
+  { t3.copy(hiker.position); t3.y+=2.9; proj(t3,meAnchor); }
+  for(const st of STOPS){ if(st.hot!==null){
+    const k=st.hot; t3.copy(st.v); t3.y+=6.5; proj(t3,spotAnchors[k]);
+  }}
+
+  renderer.render(scene,camera);
+  perfCheck();
+}
+applyLang();
+setHint(T().hintIdle);
+animate();
+
+/* debug hooks */
+window.__dbg=()=>({mode,stopIdx,openIdx,curD:Math.round(curD),targetD:targetD===null?null:Math.round(targetD),
+  routeLen:Math.round(routeLen),zoom:Number(zoom.toFixed(2)),walkingNow,
+  her:[Math.round(hiker.position.x),Math.round(hiker.position.y),Math.round(hiker.position.z)],
+  herScreen:herScreen(),stopDists:STOPS.map(s=>Math.round(s.d)),stops:STOPS.length,
+  stopHeights:STOPS.map(s=>Math.round(s.v.y)),
+  loose:looseSteps(),stairEnds:stairEnds(),stairs:fdir.size,places:PLACES.length,
+  camAz:Math.round(camAz*180/Math.PI),camLift:Math.round(camLift),sheHidden,lastBlocker,
+  crowdAlive:crowd.filter(Boolean).length,crowdN:crowd.length,
+  onStairs:crowd.filter(w=>w&&w.stair).length});
+const qp=new URLSearchParams(location.search);
+window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
+window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
+  warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt};
+if(qp.has('lang')){ LANG=qp.get('lang'); applyLang(); }
+if(qp.has('fps')){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99;font:13px monospace;background:#fff;padding:6px 10px;border-radius:6px';
+  document.body.appendChild(d);
+  let frames=0; const t0=performance.now();
+  const tick=()=>{ frames++;
+    if(performance.now()-t0<3000) requestAnimationFrame(tick);
+    else { const i=renderer.info.render;
+      const vis=2*camera.position.distanceTo(camTarget)*Math.tan(camera.fov*Math.PI/360);
+      d.textContent='FPS '+(frames/((performance.now()-t0)/1000)).toFixed(1)
+        +'  calls '+i.calls+'  tris '+(i.triangles/1000).toFixed(0)+'k'
+        +'  dist '+camera.position.distanceTo(camTarget).toFixed(0)
+        +'  visH '+vis.toFixed(1)+' ('+(vis/CFG.cell).toFixed(1)+' cells)'
+        +'  stairs '+fdir.size+'/'+(GI1-GI0+1)*(GK1-GK0+1)
+        +'  places '+PLACES.length+'  route '+routeLen.toFixed(0)
+        +'  bad '+badFeet(route)+'/'+crowd.reduce((t,w)=>t+(w?badFeet(w.feet):0),0)
+        +'  loose '+looseSteps()+'  ends '+stairEnds()
+        +'  crowd '+crowd.filter(Boolean).length+'/'+crowd.length
+        +'  hidden '+(sheHidden?'yes':'no')
+        +'  her '+herScreen()
+        +'  mode '+mode+' zoom '+zoom.toFixed(2); }
+  };
+  requestAnimationFrame(tick);
+}
+if(qp.has('qa')){
+  try{ openQA(); }
+  catch(e){ qaOpen=false;
+    document.getElementById('qaBody').innerHTML='<pre style="white-space:pre-wrap;font-size:12px">ERR: '+e.message+'\n\n'+e.stack+'</pre>';
+    document.getElementById('qa').classList.add('on'); }
+}
+if(qp.has('explore')){
+  beginExplore();
+  const n=Math.min(+(qp.get('stop')||0), STOPS.length-1);
+  if(n>0){ stopIdx=n+1; curD=STOPS[n].d; targetD=null; }
+  hiker.position.copy(route[0]); for(let i=0;i<rcum.length-1&&rcum[i]<curD;i++);
+  let ix=1; while(ix<rcum.length-1&&rcum[ix]<curD) ix++;
+  const segd=rcum[ix]-rcum[ix-1];
+  hiker.position.lerpVectors(route[ix-1],route[ix], segd>0? (curD-rcum[ix-1])/segd : 0);
+  camTarget.copy(hiker.position); camTarget.y+=1.2;
+  if(qp.has('card')) openCard(+qp.get('card'));
+}
+if(qp.has('zoom')){ zoom=zoomTarget=+qp.get('zoom'); }
+</script>
 </body>
 </html>
