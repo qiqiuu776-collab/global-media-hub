@@ -1,0 +1,141 @@
+{
+  "generated_at": "2026-12-03T02:39:17+09:00",
+  "l2": {
+    "generated_at": "2026-12-03T02:39:17+09:00",
+    "status": "ok",
+    "posts": 1,
+    "by_topic": [
+      {
+        "topic": "ai-economy",
+        "posts": 1,
+        "reach_total": 0,
+        "engagement_total": 0,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0,
+        "avg_saves": null,
+        "avg_shares": null,
+        "avg_comments": 0.0
+      }
+    ],
+    "by_platform": [
+      {
+        "platform": "substack",
+        "posts": 1,
+        "reach_total": 0,
+        "reach_metric": null,
+        "engagement_total": 0,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0
+      }
+    ],
+    "by_format": [
+      {
+        "format": "longform",
+        "posts": 1,
+        "avg_engagement_rate": null,
+        "avg_comments": 0.0
+      }
+    ],
+    "by_language": [
+      {
+        "language": "en",
+        "posts": 1,
+        "avg_engagement_rate": null
+      }
+    ],
+    "signal_mix": [
+      {
+        "signal": "saves",
+        "label": "intent to return",
+        "count": 0,
+        "share_pct": null
+      },
+      {
+        "signal": "shares",
+        "label": "public endorsement",
+        "count": 0,
+        "share_pct": null
+      },
+      {
+        "signal": "comments",
+        "label": "argument response",
+        "count": 0,
+        "share_pct": null
+      },
+      {
+        "signal": "likes",
+        "label": "acknowledgement only",
+        "count": 0,
+        "share_pct": null
+      }
+    ],
+    "by_hour": [
+      {
+        "hour": 6,
+        "posts": 1,
+        "avg_engagement": 0.0,
+        "avg_engagement_rate": null
+      }
+    ],
+    "decay": [],
+    "post_rows": [
+      {
+        "id": "09b50b2541f883ef",
+        "platform_id": "substack",
+        "title": "Are students getting their money’s worth, or simply paying for another monthly subscription?",
+        "topic": "ai-economy",
+        "language": "en",
+        "format": "longform",
+        "published_at": "2026-12-02T06:21:30.977Z",
+        "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
+        "post_method": "api",
+        "collected_at": "2026-12-02T23:10:31+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      }
+    ],
+    "limits": [
+      "only 1 post(s) with metrics — patterns are anecdotal, not trends",
+      "no impression data on any platform, so engagement rate is unavailable and only raw counts are comparable",
+      "only one platform has data, so cross-platform decay cannot be measured",
+      "no save metric exposed by these platforms — reader intent cannot be separated from passive engagement",
+      "no comment data collected yet — the richest signal for topic selection is missing"
+    ]
+  },
+  "l1": {
+    "generated_at": "2026-12-03T02:39:17+09:00",
+    "status": "no_data",
+    "platforms": {},
+    "note": "only Threads (API) and Zhihu (creator centre) expose follower demographics; LinkedIn and Substack do not"
+  },
+  "l3": {
+    "generated_at": "2026-12-03T02:39:17+09:00",
+    "status": "no_data",
+    "message": "no reader comments collected yet",
+    "comments": 0,
+    "sources": {
+      "substack": "no public comment API — needs a session cookie, or paste comments into a manual snapshot",
+      "reddit": "official API — full comment access",
+      "linkedin": "no read API — paste comments manually"
+    }
+  }
+}
