@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-03T02:39:17+09:00",
+  "generated_at": "2026-12-03T15:43:49+09:00",
   "l2": {
-    "generated_at": "2026-12-03T02:39:17+09:00",
+    "generated_at": "2026-12-03T15:43:49+09:00",
     "status": "ok",
-    "posts": 1,
+    "posts": 3,
     "by_topic": [
       {
         "topic": "ai-economy",
-        "posts": 1,
+        "posts": 3,
         "reach_total": 0,
         "engagement_total": 0,
         "avg_engagement_rate": null,
@@ -26,11 +26,35 @@
         "engagement_total": 0,
         "avg_engagement_rate": null,
         "rate_coverage": 0
+      },
+      {
+        "platform": "linkedin",
+        "posts": 1,
+        "reach_total": 0,
+        "reach_metric": null,
+        "engagement_total": 0,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0
+      },
+      {
+        "platform": "x",
+        "posts": 1,
+        "reach_total": 0,
+        "reach_metric": null,
+        "engagement_total": 0,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0
       }
     ],
     "by_format": [
       {
         "format": "longform",
+        "posts": 2,
+        "avg_engagement_rate": null,
+        "avg_comments": 0.0
+      },
+      {
+        "format": "short",
         "posts": 1,
         "avg_engagement_rate": null,
         "avg_comments": 0.0
@@ -39,7 +63,7 @@
     "by_language": [
       {
         "language": "en",
-        "posts": 1,
+        "posts": 3,
         "avg_engagement_rate": null
       }
     ],
@@ -72,7 +96,7 @@
     "by_hour": [
       {
         "hour": 6,
-        "posts": 1,
+        "posts": 3,
         "avg_engagement": 0.0,
         "avg_engagement_rate": null
       }
@@ -89,7 +113,73 @@
         "published_at": "2026-12-02T06:21:30.977Z",
         "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
         "post_method": "api",
-        "collected_at": "2026-12-02T23:10:31+09:00",
+        "collected_at": "2026-12-03T15:43:47+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "cbb256870f9c0279",
+        "platform_id": "linkedin",
+        "title": "Are students getting their money’s worth from AI — or learning how to make money with it?",
+        "topic": "ai-economy",
+        "language": "en",
+        "format": "longform",
+        "published_at": "2026-12-02T06:36:31.000+00:00",
+        "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
+        "post_method": "api",
+        "collected_at": "2026-12-03T15:43:48+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "9cc9af43833a0ff2",
+        "platform_id": "x",
+        "title": "Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?",
+        "topic": "ai-economy",
+        "language": "en",
+        "format": "short",
+        "published_at": "2026-12-02T06:43:39.000Z",
+        "url": "https://x.com/qiqiuu77/status/2128017233020645645",
+        "post_method": "api",
+        "collected_at": "2026-12-03T15:43:49+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -114,21 +204,19 @@
       }
     ],
     "limits": [
-      "only 1 post(s) with metrics — patterns are anecdotal, not trends",
       "no impression data on any platform, so engagement rate is unavailable and only raw counts are comparable",
-      "only one platform has data, so cross-platform decay cannot be measured",
       "no save metric exposed by these platforms — reader intent cannot be separated from passive engagement",
       "no comment data collected yet — the richest signal for topic selection is missing"
     ]
   },
   "l1": {
-    "generated_at": "2026-12-03T02:39:17+09:00",
+    "generated_at": "2026-12-03T15:43:49+09:00",
     "status": "no_data",
     "platforms": {},
     "note": "only Threads (API) and Zhihu (creator centre) expose follower demographics; LinkedIn and Substack do not"
   },
   "l3": {
-    "generated_at": "2026-12-03T02:39:17+09:00",
+    "generated_at": "2026-12-03T15:43:49+09:00",
     "status": "no_data",
     "message": "no reader comments collected yet",
     "comments": 0,

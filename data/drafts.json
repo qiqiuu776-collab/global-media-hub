@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T02:39:17+09:00",
+  "generated_at": "2026-12-03T15:38:27+09:00",
   "drafts": [
     {
       "slug": "are-students-getting-their-moneys",
@@ -51,6 +51,18 @@
     },
     {
       "slug": "are-students-getting-their-moneys",
+      "platform": "x",
+      "status": "ready",
+      "title": "Is paying for AI actually worth it as a student?",
+      "topic": "ai-economy",
+      "language": "en",
+      "chars": 131,
+      "limit": "280",
+      "constraint": "280 characters on the free tier; long posts are a paid feature, and every character is read on a phone",
+      "path": "content/platforms/are-students-getting-their-moneys/x.md"
+    },
+    {
+      "slug": "are-students-getting-their-moneys",
       "platform": "zhihu",
       "status": "needs_input",
       "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
@@ -63,8 +75,8 @@
     }
   ],
   "counts": {
-    "total": 5,
-    "ready": 4,
+    "total": 6,
+    "ready": 5,
     "needs_input": 1,
     "api_publishable": 3
   }
