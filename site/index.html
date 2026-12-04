@@ -259,7 +259,10 @@ const CFG = {
   treads: 8,          // steps in one cube of staircase
   flights: 34,        // flights to cut into the ground
   flightMin: 5, flightMax: 12,
-  walkers: 50,
+  walkers: 160,      /* how many people are in the city; the lane holds fewer */
+  crowdW: 18, crowdVA: 45, crowdVB: 28,   /* the lane the lens sees: across, ahead, behind */
+  crowdPerBlock: 8,     /* how many walkers a 4x4 block of the city holds */
+  crowdStairShare: 0.35,/* the share of the crowd that is on the stairs */
   walkSpeed: 8.0,
   fov: 9,           // long lens → near-isometric, like the reference
   camDist: 430,
@@ -277,6 +280,8 @@ const CFG = {
   camEl: 44,             // how far the lens looks down, in degrees
   camEase: 3.0          // how fast the height settles
 };
+/* a test harness may override any of these before the page runs */
+if(window.__CFG) for(const k of Object.keys(window.__CFG)) CFG[k]=window.__CFG[k];
 /* the settings are reachable from the console, so a look can be tuned
    without editing the file and reloading — the difference between one
    change and twenty */
@@ -1403,9 +1408,14 @@ function crowdFeet(path){
       else for(let t=tr.length-2;t>=1;t--) pts.push(tr[t].clone());
     }else{
       const m=touchMid(prev.rect,p.rect);
-      const lo=Math.min(prev.y,p.y), hi=Math.max(prev.y,p.y);
-      pts.push(new THREE.Vector3(m.x,lo,m.z));
-      if(hi-lo>1e-6) pts.push(new THREE.Vector3(m.x,hi,m.z));
+      /* the edge they share is crossed in the order it is walked: at the
+         level they came from, then at the level they are going to.  The
+         two are the same point, so the order is the whole of it -- put
+         them the wrong way round and a descent drops onto the step and
+         climbs back up it, a spur of length with no ground under it,
+         and the foot ends up out of reach of the hip. */
+      pts.push(new THREE.Vector3(m.x,prev.y,m.z));
+      if(Math.abs(p.y-prev.y)>1e-6) pts.push(new THREE.Vector3(m.x,p.y,m.z));
     }
     pts.push(stand);
   }
@@ -1433,45 +1443,82 @@ function plantList(feet,SL){
 }
 
 /* ---- the crowd: everyone walks a route of their own --------------------
-   Routes are dealt out greedily: a route is only accepted when it shares
-   no cell with a route already accepted, and when no 4x4 block of the city
-   would end up holding more than three walkers. The stairs are dealt out
-   first, so a third of the city is always climbing. */
+   The crowd lives in the ribbon of ground the lens sweeps as she walks,
+   because the lens only ever shows that.  Routes are dealt out greedily:
+   a route is only accepted when it shares no cell with a route already
+   accepted, and when no 4x4 block of the city would end up holding more
+   walkers than the block may hold.  The stairs are dealt out first, in
+   the proportion of each block, so that a third of the crowd is always
+   climbing and a flight of treads is never left empty. */
 const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
 {
-  const stairStations=[];
-  for(const f of flights){
-    const step=Math.max(1,Math.ceil(f.cells.length/3));
-    for(let j=0;j<f.cells.length;j+=step){
-      const c=f.cells[j];
-      const list=placesOf.get(K(c[0],c[1])); if(!list) continue;
-      const low=list.find(p=>p.kind==='low'), high=list.find(p=>p.kind==='high');
-      if(low&&high) stairStations.push({low,high});
+  const shuffle=a=>{ for(let n=a.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
+    const t=a[n]; a[n]=a[m]; a[m]=t; } };
+  /* --- the ribbon of ground the lens sees ------------------------------
+     The lens stands behind her and looks down the diagonal of the city,
+     so what it shows is a band of constant u = x - z: narrow across her
+     way, and reaching a long way along it.  As she walks, that band
+     slides along her route.  The crowd lives in the ribbon the band
+     sweeps -- a lane about CFG.crowdW wide, following her way.
+
+     A cell's distance from the middle of the lane decides how long the
+     lens sees it, so the crowd is dealt out from the middle of the lane
+     outwards. */
+  const RP=[];
+  for(let n=0;n<route.length;n+=2) RP.push({x:route[n].x,z:route[n].z,d:rcum[n]||0});
+  if(route.length) RP.push({x:route[route.length-1].x,z:route[route.length-1].z,
+                            d:rcum[rcum.length-1]||0});
+  /* how far a cell sits from the middle of the lane, and how far along
+     her way it lies.  The lane reaches a long way AHEAD of her: the lens
+     stands behind her and looks down the diagonal, so what it shows is
+     the ground she is about to walk over. */
+  const offsetOf=(x,z)=>{
+    const u=x-z, v=x+z;
+    let best=1e9, along=0;
+    for(let n=0;n<RP.length;n++){
+      const rv=RP[n].x+RP[n].z;
+      if(v>rv+CFG.crowdVB || v<rv-CFG.crowdVA) continue;
+      const du=Math.abs(u-(RP[n].x-RP[n].z));
+      if(du<best){ best=du; along=RP[n].d; }
     }
+    return {off:best, along};
+  };
+  /* --- the candidates ------------------------------------------------
+     Every staircase of the city is a staircase of its own: a cell that
+     holds one flight of treads up a cube.  So there are plenty of them
+     to give out, and each one is a place of its own. */
+  const stairCands=[];
+  for(const [kk] of fdir){
+    const list=placesOf.get(kk); if(!list) continue;
+    const low=list.find(p=>p.kind==='low'), high=list.find(p=>p.kind==='high');
+    if(!low||!high) continue;
+    const o=offsetOf(low.i*S+S/2,low.k*S+S/2);
+    if(o.off>CFG.crowdW) continue;
+    stairCands.push({low,high,off:o.off,along:o.along});
   }
-  const flats=[];
+  const flatCands=[];
   for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
     if(fdir.has(K(i,k))) continue;
     const list=placesOf.get(K(i,k)); if(!list) continue;
     const flat=list.find(p=>p.kind==='flat');
-    if(flat) flats.push(flat);
+    if(!flat) continue;
+    const o=offsetOf(i*S+S/2,k*S+S/2);
+    if(o.off>CFG.crowdW) continue;
+    flatCands.push({p:flat,off:o.off,along:o.along});
   }
-  const shuffle=a=>{ for(let n=a.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
-    const t=a[n]; a[n]=a[m]; a[m]=t; } };
-  shuffle(stairStations); shuffle(flats);
-
-  /* the cells already spoken for, and how many walkers each 4x4 block of
-     the city holds */
+  /* --- the cells already spoken for, and how many walkers each 4x4
+     block of the city holds ------------------------------------------ */
   const used=new Set();
   const blocks=new Map();
   const bkey=(i,k)=>((i>>2)*4096+(k>>2));
+  const CAP=CFG.crowdPerBlock;
   const fits=cells=>{
     const bs=new Set();
     for(const c of cells){
       if(used.has(c[0]+','+c[1])) return false;
       bs.add(bkey(c[0],c[1]));
     }
-    for(const k of bs) if((blocks.get(k)||0)>=3) return false;
+    for(const k of bs) if((blocks.get(k)||0)>=CAP) return false;
     return true;
   };
   const claim=cells=>{
@@ -1479,67 +1526,135 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     for(const c of cells){ used.add(c[0]+','+c[1]); bs.add(bkey(c[0],c[1])); }
     for(const k of bs) blocks.set(k,(blocks.get(k)||0)+1);
   };
+  const WHY={noOpts:0,noPath:0,noFit:0,ok:0};
   const makeRoute=(path,stair)=>{
-    const cells=[];
-    for(const p of path) cells.push([p.i,p.k]);
-    if(!fits(cells)) return null;
+    const cells=[], seen=new Set();
+    for(const p of path){
+      const key=p.i+','+p.k;
+      if(seen.has(key)) continue;
+      seen.add(key); cells.push([p.i,p.k]);
+    }
+    if(!fits(cells)){ WHY.noFit++; return null; }
     const feet=crowdFeet(path);
-    if(feet.length<3) return null;
+    if(feet.length<2) return null;
     const cum=measure(feet); const len=cum[cum.length-1];
-    if(len<4) return null;
-    claim(cells);
+    if(len<2) return null;
+    claim(cells); WHY.ok++;
     return {feet,cum,len,cells,stair};
   };
-  const tryStair=st=>{
-    const r=search(st.low,26);
-    const opts=[];
-    for(const p of PLACES){ const c=r.dist[p.id];
-      if(isFinite(c)&&c>1.5&&c<13) opts.push(p); }
-    if(opts.length<2) return null;
-    shuffle(opts);
-    for(let a=0;a<Math.min(opts.length,6);a++){
-      const r2=search(opts[a],40);
-      if(!isFinite(r2.dist[st.low.id])) continue;
-      const p1=pathOf(opts[a],st.low,r2.prev);
-      if(!p1||p1.length<2) continue;
-      const got=makeRoute(p1.concat([st.high]),true);
+  /* --- the blocks of the lane, each with its candidates --------------
+     The crowd is dealt out block by block, along her way: every block
+     of the lane gets its walkers before any block gets another one, so
+     the picture is evenly peopled rather than crowded in one place. */
+  const laneBlocks=new Map();
+  const addTo=(bk,c,stair)=>{
+    let e=laneBlocks.get(bk);
+    if(!e){ e={st:[],fl:[],si:0,fi:0,along:1e9}; laneBlocks.set(bk,e); }
+    e.along=Math.min(e.along,c.along);
+    (stair?e.st:e.fl).push(c);
+  };
+  for(const c of stairCands) addTo(bkey(c.low.i,c.low.k),c,true);
+  for(const c of flatCands) addTo(bkey(c.p.i,c.p.k),c,false);
+  CROWD_STATS.lane={blocks:laneBlocks.size, stairs:stairCands.length, flats:flatCands.length,
+    stairBlocks:[...laneBlocks.values()].filter(e=>e.st.length).length,
+    stairPerBlock:[...laneBlocks.values()].map(e=>e.st.length).sort((a,b)=>b-a).slice(0,12)};
+  const lane=[...laneBlocks.entries()].sort((a,b)=>a[1].along-b[1].along);
+  for(const [,e] of lane){
+    /* the candidates nearest the middle of the lane go first: those are
+       the ones the lens looks at for the longest */
+    e.st.sort((a,b)=>a.off-b.off);
+    e.fl.sort((a,b)=>a.off-b.off);
+  }
+  /* a walker on the level: a short stretch of street, one step apart */
+  const tryFlat=(cand)=>{
+    const p=cand.p;
+    const nb=[];
+    for(const e of p.edges){
+      if(e.to.kind!=='flat') continue;
+      if(e.to.i===p.i && e.to.k===p.k) continue;
+      nb.push(e.to);
+    }
+    shuffle(nb);
+    for(const q of nb){
+      const got=makeRoute([p,q],false);
       if(got) return got;
     }
+    WHY.noOpts++;
     return null;
   };
-  const tryFlat=start=>{
-    const r=search(start,30);
-    const opts=[];
-    for(const p of PLACES){ const c=r.dist[p.id];
-      if(isFinite(c)&&c>3&&c<16) opts.push(p); }
-    if(opts.length<2) return null;
-    shuffle(opts);
-    for(let a=0;a<Math.min(opts.length,8);a++){
-      const path=pathOf(start,opts[a],r.prev);
-      if(!path||path.length<3) continue;
-      const got=makeRoute(path,false);
-      if(got) return got;
-    }
+  /* a walker on the stairs: up one flight of treads, or down it */
+  const tryStair=(cand)=>{
+    const down=rnd()<0.45;
+    const foot=down?cand.high:cand.low;
+    const head=down?cand.low:cand.high;
+    const got=makeRoute([foot,head],true);
+    if(got){ got.down=down; return got; }
+    WHY.noFit++;
     return null;
   };
+  /* --- the deal -------------------------------------------------------
+     The stairs go first, and each block is given a share of them in
+     proportion to how much of it is staircase: a block that is all
+     flight is a staircase the lens can see, and one walker on it looks
+     like an empty staircase.  Then the level fills what is left of each
+     block, round by round, so that the few blocks the lens happens to be
+     looking at are the fullest ones -- dealt in one straight run, the
+     blocks near the start of her walk would fill up and the blocks
+     further along would stay empty, and the lens slides along the whole
+     way, so half the crowd would never once be seen.
 
-  const wantStair=Math.round(N*0.35);
-  const routes=[];
-  let si=0;
-  while(routes.length<wantStair && si<stairStations.length*4){
-    const got=tryStair(stairStations[si%stairStations.length]); si++;
-    if(got) routes.push(got);
+     How many walkers there are altogether is settled by trying the deal
+     over and over: the stairs take the room the level wanted, and the
+     only way to know how much room that leaves is to fill the lane and
+     count.  The aim is the share of the crowd that is climbing. */
+  const SC=stairCands.length||1;
+  const deal=(stairTotal)=>{
+    used.clear(); blocks.clear();
+    for(const [,e] of lane){ e.si=0; e.fi=0; }
+    WHY.noOpts=0; WHY.noPath=0; WHY.noFit=0; WHY.ok=0;
+    const routes=[];
+    let stairs=0;
+    for(const [,e] of lane){
+      /* the share of the stairs this block gets */
+      const q=Math.min(e.st.length, CAP, Math.round(stairTotal*e.st.length/SC));
+      for(let t=0;t<q;t++){
+        if(e.si>=e.st.length) break;
+        const got=tryStair(e.st[e.si++]);
+        if(!got) break;
+        routes.push(got); stairs++;
+      }
+    }
+    for(let pass=0;pass<CAP;pass++){
+      let moved=false;
+      for(let n=0;n<lane.length;n++){
+        if(routes.length>=N) break;
+        const [bk,e]=lane[(n+pass)%lane.length];
+        if(e.fi>=e.fl.length) continue;
+        if((blocks.get(bk)||0)>=CAP) continue;
+        const got=tryFlat(e.fl[e.fi++]);
+        if(got){ routes.push(got); moved=true; }
+      }
+      if(!moved) break;
+    }
+    return {routes,stairs,flats:routes.length-stairs};
+  };
+  /* the deal is run twice: once to see how much room the level has, and
+     once for real, with the stairs given the share that leaves on it */
+  let stairTotal=Math.round(SC*0.4);
+  let got=deal(stairTotal);
+  for(let it=0;it<6;it++){
+    const want=Math.round(got.flats*CFG.crowdStairShare/(1-CFG.crowdStairShare));
+    if(want===stairTotal) break;
+    stairTotal=want;
+    got=deal(stairTotal);
   }
-  let fi=0;
-  while(routes.length<N && fi<flats.length*3){
-    const got=tryFlat(flats[fi%flats.length]); fi++;
-    if(got) routes.push(got);
-  }
-  CROWD_STATS.target=N;
+  const routes=got.routes;
+  CROWD_STATS.target=routes.length;
   CROWD_STATS.accepted=routes.length;
   CROWD_STATS.onStairs=routes.filter(r=>r.stair).length;
 
   const col=new THREE.Color();
+  let levelN=0;
   for(const a of routes){
     const hf=0.93+rnd()*0.14;             /* the height, plus or minus 7% */
     const H=FIG_H*hf;
@@ -1561,7 +1676,9 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
       armSwing:0.7+rnd()*0.6,
       top:CROWD_TOP[Math.floor(rnd()*CROWD_TOP.length)],
       pack:CROWD_PACK[Math.floor(rnd()*CROWD_PACK.length)],
-      wantStop:((crowd.length*7)%10)<3, stopped:false,   /* three in ten */
+      /* three in ten of the walkers stop for a while -- but only those on
+         the level: a flight of treads has nowhere flat to stand on */
+      wantStop:!a.stair&&((levelN++*7)%10)<3, stopped:false,
       stopDur:4+rnd()*6, headTurn:0, handUp:false,
       last:null
     };
@@ -1580,6 +1697,7 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
   }
   CROWD_STATS.shared=shared;
   CROWD_STATS.blocks=blocks.size;
+  CROWD_STATS.why=WHY;
 }
 
 /* --- the 5 content stops: on open ground, spread along the way. A stop
@@ -1975,7 +2093,7 @@ function perfCheck(){
 const cUp=new THREE.Vector3(0,1,0);
 const cA=new THREE.Vector3(), cB=new THREE.Vector3(), cC=new THREE.Vector3();
 const cD=new THREE.Vector3(), cE=new THREE.Vector3(), cF=new THREE.Vector3();
-const cG=new THREE.Vector3();
+const cG=new THREE.Vector3(), cX=new THREE.Vector3(), cZ=new THREE.Vector3();
 const cQ=new THREE.Quaternion(), cQ2=new THREE.Quaternion(), cQB=new THREE.Quaternion();
 const cM=new THREE.Matrix4(), cS=new THREE.Vector3();
 const cFoot=[new THREE.Vector3(),new THREE.Vector3()];
@@ -2031,11 +2149,17 @@ function limb(m,idx,a,b,r){
   cE.subVectors(b,a);
   const len=cE.length()||1e-5;
   cE.multiplyScalar(1/len);
-  cB.addVectors(a,b).multiplyScalar(0.5);
-  cQ.setFromUnitVectors(cUp,cE);
-  cS.set(r/0.05,len,r/0.05);
-  cM.compose(cB,cQ,cS);
-  m.setMatrixAt(idx,cM);
+  /* A capsule is round about its own axis, so any frame that has the
+     segment as its Y axis will do: there is no need to work out the
+     shortest way round from one to the other. */
+  cX.set(Math.abs(cE.x)>0.9?0:1,Math.abs(cE.x)>0.9?1:0,0);
+  cZ.crossVectors(cE,cX).normalize();
+  cX.crossVectors(cZ,cE).normalize();
+  const s=r/0.05, arr=m.instanceMatrix.array, o=idx*16;
+  arr[o+0]=cX.x*s; arr[o+1]=cX.y*s; arr[o+2]=cX.z*s; arr[o+3]=0;
+  arr[o+4]=cE.x*len; arr[o+5]=cE.y*len; arr[o+6]=cE.z*len; arr[o+7]=0;
+  arr[o+8]=cZ.x*s; arr[o+9]=cZ.y*s; arr[o+10]=cZ.z*s; arr[o+11]=0;
+  arr[o+12]=(a.x+b.x)*0.5; arr[o+13]=(a.y+b.y)*0.5; arr[o+14]=(a.z+b.z)*0.5; arr[o+15]=1;
 }
 /* the swing of a leg: +1 in front, -1 behind, and back again */
 function legSwing(q){
@@ -2244,15 +2368,26 @@ function updateCrowd(et,dt){
     cQ2.setFromRotationMatrix(tmpMtx);
     m4.compose(cB,cQ2,cS); mShadow.setMatrixAt(n,m4);
 
-    w.last={bx,bz,hy,feet:[cFoot[0].clone(),cFoot[1].clone()],
-      hips:[cHip[0].clone(),cHip[1].clone()],
-      knees:[cKnee[0].clone(),cKnee[1].clone()],
-      ankles:[cAnkle[0].clone(),cAnkle[1].clone()],
-      shs:[cSh[0].clone(),cSh[1].clone()],
-      els:[cEl[0].clone(),cEl[1].clone()],
-      hands:[cHand[0].clone(),cHand[1].clone()],
-      facing:[w.facing.x,w.facing.y,w.facing.z],
-      swing:[w.leg[0].swing,w.leg[1].swing], state:w.state, u:w.u, dir:w.dir};
+    /* where this walker is now, for the tests to look at.  The vectors
+       are the walker's own, so that a frame of a crowd of a hundred does
+       not leave a thousand of them on the floor. */
+    if(!w.last){
+      const two=()=>[new THREE.Vector3(),new THREE.Vector3()];
+      w.last={bx:0,bz:0,hy:0,feet:two(),hips:two(),knees:two(),ankles:two(),
+        shs:two(),els:two(),hands:two(),facing:new THREE.Vector3(),
+        swing:[false,false],state:'walk',u:0,dir:1};
+    }
+    const L=w.last;
+    L.bx=bx; L.bz=bz; L.hy=hy;
+    for(let L2=0;L2<2;L2++){
+      L.feet[L2].copy(cFoot[L2]); L.hips[L2].copy(cHip[L2]);
+      L.knees[L2].copy(cKnee[L2]); L.ankles[L2].copy(cAnkle[L2]);
+      L.shs[L2].copy(cSh[L2]); L.els[L2].copy(cEl[L2]);
+      L.hands[L2].copy(cHand[L2]);
+      L.swing[L2]=w.leg[L2].swing;
+    }
+    L.facing.copy(w.facing);
+    L.state=w.state; L.u=w.u; L.dir=w.dir;
   }
   mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
   mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
@@ -2347,10 +2482,9 @@ function animate(){
   heroMark.position.set(hiker.position.x, hiker.position.y+(NARROW?5.4:4.1)+Math.sin(et*2.0)*0.16, hiker.position.z);
   heroMark.rotation.y=et*1.4;
 
-  /* The crowd is the most expensive thing on the page: 260 people, eight
-     matrices each, every frame. On a phone it is updated every other
-     frame instead — they stroll slowly enough that thirty times a second
-     is indistinguishable, and it halves the per-frame cost. */
+  /* The crowd is the most expensive thing on the page: every one of them
+     is a skeleton solved from scratch, every frame, on the phone as much
+     as on the desktop. */
   updateCrowd(et,dt);
 
   /* ---- next-stop ring ---- */
@@ -2545,7 +2679,7 @@ window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
 window.__openCard=(i)=>openCard(i);
 window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
   warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt,
-  badFeet, blockedTo, K,
+  badFeet, blockedTo, K, routeLen,
   renderer, scene, camTarget, frameUnits, blend, panOffset, get narrow(){return NARROW;},
   get gate(){return gate;},
   /* the crowd, for the tests: a step of the walk, and the joints it
