@@ -259,7 +259,7 @@ const CFG = {
   treads: 8,          // steps in one cube of staircase
   flights: 34,        // flights to cut into the ground
   flightMin: 5, flightMax: 12,
-  walkers: 260,
+  walkers: 50,
   walkSpeed: 8.0,
   fov: 9,           // long lens → near-isometric, like the reference
   camDist: 430,
@@ -270,7 +270,6 @@ const CFG = {
      These are the world units that must stay visible across the screen,
      and the aspect at which the phone rule takes over completely. */
   frameWalk: 16, frameGate: 18, frameBlend: 0.55,
-  walkersNarrow: 260,   /* the crowd stays: on a phone it is updated half as often instead */
   camLiftCap: 1.8,      // how much extra height the lens may take, in units of the base height
   camAzPenalty: 60,     // what swinging the lens costs, in units of height
   camSwing: 3.5,        // how fast the lens swings round
@@ -1036,32 +1035,44 @@ const blobTex=(()=>{
 })();
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
 
-/* a phone gets a thinner crowd: the same city, fewer people in it */
-if(NARROW) CFG.walkers=CFG.walkersNarrow;
-const N=CFG.walkers;const WSC=1.55;  // figure scale against a 5-unit cube
-const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,10);
-const headGeo=new THREE.SphereGeometry(0.105,6,5);
-const torsoGeo=new THREE.CapsuleGeometry(0.125,0.22,3,6);
+/* ---- the crowd: every walker is a skeleton, solved every frame --------
+   Four instanced capsules per walker (thigh, shin, upper arm, forearm),
+   so the joints can be placed by two-bone IK instead of swung like a
+   pendulum on a body that moves by itself. The unit capsule is one unit
+   long; the instance scale gives it its length. */
+const N=CFG.walkers;             /* the same number of people on a phone */
+const FIG_H=1.30;                 /* the figure's height, world units */
+const PART=2.0;                  /* the body parts are drawn at twice their size */
+const CROWD_TOP=[PAL.top,PAL.deep,PAL.pant,PAL.pack,PAL.gold];
+const CROWD_PACK=[PAL.pack,PAL.deep,PAL.gold,PAL.glowHot,PAL.top];
+const torsoGeo=new THREE.CapsuleGeometry(0.10,0.26,4,8);
+const headGeo=new THREE.SphereGeometry(0.105,8,6);
+const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,12);
 const packGeo=new THREE.BoxGeometry(0.26,0.30,0.13);
-const armGeo=new THREE.CapsuleGeometry(0.05,0.24,3,5);
-const legGeo=new THREE.CapsuleGeometry(0.062,0.28,3,5);
+const limbGeo=new THREE.CapsuleGeometry(0.05,0.9,3,6);
 const mkMat=c=>new THREE.MeshLambertMaterial({color:c});
 const mHat=new THREE.InstancedMesh(hatGeo,mkMat(PAL.hat),N);
 const mHead=new THREE.InstancedMesh(headGeo,mkMat(PAL.skin),N);
-const mTorso=new THREE.InstancedMesh(torsoGeo,mkMat(PAL.top),N);
-const mPack=new THREE.InstancedMesh(packGeo,mkMat(PAL.pack),N);
-const mArm=new THREE.InstancedMesh(armGeo,mkMat(PAL.sleeve),N*2);
-const mLeg=new THREE.InstancedMesh(legGeo,mkMat(PAL.pant),N*2);
+const mTorso=new THREE.InstancedMesh(torsoGeo,mkMat(0xffffff),N);
+const mPack=new THREE.InstancedMesh(packGeo,mkMat(0xffffff),N);
+const mThigh=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
+const mShin=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
+const mUpper=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
+const mFore=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
 const mShadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05,1.05),blobMat,N);
 mShadow.renderOrder=3;
-for(const m of [mHat,mHead,mTorso,mPack,mArm,mLeg,mShadow]){ m.castShadow=false; m.receiveShadow=false; scene.add(m); }
-
+for(const m of [mHat,mHead,mTorso,mPack,mThigh,mShin,mUpper,mFore,mShadow]){
+  m.castShadow=false; m.receiveShadow=false; scene.add(m);
+}
 const crowd=[];   // filled in once the routes exist (see below)
 {
   const far=new THREE.Vector3(0,-9999,0);
+  const one=new THREE.Vector3(1,1,1);
   for(let n=0;n<N;n++){
-    for(const [m,idx] of [[mHat,n],[mHead,n],[mTorso,n],[mPack,n],[mArm,n*2],[mArm,n*2+1],[mLeg,n*2],[mLeg,n*2+1]]){
-      m4.compose(far,q.identity(),new THREE.Vector3(1,1,1)); m.setMatrixAt(idx,m4);
+    for(const [m,idx] of [[mHat,n],[mHead,n],[mTorso,n],[mPack,n],
+      [mThigh,n*2],[mThigh,n*2+1],[mShin,n*2],[mShin,n*2+1],
+      [mUpper,n*2],[mUpper,n*2+1],[mFore,n*2],[mFore,n*2+1]]){
+      m4.compose(far,q.identity(),one); m.setMatrixAt(idx,m4);
     }
   }
 }
@@ -1374,23 +1385,68 @@ const routeLen=rcum.length? rcum[rcum.length-1] : 1;
 hiker.position.copy(route[0]);
 camTarget.set(route[0].x, route[0].y+1.2, route[0].z);
 
-/* ---- the crowd: everyone walks a route of their own, found the same
-   way, so every one of them is on a real surface the whole time ---- */
+/* ---- the crowd: the line of plants a walker puts their feet on ---------
+   On the level, one plant every step; on a staircase, one on every tread,
+   because the treads are the footholds that are already there. */
+function crowdFeet(path){
+  /* the same line of feet the route is made of, but with the treads of a
+     staircase in the order they are walked — down as well as up */
+  const pts=[];
+  for(let j=0;j<path.length;j++){
+    const p=path[j];
+    const stand=new THREE.Vector3((p.rect[0]+p.rect[1])/2, p.y, (p.rect[2]+p.rect[3])/2);
+    if(j===0){ pts.push(stand); continue; }
+    const prev=path[j-1];
+    if(prev.i===p.i && prev.k===p.k){
+      const tr=treadsOf(p.i,p.k);
+      if(p.y>prev.y) for(let t=1;t<tr.length-1;t++) pts.push(tr[t].clone());
+      else for(let t=tr.length-2;t>=1;t--) pts.push(tr[t].clone());
+    }else{
+      const m=touchMid(prev.rect,p.rect);
+      const lo=Math.min(prev.y,p.y), hi=Math.max(prev.y,p.y);
+      pts.push(new THREE.Vector3(m.x,lo,m.z));
+      if(hi-lo>1e-6) pts.push(new THREE.Vector3(m.x,hi,m.z));
+    }
+    pts.push(stand);
+  }
+  return pts;
+}
+function plantList(feet,SL){
+  const plants=[], pd=[];
+  let d=0;
+  plants.push(feet[0].clone()); pd.push(0);
+  for(let j=1;j<feet.length;j++){
+    const a=feet[j-1], b=feet[j];
+    const seg=a.distanceTo(b);
+    if(seg<1e-6) continue;
+    if(Math.abs(b.y-a.y)>0.06){
+      /* a tread, or the lip of one: the foot belongs on it */
+      d+=seg; plants.push(b.clone()); pd.push(d);
+    }else{
+      const n=Math.max(1,Math.round(seg/SL));
+      for(let k=1;k<=n;k++){
+        d+=seg/n; plants.push(new THREE.Vector3().lerpVectors(a,b,k/n)); pd.push(d);
+      }
+    }
+  }
+  return {plants,pd};
+}
+
+/* ---- the crowd: everyone walks a route of their own --------------------
+   Routes are dealt out greedily: a route is only accepted when it shares
+   no cell with a route already accepted, and when no 4x4 block of the city
+   would end up holding more than three walkers. The stairs are dealt out
+   first, so a third of the city is always climbing. */
+const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
 {
-  /* Everyone is given a station of their own, so nobody stands in a clump
-     and nothing is left empty. The stairs are dealt out first and spread
-     along each flight, so every flight in the city has people climbing
-     it; the rest are dealt out over the open ground, one to a column.
-     Every route is searched with the cost of each step drawn afresh, so
-     no two walkers take the same way. */
   const stairStations=[];
   for(const f of flights){
-    const step=Math.max(1, Math.ceil(f.cells.length/3));
+    const step=Math.max(1,Math.ceil(f.cells.length/3));
     for(let j=0;j<f.cells.length;j+=step){
       const c=f.cells[j];
       const list=placesOf.get(K(c[0],c[1])); if(!list) continue;
       const low=list.find(p=>p.kind==='low'), high=list.find(p=>p.kind==='high');
-      if(low&&high) stairStations.push({low, high});
+      if(low&&high) stairStations.push({low,high});
     }
   }
   const flats=[];
@@ -1400,52 +1456,129 @@ camTarget.set(route[0].x, route[0].y+1.2, route[0].z);
     const flat=list.find(p=>p.kind==='flat');
     if(flat) flats.push(flat);
   }
-  for(let n=flats.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
-    const t=flats[n]; flats[n]=flats[m]; flats[m]=t; }
-  const nStair=Math.min(stairStations.length, Math.floor(N*0.45));
-  for(let n=0;n<N;n++){
-    let feet=null, cum=null, len=0;
-    if(n<nStair){
-      /* a walker on a flight: comes in from the terrace, climbs the steps,
-         and turns round at the top */
-      const st=stairStations[n];
-      const r=search(st.low, 30);
-      const opts=[];
-      for(const p of PLACES){ const c=r.dist[p.id];
-        if(isFinite(c)&&c>2&&c<14) opts.push(p); }
-      const s0=opts.length? opts[Math.floor(rnd()*opts.length)] : st.low;
-      const r2=search(s0, 40);
-      if(isFinite(r2.dist[st.low.id])){
-        const p1=pathOf(s0, st.low, r2.prev);
-        if(p1&&p1.length){
-          const path=p1.concat([st.high]);
-          const f=feetOf(path);
-          if(f.length>=3){ feet=f; cum=measure(f); len=cum[cum.length-1]; }
-        }
-      }
-    } else {
-      const start=flats[(n-nStair)%flats.length];
-      if(start) for(const maxC of [40,26,16]){
-        const r=search(start, maxC);
-        const opts=[];
-        for(const p of PLACES){ const c=r.dist[p.id];
-          if(isFinite(c)&&c>5&&c<maxC*0.75) opts.push(p); }
-        if(opts.length<2) continue;
-        const end=opts[Math.floor(rnd()*opts.length)];
-        const path=pathOf(start,end,r.prev);
-        if(!path||path.length<3) continue;
-        const f=feetOf(path);
-        if(f.length<3) continue;
-        const cc=measure(f); const L=cc[cc.length-1];
-        if(L<2) continue;
-        feet=f; cum=cc; len=L; break;
-      }
+  const shuffle=a=>{ for(let n=a.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
+    const t=a[n]; a[n]=a[m]; a[m]=t; } };
+  shuffle(stairStations); shuffle(flats);
+
+  /* the cells already spoken for, and how many walkers each 4x4 block of
+     the city holds */
+  const used=new Set();
+  const blocks=new Map();
+  const bkey=(i,k)=>((i>>2)*4096+(k>>2));
+  const fits=cells=>{
+    const bs=new Set();
+    for(const c of cells){
+      if(used.has(c[0]+','+c[1])) return false;
+      bs.add(bkey(c[0],c[1]));
     }
-    if(!feet||len<1){ crowd.push(null); continue; }
-    crowd.push({feet, cum, len, stair:n<nStair,
-      speed:0.5+rnd()*0.6,               // a stroll, not a march
-      phase:rnd()*len*2, fx:0, fz:1});
+    for(const k of bs) if((blocks.get(k)||0)>=3) return false;
+    return true;
+  };
+  const claim=cells=>{
+    const bs=new Set();
+    for(const c of cells){ used.add(c[0]+','+c[1]); bs.add(bkey(c[0],c[1])); }
+    for(const k of bs) blocks.set(k,(blocks.get(k)||0)+1);
+  };
+  const makeRoute=(path,stair)=>{
+    const cells=[];
+    for(const p of path) cells.push([p.i,p.k]);
+    if(!fits(cells)) return null;
+    const feet=crowdFeet(path);
+    if(feet.length<3) return null;
+    const cum=measure(feet); const len=cum[cum.length-1];
+    if(len<4) return null;
+    claim(cells);
+    return {feet,cum,len,cells,stair};
+  };
+  const tryStair=st=>{
+    const r=search(st.low,26);
+    const opts=[];
+    for(const p of PLACES){ const c=r.dist[p.id];
+      if(isFinite(c)&&c>1.5&&c<13) opts.push(p); }
+    if(opts.length<2) return null;
+    shuffle(opts);
+    for(let a=0;a<Math.min(opts.length,6);a++){
+      const r2=search(opts[a],40);
+      if(!isFinite(r2.dist[st.low.id])) continue;
+      const p1=pathOf(opts[a],st.low,r2.prev);
+      if(!p1||p1.length<2) continue;
+      const got=makeRoute(p1.concat([st.high]),true);
+      if(got) return got;
+    }
+    return null;
+  };
+  const tryFlat=start=>{
+    const r=search(start,30);
+    const opts=[];
+    for(const p of PLACES){ const c=r.dist[p.id];
+      if(isFinite(c)&&c>3&&c<16) opts.push(p); }
+    if(opts.length<2) return null;
+    shuffle(opts);
+    for(let a=0;a<Math.min(opts.length,8);a++){
+      const path=pathOf(start,opts[a],r.prev);
+      if(!path||path.length<3) continue;
+      const got=makeRoute(path,false);
+      if(got) return got;
+    }
+    return null;
+  };
+
+  const wantStair=Math.round(N*0.35);
+  const routes=[];
+  let si=0;
+  while(routes.length<wantStair && si<stairStations.length*4){
+    const got=tryStair(stairStations[si%stairStations.length]); si++;
+    if(got) routes.push(got);
   }
+  let fi=0;
+  while(routes.length<N && fi<flats.length*3){
+    const got=tryFlat(flats[fi%flats.length]); fi++;
+    if(got) routes.push(got);
+  }
+  CROWD_STATS.target=N;
+  CROWD_STATS.accepted=routes.length;
+  CROWD_STATS.onStairs=routes.filter(r=>r.stair).length;
+
+  const col=new THREE.Color();
+  for(const a of routes){
+    const hf=0.93+rnd()*0.14;             /* the height, plus or minus 7% */
+    const H=FIG_H*hf;
+    const legLen=0.55*H;                   /* hip to ankle */
+    const SL=0.38*H;                       /* the step length */
+    const pl=plantList(a.feet,SL);
+    const M=pl.plants.length;
+    const w={
+      feet:a.feet, cum:a.cum, len:a.len, cells:a.cells, stair:a.stair,
+      plants:pl.plants, pd:pl.pd, M,
+      speed:0.5+rnd()*0.55,                 /* a stroll, not a march */
+      hf, H, legLen, thigh:0.55*legLen, shin:0.45*legLen, SL,
+      dir:1, u:(pl.pd[0]+pl.pd[1])*0.5,      /* the travel distance */
+      acc:[0.5,0],                           /* the two legs' cycle phases */
+      leg:[{plant:0,from:0,to:2,swing:true,u:0},
+           {plant:1,from:1,to:3,swing:false,u:0}],
+      facing:new THREE.Vector3(0,0,1), turnFrom:new THREE.Vector3(), turnTo:new THREE.Vector3(),
+      state:'walk', stateT:0, pauseFor:0.5+rnd(),
+      armSwing:0.7+rnd()*0.6,
+      top:CROWD_TOP[Math.floor(rnd()*CROWD_TOP.length)],
+      pack:CROWD_PACK[Math.floor(rnd()*CROWD_PACK.length)],
+      wantStop:((crowd.length*7)%10)<3, stopped:false,   /* three in ten */
+      stopDur:4+rnd()*6, headTurn:0, handUp:false,
+      last:null
+    };
+    crowd.push(w);
+    col.setHex(w.top);   mTorso.setColorAt(crowd.length-1,col);
+    col.setHex(w.pack);  mPack.setColorAt(crowd.length-1,col);
+  }
+  mTorso.instanceColor.needsUpdate=true;
+  mPack.instanceColor.needsUpdate=true;
+  /* no two routes may share a cell */
+  const seen=new Set(); let shared=0;
+  for(const w of crowd) for(const c of w.cells){
+    const k=c[0]+','+c[1];
+    if(seen.has(k)) shared++; else seen.add(k);
+  }
+  CROWD_STATS.shared=shared;
+  CROWD_STATS.blocks=blocks.size;
 }
 
 /* --- the 5 content stops: on open ground, spread along the way. A stop
@@ -1833,56 +1966,298 @@ function perfCheck(){
   }
 }
 
-function updateCrowd(et){
-    for(let n=0;n<N;n++){
-      const w=crowd[n]; if(!w) continue;
-      /* where on their own route this one is, walking out and back */
-      const L=w.len;
-      let s=(et*w.speed + w.phase) % (L*2); if(s<0) s+=L*2;
-      const back=s>L;
-      const d=back? (L*2-s) : s;
-      let lo=0, hi=w.cum.length-1;
-      while(lo<hi-1){ const md=(lo+hi)>>1; if(w.cum[md]<=d) lo=md; else hi=md; }
-      const seg=w.cum[hi]-w.cum[lo];
-      const f=seg>1e-9? (d-w.cum[lo])/seg : 0;
-      const pa=w.feet[lo], pb=w.feet[hi];
-      t1.set(pa.x+(pb.x-pa.x)*f, pa.y+(pb.y-pa.y)*f, pa.z+(pb.z-pa.z)*f);
-      let dx=pb.x-pa.x, dz=pb.z-pa.z;
-      const dl=Math.hypot(dx,dz);
-      if(dl>1e-6){ dx/=dl; dz/=dl; w.fx=dx; w.fz=dz; }
-      else { dx=w.fx||0; dz=w.fz||1; }
-      if(back){ dx=-dx; dz=-dz; }
-      axZ.set(dx,0,dz);
-      axY.set(0,1,0);
-      axX.crossVectors(axY,axZ).normalize();
-      tmpMtx.makeBasis(axX,axY,axZ);
-      qq.setFromRotationMatrix(tmpMtx);
-      const walking=true;
-      const ang=Math.sin(et*w.speed*3+w.phase)*0.4;
-      /* legs */
-      for(let L=0;L<2;L++){
-        tmpSide.crossVectors(axY,axZ).normalize();
-        qq2.setFromAxisAngle(tmpSide, L? ang : -ang); qq2.multiply(qq);
-        v3.copy(t1).addScaledVector(axY,0.20*WSC).addScaledVector(tmpSide,(L?0.075:-0.075)*WSC);
-        m4.compose(v3,qq2,BIG); mLeg.setMatrixAt(n*2+L,m4);
-        qq2.setFromAxisAngle(tmpSide, L? -ang*0.6 : ang*0.6); qq2.multiply(qq);
-        v3.copy(t1).addScaledVector(axY,0.46*WSC).addScaledVector(tmpSide,(L?0.135:-0.135)*WSC);
-        m4.compose(v3,qq2,BIG); mArm.setMatrixAt(n*2+L,m4);
+/* ---- the crowd, frame by frame ----------------------------------------
+   The gait is driven by the distance walked, never by the clock: the phase
+   of a leg is the distance it has covered divided by the step length. A
+   foot that is on the ground does not move at all — it is planted on its
+   tread and stays there until it lifts off. */
+const cUp=new THREE.Vector3(0,1,0);
+const cA=new THREE.Vector3(), cB=new THREE.Vector3(), cC=new THREE.Vector3();
+const cD=new THREE.Vector3(), cE=new THREE.Vector3(), cF=new THREE.Vector3();
+const cG=new THREE.Vector3();
+const cQ=new THREE.Quaternion(), cQ2=new THREE.Quaternion(), cQB=new THREE.Quaternion();
+const cM=new THREE.Matrix4(), cS=new THREE.Vector3();
+const cFoot=[new THREE.Vector3(),new THREE.Vector3()];
+const cHip=[new THREE.Vector3(),new THREE.Vector3()];
+const cKnee=[new THREE.Vector3(),new THREE.Vector3()];
+const cAnkle=[new THREE.Vector3(),new THREE.Vector3()];
+const cSh=[new THREE.Vector3(),new THREE.Vector3()];
+const cEl=[new THREE.Vector3(),new THREE.Vector3()];
+const cHand=[new THREE.Vector3(),new THREE.Vector3()];
+const cLean=new THREE.Vector3(0,-1,0);
+
+/* the plants of a walker, in the direction it is walking */
+function travPlant(w,t){
+  t=Math.max(0,Math.min(w.M-1,t));
+  return w.plants[w.dir>0 ? t : w.M-1-t];
+}
+function travDist(w,t){
+  t=Math.max(0,Math.min(w.M-1,t));
+  return w.dir>0 ? w.pd[t] : (w.len-w.pd[w.M-1-t]);
+}
+function travIndex(w,u){
+  let lo=0,hi=w.M-1;
+  while(lo<hi-1){ const md=(lo+hi)>>1; if(travDist(w,md)<=u) lo=md; else hi=md; }
+  return lo;
+}
+/* a point on the route, at a distance travelled */
+function posAtTravel(w,u,out){
+  u=Math.max(0,Math.min(w.len,u));
+  const j=travIndex(w,u);
+  const d0=travDist(w,j), d1=travDist(w,j+1);
+  const f=(d1-d0)>1e-9 ? (u-d0)/(d1-d0) : 0;
+  return out.lerpVectors(travPlant(w,j),travPlant(w,j+1),f);
+}
+/* two bones: hip -> knee -> ankle. The knee bends forward, never back. */
+function solveLeg(hip,ankle,a,b,fwd,out){
+  cC.subVectors(ankle,hip);
+  let d=cC.length();
+  const maxR=0.999*(a+b);
+  if(d>maxR){ cC.multiplyScalar(maxR/d); d=maxR; }
+  if(d<1e-6){ d=1e-6; cC.set(0,-1,0); }
+  cC.multiplyScalar(1/d);
+  const x=(a*a-b*b+d*d)/(2*d);
+  const h=Math.sqrt(Math.max(0,a*a-x*x));
+  out.copy(hip).addScaledVector(cC,x);
+  cD.copy(fwd).addScaledVector(cC,-fwd.dot(cC));
+  if(cD.lengthSq()<1e-8) cD.set(cC.z,0,-cC.x);
+  cD.normalize();
+  out.addScaledVector(cD,h);
+  return out;
+}
+/* a capsule stretched between two points */
+function limb(m,idx,a,b,r){
+  cE.subVectors(b,a);
+  const len=cE.length()||1e-5;
+  cE.multiplyScalar(1/len);
+  cB.addVectors(a,b).multiplyScalar(0.5);
+  cQ.setFromUnitVectors(cUp,cE);
+  cS.set(r/0.05,len,r/0.05);
+  cM.compose(cB,cQ,cS);
+  m.setMatrixAt(idx,cM);
+}
+/* the swing of a leg: +1 in front, -1 behind, and back again */
+function legSwing(q){
+  q=q-Math.floor(q);
+  return q<1 ? (1-2*q) : (2*q-3);
+}
+/* both feet are on the ground between two steps */
+function feetDown(w){
+  for(let L=0;L<2;L++){ const g=w.leg[L]; if(g.swing&&g.u>0.25) return false; }
+  return true;
+}
+
+function updateCrowd(et,dt){
+  const dtc=Math.min(dt||0.016,0.05);
+  for(let n=0;n<N;n++){
+    const w=crowd[n]; if(!w) continue;
+    let du=0;
+
+    /* ---------- the walk ---------- */
+    if(w.state==='walk'){
+      du=w.speed*dtc;
+      w.u+=du;
+      if(w.u>=w.len&&feetDown(w)){
+        /* the turn at the end of the route: turn on the spot, then a pause */
+        w.state='turn'; w.stateT=0; du=0;
+        w.turnFrom.copy(w.facing); w.turnTo.copy(w.facing).negate();
+      }else if(w.wantStop&&!w.stopped&&feetDown(w)){
+        /* a stop, only on the level ground, and only between two steps */
+        const j=travIndex(w,w.u);
+        if(Math.abs(travPlant(w,j+1).y-travPlant(w,j).y)<0.06){
+          w.state='stop'; w.stateT=0; w.stopped=true; du=0;
+          w.headTurn=rnd()<0.5 ? (rnd()<0.5?1:-1) : 0;
+          w.handUp=(w.headTurn===0);
+        }
       }
-      /* contact shadow lying on the surface the walker stands on */
-      tmpMtx.makeBasis(axX, axZ, axY);           /* plane normal = walker's up */
-      qqS.setFromRotationMatrix(tmpMtx);
-      v3.copy(t1).addScaledVector(axY,0.04*WSC);
-      m4.compose(v3,qqS,BIG); mShadow.setMatrixAt(n,m4);
-      v3.copy(t1).addScaledVector(axY,0.51*WSC); m4.compose(v3,qq,BIG); mTorso.setMatrixAt(n,m4);
-      v3.copy(t1).addScaledVector(axY,0.74*WSC); m4.compose(v3,qq,BIG); mHead.setMatrixAt(n,m4);
-      v3.copy(t1).addScaledVector(axY,0.83*WSC); m4.compose(v3,qq,BIG); mHat.setMatrixAt(n,m4);
-      v3.copy(t1).addScaledVector(axY,0.53*WSC).addScaledVector(axZ,-0.16*WSC); m4.compose(v3,qq,BIG); mPack.setMatrixAt(n,m4);
+    } else if(w.state==='turn'){
+      w.stateT+=dtc;
+      const u=Math.min(1,w.stateT/0.6);
+      w.facing.lerpVectors(w.turnFrom,w.turnTo,u*u*(3-2*u)).normalize();
+      if(u>=1){ w.state='pause'; w.stateT=0; w.pauseFor=0.5+rnd(); }
+    } else if(w.state==='pause'){
+      w.stateT+=dtc;
+      if(w.stateT>=w.pauseFor){
+        w.state='walk'; w.stateT=0;
+        /* turn round: the way back is the same way, mirrored */
+        w.dir*=-1;
+        w.u=0;
+        for(let L=0;L<2;L++){
+          const g=w.leg[L];
+          if(g.swing){
+            const f=g.from, t=g.to, uu=g.u;
+            g.from=w.M-1-t; g.to=w.M-1-f; g.u=1-uu;
+            g.plant=g.from;
+            w.acc[L]+=0.5-uu;          /* keep the phase with the foot */
+          }else{
+            g.plant=w.M-1-g.plant;
+          }
+        }
+      }
+    } else if(w.state==='stop'){
+      w.stateT+=dtc;
+      if(w.stateT>=w.stopDur){ w.state='walk'; w.stateT=0; w.headTurn=0; w.handUp=false; }
     }
-    mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
-    mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
-    mArm.instanceMatrix.needsUpdate=true; mLeg.instanceMatrix.needsUpdate=true;
-    mShadow.instanceMatrix.needsUpdate=true;
+
+    /* ---------- the body on its route ---------- */
+    const j=travIndex(w,Math.min(w.u,w.len));
+    const spacing=Math.max(0.05,travDist(w,j+1)-travDist(w,j));
+    posAtTravel(w,w.u,cB);
+    const bx=cB.x, bz=cB.z;
+    /* the direction of travel: the foot points of a step up stand in the
+       same place, so the tangent is looked for further along */
+    cF.set(0,0,0);
+    for(let k=j+1;k<w.M;k++){
+      const p0=travPlant(w,k-1), p1=travPlant(w,k);
+      const dx=p1.x-p0.x, dz=p1.z-p0.z;
+      if(dx*dx+dz*dz>0.0025){ cF.set(dx,0,dz); break; }
+    }
+    if(cF.lengthSq()<1e-8) for(let k=j;k>0;k--){
+      const p0=travPlant(w,k-1), p1=travPlant(w,k);
+      const dx=p1.x-p0.x, dz=p1.z-p0.z;
+      if(dx*dx+dz*dz>0.0025){ cF.set(-dx,0,-dz); break; }
+    }
+    if(cF.lengthSq()<1e-8) cF.copy(w.facing);
+    cF.normalize();
+    if(w.state==='walk'||w.state==='stop') w.facing.copy(cF);
+
+    /* ---------- the legs: distance, not time ---------- */
+    const rate=du/spacing*0.5;      /* one cycle of a leg is two plants */
+    for(let L=0;L<2;L++){
+      const a0=w.acc[L], a1=a0+rate;
+      w.acc[L]=a1;
+      const f0=a0-Math.floor(a0), f1=a1-Math.floor(a1);
+      const g=w.leg[L];
+      if(f0<0.5&&f1>=0.5){ g.swing=true; g.from=g.plant; g.to=g.plant+2; }
+      if(Math.floor(a1)!==Math.floor(a0)){ g.swing=false; g.plant=g.to; }
+      g.u=g.swing ? (f1-0.5)/0.5 : 0;
+    }
+    for(let L=0;L<2;L++){
+      const g=w.leg[L];
+      if(g.swing){
+        const a=travDist(w,g.from), b=travDist(w,g.to);
+        posAtTravel(w,a+(b-a)*g.u,cFoot[L]);
+        cFoot[L].y+=0.08*w.H*Math.sin(Math.PI*g.u);
+      }else{
+        posAtTravel(w,travDist(w,g.plant),cFoot[L]);
+      }
+    }
+
+    /* ---------- the hips ---------- */
+    const reach=0.97*w.legLen;
+    const dMin=0.55*(w.thigh+w.shin);
+    let hi=1e9;
+    for(let L=0;L<2;L++){
+      const dx=cFoot[L].x-bx, dz=cFoot[L].z-bz;
+      const h=cFoot[L].y+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
+      if(h<hi) hi=h;
+    }
+    let hy=hi, fold=true;
+    for(let L=0;L<2;L++){
+      const dx=cFoot[L].x-bx, dz=cFoot[L].z-bz;
+      if(dx*dx+dz*dz>=dMin*dMin) continue;
+      const rel=hy-cFoot[L].y;
+      if(rel>dMin||rel<-dMin) continue;      /* the leg is not folded flat */
+      fold=false;
+    }
+    if(!fold){
+      /* the two footholds are too far apart in height for the hips to be
+         high: take the height that folds the legs least */
+      const low=Math.min(cFoot[0].y,cFoot[1].y);
+      let bq=-1;
+      for(let s=0;s<=24;s++){
+        const h=low+(hi-low)*s/24;
+        let q=1e9;
+        for(let L=0;L<2;L++){
+          const dx=cFoot[L].x-bx, dz=cFoot[L].z-bz;
+          q=Math.min(q,Math.hypot(dx,h-cFoot[L].y,dz));
+        }
+        if(q>bq){ bq=q; hy=h; }
+      }
+    }
+    hy-=0.02*w.H*(0.5+0.5*Math.cos(Math.PI*w.acc[0]));   /* the bob */
+
+    /* ---------- the frame of the body ---------- */
+    const yaw=Math.atan2(w.facing.x,w.facing.z);
+    cG.set(w.facing.z,0,-w.facing.x);          /* the walker's right */
+    let sw=0, swL=0;
+    for(let L=0;L<2;L++) if(w.leg[L].swing){ sw=w.leg[L].u; swL=L; }
+    const hipYaw=0.105*Math.sin(Math.PI*sw)*(swL?-1:1);
+    const cs=Math.cos(hipYaw), sn=Math.sin(hipYaw);
+    const sx=cG.x*cs+cG.z*sn, sz=-cG.x*sn+cG.z*cs;
+    const hipOff=0.085*w.H;
+    cHip[0].set(bx+sx*hipOff,hy,bz+sz*hipOff);
+    cHip[1].set(bx-sx*hipOff,hy,bz-sz*hipOff);
+
+    /* ---------- the legs, solved ---------- */
+    for(let L=0;L<2;L++){
+      cAnkle[L].copy(cFoot[L]);
+      solveLeg(cHip[L],cAnkle[L],w.thigh,w.shin,w.facing,cKnee[L]);
+      limb(mThigh,n*2+L,cHip[L],cKnee[L],0.075*w.hf);
+      limb(mShin ,n*2+L,cKnee[L],cAnkle[L],0.065*w.hf);
+    }
+
+    /* ---------- the arms ---------- */
+    const shY=hy+0.30*w.H, shOff=0.085*w.H;
+    const lag=rate*0.1;                      /* the forearm lags a tenth of a second */
+    for(let L=0;L<2;L++){
+      const sgn=L?-1:1;
+      cSh[L].set(bx+sx*sgn*shOff,shY,bz+sz*sgn*shOff);
+      let ang, elb;
+      if(w.handUp&&L===1){ ang=-1.15; elb=1.25; }        /* a hand up, looking at it */
+      else{
+        ang=-0.42*w.armSwing*legSwing(w.acc[L]);          /* opposite to the leg */
+        elb=(25+10*Math.sin(w.acc[L]*6.28))*Math.PI/180;
+      }
+      const angL=w.handUp&&L===1 ? ang : -0.42*w.armSwing*legSwing(w.acc[L]-lag);
+      cQ2.setFromAxisAngle(cG,angL);
+      cA.copy(cLean).applyQuaternion(cQ2);
+      cEl[L].copy(cSh[L]).addScaledVector(cA,0.16*w.H);
+      cQ2.setFromAxisAngle(cG,angL+elb);
+      cA.copy(cLean).applyQuaternion(cQ2);
+      cHand[L].copy(cEl[L]).addScaledVector(cA,0.15*w.H);
+      limb(mUpper,n*2+L,cSh[L],cEl[L],0.055*w.hf);
+      limb(mFore ,n*2+L,cEl[L],cHand[L],0.05*w.hf);
+    }
+
+    /* ---------- the body parts ---------- */
+    cQB.setFromAxisAngle(cUp,yaw);
+    cQ2.setFromAxisAngle(cG,-0.052);            /* three degrees forward */
+    cQB.multiply(cQ2);
+    cS.set(PART*w.hf,PART*w.hf,PART*w.hf);
+    cB.set(bx,hy+0.16*w.H,bz); m4.compose(cB,cQB,cS); mTorso.setMatrixAt(n,m4);
+    cB.set(bx,hy+0.42*w.H,bz); m4.compose(cB,cQB,cS); mHead.setMatrixAt(n,m4);
+    cB.set(bx,hy+0.47*w.H,bz); m4.compose(cB,cQB,cS); mHat.setMatrixAt(n,m4);
+    cB.set(bx-w.facing.x*0.13*w.H,hy+0.14*w.H,bz-w.facing.z*0.13*w.H);
+    m4.compose(cB,cQB,cS); mPack.setMatrixAt(n,m4);
+    if(w.headTurn){                              /* the head turns while they stand */
+      cQ2.setFromAxisAngle(cUp,w.headTurn*0.7*Math.sin(w.stateT*1.1));
+      cQB.multiply(cQ2);
+      cB.set(bx,hy+0.42*w.H,bz); m4.compose(cB,cQB,cS); mHead.setMatrixAt(n,m4);
+      cB.set(bx,hy+0.47*w.H,bz); m4.compose(cB,cQB,cS); mHat.setMatrixAt(n,m4);
+    }
+    /* the shadow on the ground under them */
+    cB.set(bx,surfaceAt(bx,bz)+0.03,bz);
+    cE.set(sx,0,sz); cA.set(w.facing.x,0,w.facing.z);
+    tmpMtx.makeBasis(cE,cA,cUp);
+    cQ2.setFromRotationMatrix(tmpMtx);
+    m4.compose(cB,cQ2,cS); mShadow.setMatrixAt(n,m4);
+
+    w.last={bx,bz,hy,feet:[cFoot[0].clone(),cFoot[1].clone()],
+      hips:[cHip[0].clone(),cHip[1].clone()],
+      knees:[cKnee[0].clone(),cKnee[1].clone()],
+      ankles:[cAnkle[0].clone(),cAnkle[1].clone()],
+      shs:[cSh[0].clone(),cSh[1].clone()],
+      els:[cEl[0].clone(),cEl[1].clone()],
+      hands:[cHand[0].clone(),cHand[1].clone()],
+      facing:[w.facing.x,w.facing.y,w.facing.z],
+      swing:[w.leg[0].swing,w.leg[1].swing], state:w.state, u:w.u, dir:w.dir};
+  }
+  mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
+  mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
+  mThigh.instanceMatrix.needsUpdate=true; mShin.instanceMatrix.needsUpdate=true;
+  mUpper.instanceMatrix.needsUpdate=true; mFore.instanceMatrix.needsUpdate=true;
+  mShadow.instanceMatrix.needsUpdate=true;
 }
 
 function animate(){
@@ -1975,7 +2350,7 @@ function animate(){
      matrices each, every frame. On a phone it is updated every other
      frame instead — they stroll slowly enough that thirty times a second
      is indistinguishable, and it halves the per-frame cost. */
-  if(!NARROW||(frameNo&1)===0) updateCrowd(et);
+  updateCrowd(et,dt);
 
   /* ---- next-stop ring ---- */
   const showRing=mode==='walk'&&targetD===null&&!followTarget&&stopIdx<STOPS.length;
@@ -2169,8 +2544,24 @@ window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
 window.__openCard=(i)=>openCard(i);
 window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
   warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt,
+  badFeet, blockedTo, K,
   renderer, scene, camTarget, frameUnits, blend, panOffset, get narrow(){return NARROW;},
-  get gate(){return gate;}};
+  get gate(){return gate;},
+  /* the crowd, for the tests: a step of the walk, and the joints it
+     produced */
+  crowdTick:(dt)=>{ updateCrowd(0,dt); },
+  crowdStats:()=>CROWD_STATS,
+  crowdJoints:()=>crowd.map(w=>({
+    stair:w.stair, state:w.state, dir:w.dir, u:w.u, len:w.len,
+    feet:w.last?w.last.feet.map(v=>[v.x,v.y,v.z]):null,
+    hips:w.last?w.last.hips.map(v=>[v.x,v.y,v.z]):null,
+    knees:w.last?w.last.knees.map(v=>[v.x,v.y,v.z]):null,
+    ankles:w.last?w.last.ankles.map(v=>[v.x,v.y,v.z]):null,
+    swing:w.last?w.last.swing:null,
+    facing:w.facing?[+w.facing.x.toFixed(3),+w.facing.z.toFixed(3)]:null,
+    legLen:w.legLen, thigh:w.thigh, shin:w.shin, H:w.H, SL:w.SL,
+    cells:w.cells, plants:w.plants.map(v=>[v.x,v.y,v.z]), pd:w.pd
+  }))};
 if(qp.has('lang')){ LANG=qp.get('lang'); applyLang(); }
 if(qp.has('fps')){
   const d=document.createElement('div');
