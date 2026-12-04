@@ -1572,10 +1572,11 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
   mTorso.instanceColor.needsUpdate=true;
   mPack.instanceColor.needsUpdate=true;
   /* no two routes may share a cell */
-  const seen=new Set(); let shared=0;
-  for(const w of crowd) for(const c of w.cells){
+  const seen=new Map(); let shared=0;
+  for(let i=0;i<crowd.length;i++) for(const c of crowd[i].cells){
     const k=c[0]+','+c[1];
-    if(seen.has(k)) shared++; else seen.add(k);
+    if(seen.has(k)){ if(seen.get(k)!==i) shared++; }
+    else seen.set(k,i);
   }
   CROWD_STATS.shared=shared;
   CROWD_STATS.blocks=blocks.size;
