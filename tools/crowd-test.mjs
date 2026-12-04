@@ -239,7 +239,9 @@ const strip = await b.eval(`(async()=>{
   window.requestAnimationFrame=()=>0;          /* stop the loop, we drive it */
   const cv=T.renderer.domElement;
   T.renderer.setSize(200,280,false);
-  const oldFov=T.camera.fov; T.camera.fov=28; T.camera.updateProjectionMatrix();
+  /* the filmstrip is always the same shape, whatever the screen is */
+  T.camera.aspect=200/280;
+  const oldFov=T.camera.fov; T.camera.fov=28; T.camera.zoom=1; T.camera.updateProjectionMatrix();
   /* the city is the one big instanced mesh; a flight of treads is a trench
      between two walls, and no camera can stand beside it, so for the
      stair pictures the city is put out of the way and the climb is seen
@@ -281,57 +283,60 @@ const strip = await b.eval(`(async()=>{
     }
     return true;
   };
-  /* A view of this walker, from whichever side is open.  The figure is
-     the subject, so the camera is placed at the height of the hips and
-     looks at them: the whole body is then in the frame. */
-  const shot=(w,mode)=>{
+  /* Where to put the camera for a side view of this walker.  The figure is
+     the subject, so the camera stands at the height of the hips and looks
+     at them: the whole body is then in the frame.  It also has to be a
+     spot the camera can stand and see from -- so this returns null when
+     there is no such spot, and the walker is not the one to film. */
+  const place=(w,mode)=>{
     const feet=w.last.feet[0], hips=w.last.hips[0];
     const fx=w.facing.x, fz=w.facing.z;
     const side=[fz,-fx];                 /* to the walker's right */
     const front=[fx,fz];
     const cands=[];
     const add=(dx,dz,d,h)=>cands.push([dx,dz,d,h]);
-    if(mode==='side'){
-      /* the side: on the level it shows the walk best */
-      for(const d of [3.8,4.6,5.4]) for(const h of [0.85,1.2]){
-        add(side[0],side[1],d,h); add(-side[0],-side[1],d,h);
-      }
-      for(const d of [5,6.5]) for(const a of [0.6,-0.6,1.1,-1.1]){
-        const ca=Math.cos(a), sa=Math.sin(a);
-        add(side[0]*ca-side[1]*sa, side[1]*ca+side[0]*sa, d, 0.9);
-      }
-    }else{
-      /* the side, with the city out of the way */
-      for(const d of [3.4,4.1]) for(const h of [0.75,1.05]){
-        add(side[0],side[1],d,h); add(-side[0],-side[1],d,h);
-      }
-      for(const d of [3.4,4.1]) for(const h of [0.75,1.05]){
-        add(front[0],front[1],d,h); add(-front[0],-front[1],d,h);
-      }
+    /* the side first: on the level it shows the walk best */
+    for(const d of [4.4,5.2,6]) for(const h of [0.8,1.1]){
+      add(side[0],side[1],d,h); add(-side[0],-side[1],d,h);
     }
-    /* what the camera looks at: a little above the hips of the walker, so
-       that the whole of the figure is in the frame */
-    const ty0=hips.y+0.15*w.H;
-    let cx=feet.x, cy=feet.y+1.4, cz=feet.z, got=false;
+    for(const d of [4.4,5.2]) for(const a of [0.6,-0.6,1.1,-1.1]){
+      const ca=Math.cos(a), sa=Math.sin(a);
+      add(side[0]*ca-side[1]*sa, side[1]*ca+side[0]*sa, d, 0.85);
+    }
+    for(const d of [4.4,5.2]) for(const h of [0.8,1.1]){
+      add(front[0],front[1],d,h); add(-front[0],-front[1],d,h);
+    }
+    const ty0=hips.y;
     for(const [dx,dz,d,h] of cands){
       const tx=feet.x+dx*d, tz=feet.z+dz*d, ty=feet.y+h;
       if(T.surfaceAt(tx,tz)>ty-0.25) continue;        /* inside a wall */
       if(!open && !clear(tx,ty,tz,hips.x,ty0,hips.z)) continue;
-      cx=tx; cy=ty; cz=tz; got=true; break;
+      return {cx:tx,cy:ty,cz:tz,ty:ty0};
     }
-    if(!got){ cx=feet.x+side[0]*9; cy=feet.y+1.4; cz=feet.z+side[1]*9; }
+    return null;
+  };
+  const shot=(w,mode)=>{
+    const hips=w.last.hips[0];
+    const p=place(w,mode);
+    let cx,cy,cz,ty=hips.y;
+    if(p){ cx=p.cx; cy=p.cy; cz=p.cz; ty=p.ty; }
+    else { cx=hips.x+8; cy=hips.y+0.6; cz=hips.z+8; }
     T.camera.position.set(cx,cy,cz);
-    T.camera.lookAt(hips.x,ty0,hips.z);
+    T.camera.lookAt(hips.x,ty,hips.z);
     T.camera.updateMatrixWorld();
     T.renderer.render(T.scene,T.camera);
     return cv.toDataURL('image/png');
   };
   const crowd=T.crowd;
+  /* the walk on the level: the first one that can be seen from the side */
   let level=-1, stair=-1;
   for(let i=0;i<crowd.length;i++){
-    if(level<0&&!crowd[i].stair) level=i;
-    if(stair<0&&crowd[i].stair) stair=i;
+    if(crowd[i].stair) continue;
+    if(!crowd[i].last) continue;
+    if(place(crowd[i],'side')){ level=i; break; }
   }
+  if(level<0) for(let i=0;i<crowd.length;i++){ if(!crowd[i].stair){ level=i; break; } }
+  for(let i=0;i<crowd.length;i++){ if(crowd[i].stair){ stair=i; break; } }
   const step=(w,n,mode)=>{ const imgs=[]; for(let f=0;f<n;f++){ T.crowdTick(0.1); imgs.push(shot(w,mode)); } return imgs; };
   const cases=[];
   cases.push(step(crowd[level],12,'side'));                /* on the level */
@@ -358,6 +363,7 @@ const strip = await b.eval(`(async()=>{
   cases.push(up); cases.push(down);
   /* four big frames, to look at the figure itself */
   T.renderer.setSize(600,600,false);
+  T.camera.aspect=1; T.camera.updateProjectionMatrix();
   const big=[];
   for(let f=0;f<4;f++){ T.crowdTick(0.18); big.push(shot(crowd[level],'side')); }
   /* one picture: three rows of twelve */
