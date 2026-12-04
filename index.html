@@ -271,8 +271,18 @@ const CFG = {
      screen is decided by the shape of the window, not by the lens: a tall
      window squeezed to a phone would otherwise show a two-block slot.
      These are the world units that must stay visible across the screen,
-     and the aspect at which the phone rule takes over completely. */
-  frameWalk: 16, frameGate: 18, frameBlend: 0.55,
+     and the aspect at which the phone rule takes over completely.
+
+     How wide the strip is decides how many people are in it. The crowd
+     lives in a lane along her way, and the lens only shows the part of
+     that lane it can see: at 16 units a phone saw a strip about a third
+     of the lane's width, so most of the walkers were walking somewhere
+     the phone could not show. At 20 the strip holds the whole lane's
+     worth of people, and the phone carries the same number on screen as
+     the desktop does. It costs nothing on a wide screen -- the desktop
+     takes its distance from camDist, not from this number -- and the
+     people are a little smaller, which is the trade. */
+  frameWalk: 20, frameGate: 18, frameBlend: 0.55,
   camLiftCap: 1.8,      // how much extra height the lens may take, in units of the base height
   camAzPenalty: 60,     // what swinging the lens costs, in units of height
   camSwing: 3.5,        // how fast the lens swings round
