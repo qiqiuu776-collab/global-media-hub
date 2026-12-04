@@ -1601,7 +1601,9 @@ function renderQA(){
   for(const sp of t.stops){
     html+='<h2>'+sp.qh+'</h2>';
     html+='<div class="job">'+(sp.title!==sp.qh?'<h3>'+sp.title+'</h3>':'')+stopBody(sp);
-    if(sp.links&&sp.links.length) html+='<div class="cta">'+sp.links.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+'</a>').join('')+'</div>';
+    /* the one-page version ends with its own contact block; repeating the
+       same four buttons under the last section was noise, so the stop's
+       link row is not printed here (in the card it still is) */
     html+='</div>';
   }
   for(const s of (t.qaExtra||[])){
@@ -1717,6 +1719,13 @@ let pinchStart=0,pinchZoom=1,pinched=false,touchDrag=false;
 const panOffset=new THREE.Vector3();
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
 const ptrList=()=>[...pointers.values()];
+/* How far the lens may go. On a phone the walk is kept close to her: a
+   pinch that pulls the camera a kilometre back leaves her a speck in a
+   pink fog, and she looks frozen even though she is walking. */
+function zoomLimits(){
+  if(!NARROW) return [0.25,2.0];
+  return (mode==='walk')?[0.30,0.85]:[0.60,1.60];
+}
 canvas.addEventListener('pointerdown',e=>{
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
@@ -1740,7 +1749,8 @@ canvas.addEventListener('pointermove',e=>{
     if(pinchStart>12&&d>12){
       /* fingers apart = closer = less world on screen. The zoom value is
          how far the lens stands back, so it goes down when you spread. */
-      zoomTarget=THREE.MathUtils.clamp(pinchZoom*(pinchStart/d),0.25,2.0);
+      const zl=zoomLimits();
+      zoomTarget=THREE.MathUtils.clamp(pinchZoom*(pinchStart/d),zl[0],zl[1]);
       moved=999;
     }
     return;
@@ -1781,7 +1791,8 @@ addEventListener('blur',dropPointers);
 addEventListener('pagehide',dropPointers);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) dropPointers();});
 canvas.addEventListener('wheel',e=>{e.preventDefault();
-  zoom=THREE.MathUtils.clamp(zoom*(1+Math.sign(e.deltaY)*0.06),0.25,2.0); zoomTarget=zoom;},{passive:false});
+  const zl=zoomLimits();
+  zoom=THREE.MathUtils.clamp(zoom*(1+Math.sign(e.deltaY)*0.06),zl[0],zl[1]); zoomTarget=zoom;},{passive:false});
 
 function applyZoom(){ camera.updateProjectionMatrix(); }
 function resize(){renderer.setSize(innerWidth,innerHeight,false);
