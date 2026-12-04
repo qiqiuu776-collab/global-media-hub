@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>刘悦的世界 · LYNDRA'S WORLD</title>
 <meta name="description" content="Liu Yue's World. An architecture world to walk through, and a one-page introduction. 刘悦的世界：一个可以走进去的建筑世界，和一页读完的自我介绍。">
 <meta property="og:title" content="刘悦的世界 · LYNDRA'S WORLD">
@@ -163,6 +163,53 @@
   #qa .cta{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
   #qa .cta a{font-size:12.5px;text-decoration:none;color:#8E4A55;border:1px solid #E4CFD0;border-radius:999px;padding:9px 16px;background:#FBF4F3}
   #qa footer{border-top:1px solid var(--rule);margin-top:52px;padding-top:22px;font-size:12px;color:var(--ink3)}
+
+  /* ================================================================== */
+  /* PHONES.  A narrow screen changes three things: the framing of the  */
+  /* city, the shape of the panels, and where the safe area is.  Every  */
+  /* rule here exists because of one of those.                            */
+  /* ================================================================== */
+  html,body{overscroll-behavior:none}
+  button,.chip,#siblinks a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  canvas{-webkit-user-select:none;user-select:none}
+  @media (max-width:640px){
+    #topbar{gap:8px;
+      padding:calc(9px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 9px calc(12px + env(safe-area-inset-left))}
+    .chip{font-size:11px;letter-spacing:.06em;padding:7px 12px;white-space:nowrap;flex:0 0 auto}
+    /* the scene tag is a line of text, not a row of items: block display is
+       what lets the ellipsis work at all */
+    #sceneTag{display:block;max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+    #lang{flex:0 0 auto}
+    #lang button{font-size:11px;padding:5px 10px;white-space:nowrap}
+    /* the two sibling links move to the top-left: the bottom of a phone
+       belongs to the home bar and to the hint */
+    #siblinks{top:calc(50px + env(safe-area-inset-top));bottom:auto;
+      left:calc(12px + env(safe-area-inset-left));right:auto;
+      flex-direction:column;align-items:flex-start;gap:6px}
+    #siblinks a{font-size:9px;letter-spacing:.08em;padding:5px 9px}
+    #hint{bottom:calc(15px + env(safe-area-inset-bottom));font-size:10.5px;letter-spacing:.06em;
+      padding:7px 13px;max-width:calc(100vw - 28px);text-align:center;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    /* the title card is docked to the bottom of the screen and stacks its
+       two choices: side by side they do not fit in 390 pixels. It needs a
+       width of its own — anchored in a zero-width box, it would otherwise
+       shrink to the width of its longest word. */
+    #gate{width:min(88vw,420px);max-width:88vw;padding:18px 20px 20px;white-space:normal}
+    #gate .g-title{font-size:26px}
+    #gate .g-sub{font-size:10px;letter-spacing:.14em;margin-bottom:12px}
+    #gate .g-opts{flex-direction:column;gap:8px}
+    #gate .gopt{justify-content:flex-start;padding:12px 16px}
+    .spot{font-size:11.5px;padding:7px 12px}
+    /* the stop card becomes a sheet that rises from the bottom edge */
+    #card{top:auto;bottom:0;left:0;right:0;width:auto;
+      max-height:min(78vh,78dvh);border-radius:18px 18px 0 0;
+      transform:translateY(102%);padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+    #card.on{transform:translateY(0)}
+    #card .ph{max-height:150px}
+    #qa .bar{padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+    #qa .wrap{padding:0 18px calc(70px + env(safe-area-inset-bottom))}
+    #qa h1{margin-top:34px}
+  }
 </style>
 </head>
 <body>
@@ -215,6 +262,13 @@ const CFG = {
   fov: 9,           // long lens → near-isometric, like the reference
   camDist: 430,
   zoomGate: 1.0, zoomWalk: 0.42,
+  /* Framing on a phone. The lens is long, so how much world fits on the
+     screen is decided by the shape of the window, not by the lens: a tall
+     window squeezed to a phone would otherwise show a two-block slot.
+     These are the world units that must stay visible across the screen,
+     and the aspect at which the phone rule takes over completely. */
+  frameWalk: 16, frameGate: 18, frameBlend: 0.55,
+  walkersNarrow: 140,
   camLiftCap: 1.8,      // how much extra height the lens may take, in units of the base height
   camAzPenalty: 60,     // what swinging the lens costs, in units of height
   camSwing: 3.5,        // how fast the lens swings round
@@ -226,6 +280,25 @@ const CFG = {
    without editing the file and reloading — the difference between one
    change and twenty */
 window.CFG=CFG;
+
+/* ---- the shape of the screen -------------------------------------- */
+/* Everything about a phone screen is different from a desktop one: it is
+   narrow, it is tall, and it has a home bar at the bottom. The rules
+   below are the ones that follow from that. */
+const COARSE=matchMedia('(pointer:coarse)').matches;
+let NARROW=innerWidth<=640;
+/* 0 on a wide screen, 1 on a phone held upright */
+function blend(){const a=innerWidth/innerHeight;
+  return Math.max(0,Math.min(1,(1-a)/(1-CFG.frameBlend)));}
+/* the safe area cannot be read from JS, but a probe element can be asked
+   how tall it ended up */
+const safeProbe=document.createElement('div');
+safeProbe.style.cssText='position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;'+
+  'pointer-events:none;padding-bottom:env(safe-area-inset-bottom)';
+document.body.appendChild(safeProbe);
+let safeB=0;
+function measureSafe(){safeB=parseFloat(getComputedStyle(safeProbe).paddingBottom)||0;}
+measureSafe();
 
 const PAL = {
   bg:      0xE7B7A8,
@@ -247,8 +320,10 @@ en: {
   explore:{t:"Explore My World", d:"A walk through the architecture world"},
   quick:{t:"Quick Access", d:"A one-page introduction"},
   hintIdle:"Choose where to begin", hintWalk:"Click anywhere to walk to the next stop",
+  hintWalkTap:"Tap anywhere to walk to the next stop",
   me:"You",
   backScene:"Back to the scene", sceneTag:"Scene 1 · The Architecture World",
+  sceneTagShort:"Scene 1",
   lead:"English major, digging into how information, markets and people connect across borders.",
   sub:"Shanghai Ocean University · Inha University · Class of 2028",
   stops:[
@@ -350,8 +425,10 @@ zh: {
   explore:{t:"探索我的世界", d:"在建筑世界里走一段路"},
   quick:{t:"快速了解", d:"一页读完我的背景"},
   hintIdle:"选一个入口", hintWalk:"点击画面，走到下一个节点",
+  hintWalkTap:"点一下画面，走到下一个节点",
   me:"你",
   backScene:"回到场景", sceneTag:"场景一 · 建筑世界",
+  sceneTagShort:"场景一",
   lead:"英语专业，把零散的信息挖成有用的知识。",
   sub:"上海海洋大学 · 仁荷大学交换 · 2028 届",
   stops:[
@@ -478,11 +555,31 @@ let camLift=0;
    to move: when a building stands between the camera and her, the answer
    is to look from another side, not to climb until the shot is a map. */
 let camAz=Math.PI*0.25;
+/* The angle the viewer wants the lens to stand at. It starts where the lens
+   already is. Until somebody drags, the lens is free to sweep the circle on
+   its own, exactly as before; after a touch-drag it stays near this angle
+   and only moves when the ground would hide her from there. */
+let azUser=camAz, azLocked=false;
+/* how far the viewer has tilted the lens, in degrees */
+let elUser=0;
 const AZ_ALL=[0,0.52,-0.52,1.05,-1.05,1.57,-1.57,2.09,-2.09,2.62,-2.62,3.14,-3.14];
 
 const camDir=new THREE.Vector3(1,1,1).normalize();
 const camDirWalk=new THREE.Vector3(0.42,1.25,0.42).normalize();
 let zoom=CFG.zoomGate, zoomTarget=CFG.zoomGate;
+/* How much world has to fit across the screen. On a wide screen the old
+   distance stands; on a phone the camera pulls back until a fixed number
+   of world units is visible across the width, because the long lens would
+   otherwise squeeze the city into a two-block slot. */
+function frameUnits(kind){
+  const a=innerWidth/innerHeight;
+  const ref=(kind==='gate')?CFG.zoomGate:CFG.zoomWalk;
+  const H=(kind==='gate'?CFG.frameGate:CFG.frameWalk)*(zoom/ref);
+  const Dp=H/(2*Math.tan(CFG.fov*Math.PI/360)*a);   // what the phone needs
+  const Dl=CFG.camDist*zoom*(kind==='gate'?1:0.85); // what the wide screen had
+  const s=blend();
+  return Dl+(Dp-Dl)*s;
+}
 
 /* bright, pink, airy — but with enough directional contrast to keep the
    cubes from flattening into one tone */
@@ -929,8 +1026,9 @@ const blobTex=(()=>{
 })();
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
 
-const N=CFG.walkers;
-const WSC=1.55;  // figure scale against a 5-unit cube
+/* a phone gets a thinner crowd: the same city, fewer people in it */
+if(NARROW) CFG.walkers=CFG.walkersNarrow;
+const N=CFG.walkers;const WSC=1.55;  // figure scale against a 5-unit cube
 const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,10);
 const headGeo=new THREE.SphereGeometry(0.105,6,5);
 const torsoGeo=new THREE.CapsuleGeometry(0.125,0.22,3,6);
@@ -1391,6 +1489,9 @@ let mode='gate', stopIdx=0, curD=0, targetD=null, walkingNow=false, followTarget
 const anchorsEl=document.getElementById('anchors');
 function makeAnchor(){const d=document.createElement('div');d.className='anchor';anchorsEl.appendChild(d);return d;}
 const gate=makeAnchor();
+/* how tall the title card is, measured — it is docked to the bottom of a
+   phone screen, and reading its height every frame would cost a layout */
+let gateH=260;
 gate.innerHTML=`<div id="gate">
   <h1 class="g-title"></h1><p class="g-sub"></p>
   <div class="g-opts">
@@ -1421,7 +1522,12 @@ const ring2=new THREE.Mesh(new THREE.RingGeometry(1.8,2.0,30),
   new THREE.MeshBasicMaterial({color:PAL.glowHot,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
 ring2.rotation.x=-Math.PI/2; ring2.renderOrder=3; scene.add(ring2);
 
-function setHint(s){document.getElementById('hint').textContent=s;}
+function hintText(){const t=T();
+  return mode==='walk'?(COARSE?t.hintWalkTap:t.hintWalk):t.hintIdle;}
+function setHint(s){const h=document.getElementById('hint'); h.textContent=s;
+  /* on a phone the title card is docked at the bottom, so the hint would
+     sit on top of it — and the card says the same thing anyway */
+  h.style.opacity=(NARROW&&mode==='gate')?'0':'1';}
 function applyLang(){
   const t=T();
   document.documentElement.lang=LANG;
@@ -1431,13 +1537,14 @@ function applyLang(){
     const k=b.dataset.go==='explore'?'explore':'quick';
     b.querySelector('.t').textContent=t[k].t; b.querySelector('.d').textContent=t[k].d;
   });
-  document.getElementById('sceneTag').textContent=t.sceneTag;
+  document.getElementById('sceneTag').textContent=(NARROW?t.sceneTagShort:t.sceneTag);
   document.getElementById('lbl-back').textContent=t.backScene;
   document.getElementById('lbl-back2').textContent=t.backScene;
   spotEls.forEach((e,i)=>e.querySelector('.lbl').textContent=t.stops[i].label);
   meTag.querySelector('.lbl').textContent=t.me;
   document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
-  setHint(mode==='walk'?t.hintWalk:t.hintIdle);
+  setHint(hintText());
+  gateH=document.getElementById('gate').offsetHeight;
   if(openIdx!==null) openCard(openIdx);
   if(qaOpen) renderQA();
 }
@@ -1548,8 +1655,8 @@ function beginExplore(){
   hiker.position.copy(route[0]); zoomTarget=CFG.zoomWalk;
   setGateGone(true);
   document.getElementById('btn-home').style.display='flex';
-  document.getElementById('sceneTag').textContent=T().sceneTag;
-  setHint(T().hintWalk); canvas.classList.add('walk');
+  document.getElementById('sceneTag').textContent=(NARROW?T().sceneTagShort:T().sceneTag);
+  setHint(hintText()); canvas.classList.add('walk');
   camTarget.copy(hiker.position); camTarget.y+=1.2;
 }
 function backToGate(){
@@ -1557,7 +1664,7 @@ function backToGate(){
   hiker.position.copy(route[0]); zoomTarget=CFG.zoomGate;
   setGateGone(false);
   document.getElementById('btn-home').style.display='none';
-  document.getElementById('sceneTag').textContent=T().sceneTag;
+  document.getElementById('sceneTag').textContent=(NARROW?T().sceneTagShort:T().sceneTag);
   spotEls.forEach(e=>e.classList.add('hidden'));
   canvas.classList.remove('walk'); setHint(T().hintIdle);
 }
@@ -1576,35 +1683,82 @@ gate.querySelectorAll('.gopt').forEach(b=>b.addEventListener('click',e=>{
 }));
 document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.l;applyLang();}));
 
+/* ---- input: the mouse pans, one finger turns the lens, two fingers zoom */
+const pointers=new Map();
 let dragging=false,lastX=0,lastY=0,moved=0;
+let pinchStart=0,pinchZoom=1,pinched=false,touchDrag=false;
 const panOffset=new THREE.Vector3();
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
-canvas.addEventListener('pointerdown',e=>{dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;
-  canvas.setPointerCapture(e.pointerId);});
+const ptrList=()=>[...pointers.values()];
+canvas.addEventListener('pointerdown',e=>{
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  if(pointers.size===1){
+    dragging=true; moved=0; pinched=false;
+    touchDrag=(e.pointerType==='touch');
+    lastX=e.clientX; lastY=e.clientY;
+  } else if(pointers.size===2){
+    /* two fingers: this is a pinch, and a pinch is never a tap */
+    const p=ptrList();
+    pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    pinchZoom=zoomTarget; pinched=true; moved=999;
+  }
+});
 canvas.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId); if(!p) return;
+  p.x=e.clientX; p.y=e.clientY;
+  if(pointers.size>=2){
+    const q=ptrList();
+    const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
+    if(pinchStart>12&&d>12){
+      /* fingers apart = closer = less world on screen. The zoom value is
+         how far the lens stands back, so it goes down when you spread. */
+      zoomTarget=THREE.MathUtils.clamp(pinchZoom*(pinchStart/d),0.25,2.0);
+      moved=999;
+    }
+    return;
+  }
   if(!dragging) return;
   const dx=e.clientX-lastX,dy=e.clientY-lastY; lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-  const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
-  const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
-  const k=(CFG.camDist*zoom)/canvas.clientHeight;
-  panOffset.addScaledVector(right,-dx*k).addScaledVector(up,dy*k);
+  if(touchDrag){
+    /* one finger turns the lens round her, and tilts it a little */
+    azLocked=true;
+    azUser-=dx*0.006;
+    elUser=THREE.MathUtils.clamp(elUser+dy*0.10,-10,12);
+  } else {
+    const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+    const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    const k=(CFG.camDist*zoom)/canvas.clientHeight;
+    panOffset.addScaledVector(right,-dx*k).addScaledVector(up,dy*k);
+  }
 });
 let lastTap=0;
 canvas.addEventListener('pointerup',e=>{
+  pointers.delete(e.pointerId);
+  if(pointers.size>0) return;
   dragging=false;
-  if(moved>=6||mode!=='walk') return;
+  if(moved>=6||pinched||mode!=='walk') return;
   const now=performance.now();
   if(now-lastTap<280) return;        // a double click is one intention
   lastTap=now;
   advance();
 });
-canvas.addEventListener('pointercancel',()=>{dragging=false;});
+canvas.addEventListener('pointercancel',e=>{
+  pointers.delete(e.pointerId); if(!pointers.size) dragging=false;
+});
 canvas.addEventListener('wheel',e=>{e.preventDefault();
-  zoom=THREE.MathUtils.clamp(zoom*(1+Math.sign(e.deltaY)*0.06),0.4,1.8); zoomTarget=zoom;},{passive:false});
+  zoom=THREE.MathUtils.clamp(zoom*(1+Math.sign(e.deltaY)*0.06),0.25,2.0); zoomTarget=zoom;},{passive:false});
 
 function applyZoom(){ camera.updateProjectionMatrix(); }
 function resize(){renderer.setSize(innerWidth,innerHeight,false);
-  camera.aspect=innerWidth/innerHeight; applyZoom();}
+  camera.aspect=innerWidth/innerHeight; applyZoom();
+  const was=NARROW; NARROW=innerWidth<=640;
+  measureSafe(); gateH=document.getElementById('gate').offsetHeight;
+  if(was!==NARROW){
+    document.getElementById('sceneTag').textContent=(NARROW?T().sceneTagShort:T().sceneTag);
+    setHint(hintText());
+  }
+}
 addEventListener('resize',resize); resize();
 
 /* ====================================================================== */
@@ -1712,7 +1866,7 @@ function animate(){
   heroRing.position.set(hiker.position.x, hiker.position.y+0.16, hiker.position.z);
   heroRing.scale.setScalar(1+Math.sin(et*2.4)*0.06);
   heroMark.visible=true;
-  heroMark.position.set(hiker.position.x, hiker.position.y+4.1+Math.sin(et*2.0)*0.16, hiker.position.z);
+  heroMark.position.set(hiker.position.x, hiker.position.y+(NARROW?5.4:4.1)+Math.sin(et*2.0)*0.16, hiker.position.z);
   heroMark.rotation.y=et*1.4;
 
   /* ---- crowd: everyone's the hiker ---- */
@@ -1778,7 +1932,9 @@ function animate(){
 
   /* ---- the label of every stop, so the whole journey is legible ---- */
   for(let k=0;k<spotEls.length;k++){
-    const show=(mode==='walk');
+    /* On a phone only the stop she is heading for carries a label: five
+       pills on a 390-pixel screen overlap each other and the card. */
+    const show=(mode==='walk')&&(!NARROW||k===(openIdx!==null?openIdx:stopIdx));
     spotEls[k].classList.toggle('hidden',!show);
   }
   /* ---- the markers breathe, and the one she is going to glows ---- */
@@ -1801,7 +1957,7 @@ function animate(){
     t1.set(route[0].x, route[0].y+1.2, route[0].z).add(panOffset);
     camTarget.lerp(t1,1-Math.pow(0.002,dt));
     t2.set(route[0].x+Math.cos(a)*30, route[0].y+4, route[0].z+Math.sin(a)*30).add(panOffset);
-    camera.position.copy(t2).addScaledVector(camDir, CFG.camDist*zoom);
+    camera.position.copy(t2).addScaledVector(camDir, frameUnits('gate'));
   } else {
     /* Follow the hiker from a fixed 32° elevation. The camera height is not
        a guess: it is solved so the line from the lens to her clears every
@@ -1809,7 +1965,7 @@ function animate(){
        behind a tower. */
     t1.copy(hiker.position); t1.y+=1.2; t1.add(panOffset);
     camTarget.lerp(t1,Math.min(1,dt*26));
-    const D=CFG.camDist*zoom*0.85, el=CFG.camEl*Math.PI/180;
+    const D=frameUnits('walk'), el=(CFG.camEl+elUser)*Math.PI/180;
     const hh=D*Math.cos(el), v0=D*Math.sin(el);
     const y0=hiker.position.y+1.0;
     const ci=Math.floor(hiker.position.x/S), ck=Math.floor(hiker.position.z/S);
@@ -1846,8 +2002,12 @@ function animate(){
       ? AZ_ALL.filter(o=>Math.abs(o)<=CFG.camAzRange)
       : [0];
     let bestAz=camAz, bestCost=Infinity;
+    /* the angles are measured from the one the viewer asked for; until
+       somebody drags, that is where the lens already stands and it sweeps
+       the circle on its own, exactly as it always did */
+    const azBase=azLocked?azUser:camAz;
     for(const off of azOptions){
-      const L=liftAt(camAz+off);
+      const L=liftAt(azBase+off);
       /* an angle that needs more lift than the lens is allowed is not a
          choice — it is the same as being hidden. So the height beyond the
          limit is charged for three times over, and the lens prefers to
@@ -1857,7 +2017,7 @@ function animate(){
          lens would rather go right round than leave her behind a wall */
       const over=Math.max(0, L-cap);
       const cost=over*1000+Math.min(L,cap)+CFG.camAzPenalty*Math.abs(off);
-      if(cost<bestCost){ bestCost=cost; bestAz=camAz+off; }
+      if(cost<bestCost){ bestCost=cost; bestAz=azBase+off; }
     }
     let da=bestAz-camAz;
     while(da>Math.PI) da-=Math.PI*2;
@@ -1885,19 +2045,37 @@ function animate(){
   /* ---- project anchors (transform only — no layout thrash) ---- */
   const proj=(vec,el)=>{
     t4.copy(vec).project(camera);
-    const x=((t4.x*0.5+0.5)*innerWidth), y=((-t4.y*0.5+0.5)*innerHeight);
+    let x=((t4.x*0.5+0.5)*innerWidth), y=((-t4.y*0.5+0.5)*innerHeight);
+    let off=false;
+    if(NARROW){
+      /* a label that belongs off the edge of the screen is not parked in a
+         corner — it is hidden. Nothing may leave the screen, and nothing
+         may pile up in one corner either. */
+      off=(x<8||x>innerWidth-8||y<8||y>innerHeight-8);
+      x=Math.max(46,Math.min(innerWidth-46,x));
+      /* clear of the top bar and of the two sibling links under it */
+      y=Math.max(100,Math.min(innerHeight-72,y));
+    }
     if(Math.abs(x-el._lx)>0.4||Math.abs(y-el._ly)>0.4||el._lz!==t4.z){
       el._lx=x; el._ly=y; el._lz=t4.z;
       el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
     }
-    el.style.visibility=t4.z<1?'visible':'hidden';
+    el.style.visibility=(t4.z<1&&!off)?'visible':'hidden';
   };
-  t3.copy(camTarget); t3.y+=9; t3.addScaledVector(new THREE.Vector3(1,0,1).normalize(),14);
-  proj(t3,gate);
+  if(NARROW){
+    /* The title card is docked to the bottom of the screen: projected into
+       the city it would land off the edge, or on top of her. */
+    const gx=innerWidth/2, gy=innerHeight-gateH/2-safeB-14;
+    gate.style.transform='translate3d('+gx.toFixed(1)+'px,'+gy.toFixed(1)+'px,0)';
+    gate.style.visibility='visible';
+  } else {
+    t3.copy(camTarget); t3.y+=9; t3.addScaledVector(new THREE.Vector3(1,0,1).normalize(),14);
+    proj(t3,gate);
+  }
   /* her tag follows her everywhere — the one label that never hides.
      On the gate it would sit on top of the title, so it steps aside
      there: the pin over her head still says where she is. */
-  { t3.copy(hiker.position); t3.y+=2.9; proj(t3,meAnchor);
+  { t3.copy(hiker.position); t3.y+=NARROW?3.4:2.9; proj(t3,meAnchor);
     if(mode==='gate') meAnchor.style.visibility='hidden'; }
   for(const st of STOPS){ if(st.hot!==null){
     const k=st.hot; t3.copy(st.v); t3.y+=6.5; proj(t3,spotAnchors[k]);
@@ -1924,7 +2102,8 @@ const qp=new URLSearchParams(location.search);
 window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
 window.__openCard=(i)=>openCard(i);
 window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
-  warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt};
+  warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt,
+  renderer, scene, camTarget, frameUnits, blend, get narrow(){return NARROW;}};
 if(qp.has('lang')){ LANG=qp.get('lang'); applyLang(); }
 if(qp.has('fps')){
   const d=document.createElement('div');
