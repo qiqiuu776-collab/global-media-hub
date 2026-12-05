@@ -2261,7 +2261,11 @@ function updateCrowd(et,dt){
           if(g.swing){
             const f=g.from, t=g.to, uu=g.u;
             g.from=Math.max(0,w.M-1-t); g.to=Math.max(0,w.M-1-f); g.u=1-uu;
-            g.plant=g.from;
+            /* The plant is the ground the foot left, which is the far
+               end of the swing.  Putting it at the near end would leave
+               the two legs on the same plant, and two feet on the same
+               spot is not a stance. */
+            g.plant=g.to;
             adj=0.5-uu;                 /* keep the phase with the foot */
           }else{
             g.plant=Math.max(0,w.M-1-g.plant);
@@ -2351,25 +2355,54 @@ function updateCrowd(et,dt){
        hips sink to the level of the feet and the legs fold flat. */
     const reach=0.97*w.legLen;
     const hipOff=0.085*w.H;
-    const R2=Math.sqrt(Math.max(0,reach*reach-hipOff*hipOff));
-    let hx=bx, hy=0, hz=bz;
-    {
-      let ax=cFoot[1].x-cFoot[0].x, ay=cFoot[1].y-cFoot[0].y, az=cFoot[1].z-cFoot[0].z;
+    /* A little short of the reach, because the hips are put a little to
+       one side of the line of the feet (the yaw of the hips), and because
+       the foot that is in the air is higher than the ground it left. */
+    const reachS=0.97*w.legLen;
+    const R2=Math.sqrt(Math.max(0,reachS*reachS-hipOff*hipOff));
+    /* The foot that is in the air is higher than the ground it left, and
+       the hips have to reach it where it is -- otherwise the swinging leg
+       is folded and the standing one has to make up for it.  On a flight
+       of steps, though, the line between the feet is steep, and leaning
+       into it would put the walker on their side; there the hips are
+       solved for the ground instead, and the body leans with the steps. */
+    const lift0=w.leg[0].swing?0.08*w.H*Math.sin(Math.PI*w.leg[0].u):0;
+    const lift1=w.leg[1].swing?0.08*w.H*Math.sin(Math.PI*w.leg[1].u):0;
+    const g0y=cFoot[0].y-lift0, g1y=cFoot[1].y-lift1;
+    let hx=bx, hy=0, hz=bz, have=false;
+    const sphere=(y0,y1)=>{
+      let ax=cFoot[1].x-cFoot[0].x, ay=y1-y0, az=cFoot[1].z-cFoot[0].z;
       const dd=Math.hypot(ax,ay,az);
-      if(dd>1e-6&&dd<2*R2){
+      if(dd>=2*R2) return null;
+      let px=0, py=1, pz=0;
+      if(dd>1e-6){
         const il=1/dd; ax*=il; ay*=il; az*=il;
-        let px=-ax*ay, py=1-ay*ay, pz=-az*ay;   /* up, made perpendicular */
+        px=-ax*ay; py=1-ay*ay; pz=-az*ay;
         const pl=Math.hypot(px,py,pz);
-        if(pl>1e-6){
-          px/=pl; py/=pl; pz/=pl;
-          const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
-          hx=(cFoot[0].x+cFoot[1].x)*0.5+px*t;
-          hy=(cFoot[0].y+cFoot[1].y)*0.5+py*t;
-          hz=(cFoot[0].z+cFoot[1].z)*0.5+pz*t;
+        if(pl>1e-6){ px/=pl; py/=pl; pz/=pl; }
+        else { px=0; py=1; pz=0; }
+      }
+      const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
+      return {x:(cFoot[0].x+cFoot[1].x)*0.5+px*t, y:(y0+y1)*0.5+py*t, px0:px*t, pz0:pz*t,
+              z:(cFoot[0].z+cFoot[1].z)*0.5+pz*t, py:py};
+    };
+    {
+      const s1=sphere(cFoot[0].y,cFoot[1].y);
+      if(s1&&s1.py>0.45){ hx=s1.x; hy=s1.y; hz=s1.z; have=true; }
+      else{
+        /* The line between the feet is almost vertical -- the foot in the
+           air is passing straight over the other one -- so there is no
+           line to lean into: the hips go straight up from the lower
+           foot, and the leg that is passing is the one that bends. */
+        const s0=sphere(g0y,g1y);
+        if(s0){ hx=s0.x; hy=s0.y; hz=s0.z; have=true; }
+        else{
+          hx=(cFoot[0].x+cFoot[1].x)*0.5; hz=(cFoot[0].z+cFoot[1].z)*0.5;
+          hy=Math.min(g0y,g1y)+R2; have=true;
         }
       }
     }
-    if(hy===0){
+    if(!have){
       /* the feet are further apart than the legs can span: the hips go
          as high as the nearer foot allows */
       let hi=1e9;
