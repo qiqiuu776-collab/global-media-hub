@@ -949,7 +949,7 @@ function sunShade(i,k,l){
 }
 
 const cubes=[], glows=[], golds=[];
-function push(x,y,z,sx,sy,sz,col){ cubes.push({x,y,z,sx,sy,sz,col}); }
+function push(x,y,z,sx,sy,sz,v,kind,i,k,l){ cubes.push({x,y,z,sx,sy,sz,v,kind,i,k,l}); }
 function tint(base,v){ const c=new THREE.Color(base);
   if(v && v.isColor) c.multiply(v); else c.multiplyScalar(v); return c; }
 /* the colour of a block: its own tint, times the warm shadow it stands in */
@@ -960,7 +960,6 @@ for(let i=GI0;i<=GI1;i++){
     const h=heightAt(i,k);
     if(h<1) continue;
     const cx=i*S, cz=k*S;
-    const w=0.995;
     /* and here and there a room cut into the top of a column, with a warm
        light in it — the reference's orange interiors */
     const room = !fdir.has(K(i,k)) && h>=3 && hash2(i*13+7,k*17+3)<0.030;
@@ -968,7 +967,7 @@ for(let i=GI0;i<=GI1;i++){
     for(let l=0;l<(room? h-1 : h);l++){
       const ao=0.82+0.18*(l/Math.max(1,h-1));
       const v=ao*(0.97+0.03*vnoise(i*3+l,k*3,2)+0.03*vnoise(i,k,5.1));
-      push(cx, l*S+S/2, cz, S*w, S, S*w, cubeCol(0xFFFDFB, v, i,k,l));
+      push(cx, l*S+S/2, cz, S, S, S, v, 'cube', i,k,l);
     }
     /* and the staircase standing on it, if this column carries one:
        a flight of treads climbing from the low edge to the high edge, so
@@ -980,10 +979,10 @@ for(let i=GI0;i<=GI1;i++){
         const topY=h*S+(t+1)*th;
         const off=(t+0.5)*TREADW;
         const v=0.97+0.03*vnoise(i*3+t,k*3,2);
-        if(dir[0]>0)      push(cx+off, topY-th/2, cz,        TREADW, th, S*w, cubeCol(0xFFFDFB,v,i,k,h));
-        else if(dir[0]<0) push(cx+S-off, topY-th/2, cz,     TREADW, th, S*w, cubeCol(0xFFFDFB,v,i,k,h));
-        else if(dir[1]>0) push(cx, topY-th/2, cz+off,        S*w, th, TREADW, cubeCol(0xFFFDFB,v,i,k,h));
-        else              push(cx, topY-th/2, cz+S-off,     S*w, th, TREADW, cubeCol(0xFFFDFB,v,i,k,h));
+        if(dir[0]>0)      push(cx+off, topY-th/2, cz,        TREADW, th, S, v, 'tread', i,k,h);
+        else if(dir[0]<0) push(cx+S-off, topY-th/2, cz,     TREADW, th, S, v, 'tread', i,k,h);
+        else if(dir[1]>0) push(cx, topY-th/2, cz+off,        S, th, TREADW, v, 'tread', i,k,h);
+        else              push(cx, topY-th/2, cz+S-off,     S, th, TREADW, v, 'tread', i,k,h);
       }
     }
     if(room){
@@ -997,44 +996,265 @@ for(let i=GI0;i<=GI1;i++){
   }
 }
 
-/* instanced meshes — the box carries its own vertex colours so that every
-   top face reads cream and every side face reads salmon, exactly like the
-   reference, regardless of how the light falls */
-const geo=new THREE.BoxGeometry(1,1,1);
-{
-  const nrm=geo.attributes.normal, pos=geo.attributes.position;
-  const cols=new Float32Array(pos.count*3);
-  for(let i=0;i<pos.count;i++){
-    const ny=nrm.getY(i);
-    let r,g,b;
-    if(ny>0.5){ r=1.000; g=0.920; b=0.850; }        // top -> cream
-    else if(ny<-0.5){ r=0.800; g=0.550; b=0.500; }  // underside -> deep rose
-    else { r=1.000; g=0.775; b=0.690; }             // sides -> salmon
-    /* these are the colours you see, so they are written in sRGB — three.js
-       works in linear light and would otherwise wash them out */
-    const c=new THREE.Color().setRGB(r,g,b,THREE.SRGBColorSpace);
-    cols[i*3]=c.r; cols[i*3+1]=c.g; cols[i*3+2]=c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(cols,3));
-}
-const mesh=new THREE.InstancedMesh(geo,
-  new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),cubes.length);
-mesh.castShadow=false; mesh.receiveShadow=false;
-const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v3=new THREE.Vector3(), sc=new THREE.Vector3();
-cubes.forEach((c,n)=>{
-  v3.set(c.x,c.y,c.z); sc.set(c.sx,c.sy,c.sz);
-  m4.compose(v3,q.identity(),sc); mesh.setMatrixAt(n,m4); mesh.setColorAt(n,c.col);
-});
-mesh.instanceMatrix.needsUpdate=true;
-if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
-scene.add(mesh);
+/* ---- the city as one piece of geometry ----------------------------
+   Every block of the city used to be a box in an instanced mesh.  The
+   city is now one mesh: only the faces that can be seen are made, the
+   ones buried between two blocks are left out, and the faces that are
+   left are cut into a grid of about a quarter of a cell, so that the
+   baked light has somewhere to land and the colour can change from one
+   place to the next.  The blocks themselves have not moved. */
+const Q=RISER;                        /* the grid the blocks are cut on */
+const FACE_TOP=[1.000,0.920,0.850];   /* the top of a block: cream */
+const FACE_SIDE=[1.000,0.775,0.690];  /* the sides: salmon */
+const FACE_UNDER=[0.800,0.550,0.500]; /* the underside: deep rose */
 
+function buildCity(){
+  /* the grid the blocks stand on */
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=0;
+  for(const c of cubes){
+    x0=Math.min(x0,c.x-c.sx/2); x1=Math.max(x1,c.x+c.sx/2);
+    z0=Math.min(z0,c.z-c.sz/2); z1=Math.max(z1,c.z+c.sz/2);
+    y1=Math.max(y1,c.y+c.sy/2);
+  }
+  const GX=Math.max(1,Math.round((x1-x0)/Q)), GZ=Math.max(1,Math.round((z1-z0)/Q));
+  const GY=Math.max(1,Math.round(y1/Q)+1);
+  const occ=new Int32Array(GX*GY*GZ).fill(-1);   /* which block is here */
+  const idxOf=(gx,gy,gz)=>(gy*GZ+gz)*GX+gx;
+  for(let n=0;n<cubes.length;n++){
+    const c=cubes[n];
+    const g=[[0,0],[0,0],[0,0]];
+    g[0]=[Math.round((c.x-c.sx/2-x0)/Q), Math.round((c.x+c.sx/2-x0)/Q)-1];
+    g[1]=[Math.round((c.y-c.sy/2)/Q),        Math.round((c.y+c.sy/2)/Q)-1];
+    g[2]=[Math.round((c.z-c.sz/2-z0)/Q),    Math.round((c.z+c.sz/2-z0)/Q)-1];
+    c.g=g;
+    for(let gy=g[1][0];gy<=g[1][1];gy++)
+      for(let gz=g[2][0];gz<=g[2][1];gz++)
+        for(let gx=g[0][0];gx<=g[0][1];gx++) occ[idxOf(gx,gy,gz)]=n;
+  }
+  /* the faces.  A wall of the city is a stack of blocks, and each block
+     has a face of its own; drawn that way the same wall is counted once
+     per block, and there are not enough vertices left for the light to
+     land on.  So the faces that lie in the same plane and stand on each
+     other are joined into one piece first, and only then cut up. */
+  const rects=new Map();
+  for(let n=0;n<cubes.length;n++){
+    const cu=cubes[n], g=cu.g;
+    const half=[cu.sx/2,cu.sy/2,cu.sz/2], mid=[cu.x,cu.y,cu.z];
+    for(let axis=0;axis<3;axis++){
+      /* the two axes of the face, chosen so that u x v is the outward
+         normal -- that is what decides which way the triangles face */
+      const uu=[1,2,0][axis], vv=[2,0,1][axis];
+      for(const s of [1,-1]){
+        const u=s>0?uu:vv, v=s>0?vv:uu;
+        /* is there a block just outside this face?  Not all of it has to
+           be buried: a wall that stands next to a lower one is seen only
+           where it stands above it, and the rest is inside the neighbour
+           and never drawn. */
+        const gn=g[axis][s>0?1:0];
+        /* the faces are joined along the wall: up for a wall, and along
+           the face for a floor, where there is nothing to join */
+        const m=(axis===1)?u:1;
+        const k=(m===u)?v:u;
+        const org=[x0,0,z0];
+        let m0=null, m1=null;
+        for(let gm=g[m][0];gm<=g[m][1];gm++){
+          let open=false;
+          for(let gk=g[k][0];gk<=g[k][1];gk++){
+            const gg=[0,0,0]; gg[axis]=gn+s; gg[k]=gk; gg[m]=gm;
+            if(gg[axis]<0||gg[axis]>=GY||gg[k]<0||gg[k]>=GX||gg[m]<0||gg[m]>=GZ
+               || occ[idxOf(gg[0],gg[1],gg[2])]<0){ open=true; break; }
+          }
+          if(open){ if(m0===null) m0=gm; m1=gm; }
+        }
+        if(m0===null) continue;
+        /* the rectangle of the face, in the plane it lies in */
+        const plane=mid[axis]+s*half[axis];
+        const k0=mid[k]-half[k], k1=mid[k]+half[k];
+        const mw0=Math.max(mid[m]-half[m], org[m]+m0*Q);
+        const mw1=Math.min(mid[m]+half[m], org[m]+(m1+1)*Q);
+        if(mw1-mw0<1e-6) continue;
+        /* the underside of the city stands on the ground: nobody sees it */
+        if(axis===1&&s<0&&plane<0.01) continue;
+        const key=axis+'|'+s+'|'+plane.toFixed(3)+'|'+k0.toFixed(3)+'|'+k1.toFixed(3);
+        let list=rects.get(key);
+        if(!list){ list=[]; rects.set(key,list); }
+        list.push({m0:mw0,m1:mw1});
+      }
+    }
+  }
+  /* the pieces of wall: the rectangles that stand on each other are one */
+  const pieces=[];   /* each piece of wall, with the corners it was cut into */
+  for(const [key,list] of rects){
+    const [axisS,sS,planeS,k0S,k1S]=key.split('|');
+    const axis=+axisS, s=+sS, plane=+planeS, k0=+k0S, k1=+k1S;
+    list.sort((a,b)=>a.m0-b.m0);
+    let cur=null;
+    const flush=(c)=>{ pieces.push({axis,s,plane,k0,k1,m0:c.m0,m1:c.m1,base:0,nu:0,nv:0}); };
+    for(const r of list){
+      if(cur&&Math.abs(r.m0-cur.m1)<1e-6){ cur.m1=Math.max(cur.m1,r.m1); }
+      else { if(cur) flush(cur); cur={m0:r.m0,m1:r.m1}; }
+    }
+    if(cur) flush(cur);
+  }
+  /* and now the pieces, cut into squares of about a quarter of a cell */
+  const pos=[], nor=[], alb=[], cell=[], blk=[], idx=[];
+  /* The size of a little square.  A cell is divided into four on the
+     floors and roofs, which the lens looks straight down at, and into
+     three on the walls, which it sees at a slant: a city of this size
+     divided into four everywhere is more vertices than the budget
+     allows, and the light on a wall has further to travel anyway. */
+  const subH=S/4, subV=S/3;
+  for(const p of pieces){
+    const axis=p.axis, s=p.s;
+    const uu=[1,2,0][axis], vv=[2,0,1][axis];
+    const u=s>0?uu:vv, v=s>0?vv:uu;
+    const m=(axis===1)?u:1;
+    const k=(m===u)?v:u;
+    const face=(axis===1)?(s>0?FACE_TOP:FACE_UNDER):FACE_SIDE;
+    const u0=(u===k)?p.k0:p.m0, u1=(u===k)?p.k1:p.m1;
+    const v0=(v===k)?p.k0:p.m0, v1=(v===k)?p.k1:p.m1;
+    const sub=(axis===1)?subH:subV;
+    const nu=Math.max(1,Math.round((u1-u0)/sub));
+    const nv=Math.max(1,Math.round((v1-v0)/sub));
+    const base=pos.length/3;
+    p.base=base; p.nu=nu; p.nv=nv;
+    for(let iu=0;iu<=nu;iu++) for(let iv=0;iv<=nv;iv++){
+      const q=[0,0,0];
+      q[axis]=p.plane;
+      q[u]=u0+(u1-u0)*iu/nu;
+      q[v]=v0+(v1-v0)*iv/nv;
+      /* the block this point belongs to: it gives the colour of the face */
+      const gg=[Math.round((q[0]-x0)/Q), Math.round(q[1]/Q), Math.round((q[2]-z0)/Q)];
+      gg[axis]=Math.round((q[axis]-s*Q)/Q);
+      const bn=(gg[0]>=0&&gg[0]<GX&&gg[1]>=0&&gg[1]<GY&&gg[2]>=0&&gg[2]<GZ)
+        ? occ[idxOf(gg[0],gg[1],gg[2])] : -1;
+      const t=bn>=0?cubes[bn].v:1;
+      pos.push(q[0],q[1],q[2]);
+      nor.push(axis===0?s:0, axis===1?s:0, axis===2?s:0);
+      alb.push(face[0]*t,face[1]*t,face[2]*t);
+      cell.push(bn>=0?cubes[bn].i:0, bn>=0?cubes[bn].k:0);
+      blk.push(bn);
+    }
+    for(let iu=0;iu<nu;iu++) for(let iv=0;iv<nv;iv++){
+      const a=base+iu*(nv+1)+iv, b=a+(nv+1), c2=b+1, d=a+1;
+      idx.push(a,b,c2, a,c2,d);
+    }
+  }
+  return {pos:new Float32Array(pos), nor:new Float32Array(nor),
+          alb:new Float32Array(alb), cell:new Int16Array(cell), blk:new Int32Array(blk),
+          idx:new Uint32Array(idx), GX,GY,GZ,x0,z0,occ, nRects:rects.size, nPieces:pieces.length, pieces, sample:[...rects.entries()].slice(0,8).map(([k,v])=>[k,v.length,v.slice(0,2)])};
+}
+
+const city=buildCity();
+const cityGeo=new THREE.BufferGeometry();
+cityGeo.setAttribute('position', new THREE.BufferAttribute(city.pos,3));
+cityGeo.setAttribute('normal', new THREE.BufferAttribute(city.nor,3));
+cityGeo.setAttribute('color', new THREE.BufferAttribute(city.alb.slice(),3));
+cityGeo.setIndex(new THREE.BufferAttribute(city.idx,1));
+window.__cityInfo=()=>({S,Q,pos:city.pos,nor:city.nor,idx:city.idx,baked:bakedLight?Array.from(bakedLight):null,pieces:city.pieces.map(p=>({axis:p.axis,s:p.s,plane:p.plane,k0:p.k0,k1:p.k1,m0:p.m0,m1:p.m1,base:p.base,nu:p.nu,nv:p.nv}))});
+window.__cityStats=()=>({nRects:city.nRects,nPieces:city.nPieces,verts:city.pos.length/3,tris:city.idx.length/3,sample:city.sample});
+const cityMesh=new THREE.Mesh(cityGeo,
+  new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true}));
+cityMesh.castShadow=false; cityMesh.receiveShadow=false;
+scene.add(cityMesh);
+
+/* the light of the world is baked into the colours of its vertices; until
+   it arrives (or if it never arrives) the city is drawn the way it was
+   drawn before: flat, with the warm shadow each block stands in */
+const cityFlat=city.alb.slice();
+{
+  /* the way the city looked before the light was baked: the flat colour
+     of each face, times the warm shadow the block it belongs to stands in */
+  const sh=cubes.map(c=>sunShade(c.i,c.k,c.l));
+  for(let v=0;v<city.pos.length/3;v++){
+    const b3=city.blk[v], s2=(b3>=0&&sh[b3])?sh[b3]:LIT, b=v*3;
+    cityFlat[b]*=s2.r; cityFlat[b+1]*=s2.g; cityFlat[b+2]*=s2.b;
+  }
+}
+/* the city starts in the flat light, until the baked light arrives */
+{ const a=cityGeo.attributes.color.array; a.set(cityFlat); cityGeo.attributes.color.needsUpdate=true; }
+function paintCity(rgb){
+  const attr=cityGeo.attributes.color;
+  const a=attr.array;
+  for(let v=0;v<city.pos.length/3;v++){
+    const r=rgb[v*3]/255, g=rgb[v*3+1]/255, b=rgb[v*3+2]/255;
+    a[v*3]=city.alb[v*3]*r; a[v*3+1]=city.alb[v*3+1]*g; a[v*3+2]=city.alb[v*3+2]*b;
+  }
+  attr.needsUpdate=true;
+}
+/* the baked light: one colour per vertex, and the tone of every cell of
+   the city, which the walkers stand in */
+let bakedLight=null;
+const cellTone=new Map();
+function applyBakedLight(bytes){
+  if(bytes.length!==city.pos.length/3*3) return false;   /* the city has changed */
+  bakedLight=bytes;
+  paintCity(bytes);
+  /* the tone of each cell, from the vertices that stand in it */
+  /* the tone of every cell, in a plain table: the cells are known, and a
+     map for every vertex of the city is slow */
+  cellTone.clear();
+  const CN=128;
+  const sum=new Float32Array(CN*CN*3), cnt=new Float32Array(CN*CN);
+  for(let v=0;v<city.pos.length/3;v++){
+    const ci=city.cell[v*2]+64, ck=city.cell[v*2+1]+64;
+    if(ci<0||ck<0||ci>=CN||ck>=CN) continue;
+    const c=ci*CN+ck;
+    sum[c*3]+=bytes[v*3]; sum[c*3+1]+=bytes[v*3+1]; sum[c*3+2]+=bytes[v*3+2]; cnt[c]++;
+  }
+  for(let c=0;c<CN*CN;c++){
+    if(!cnt[c]) continue;
+    cellTone.set(c,[sum[c*3]/cnt[c]/255,sum[c*3+1]/cnt[c]/255,sum[c*3+2]/cnt[c]/255]);
+  }
+  return true;
+}
+window.__applyLight=(bytes)=>{const t=performance.now(); const ok=applyBakedLight(bytes); return {ok, ms:+(performance.now()-t).toFixed(1)};};
+fetch('../data/light.bin').then(r=>r.ok?r.arrayBuffer():null)
+  .then(ab=>{ if(ab) applyBakedLight(new Uint8Array(ab)); })
+  .catch(()=>{});          /* no light is not a failure: the flat city stands */
+
+const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v3=new THREE.Vector3(), sc=new THREE.Vector3();
 if(golds.length){
-  const gMesh=new THREE.InstancedMesh(geo,
+  const gMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
     new THREE.MeshBasicMaterial({color:PAL.glowHot}),golds.length);
   golds.forEach((g,n)=>{ v3.set(g.x,g.y,g.z); sc.set(g.s,g.s,g.s); m4.compose(v3,q.identity(),sc); gMesh.setMatrixAt(n,m4); });
   gMesh.instanceMatrix.needsUpdate=true; scene.add(gMesh);
 }
+
+/* ---- the city, measured -------------------------------------------
+   A hash of every block of the city -- where it is, how big it is, how
+   it is tinted and in what order it stands.  If the world is rebuilt and
+   the hash is the same, then nothing has moved and nothing has changed
+   but the light.  */
+window.__worldHash=()=>{
+  let h=0x811c9dc5>>>0;
+  const put=(s)=>{ for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } };
+  put('cubes:'+cubes.length+';');
+  for(const c of cubes) put(c.x.toFixed(4)+','+c.y.toFixed(4)+','+c.z.toFixed(4)+','+
+    c.sx.toFixed(4)+','+c.sy.toFixed(4)+','+c.sz.toFixed(4)+','+c.v.toFixed(5)+','+
+    c.kind+','+c.i+','+c.k+','+c.l+';');
+  return h.toString(16).padStart(8,'0');
+};
+/* what the light has to be baked against: the blocks, the points of the
+   surface the light is baked for, and the gold boxes that light the
+   rooms.  The grid of the city is rebuilt from the blocks by the tool
+   that bakes, and the two are checked against each other by its hash. */
+window.__bakeData=()=>{
+  let h=0x811c9dc5>>>0;
+  const put=(s)=>{ for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } };
+  put(city.GX+','+city.GY+','+city.GZ+','+city.x0.toFixed(4)+','+city.z0.toFixed(4)+';');
+  for(let i=0;i<city.occ.length;i++) put(city.occ[i]+',');
+  return {
+    hash:window.__worldHash(),
+    gridHash:h.toString(16).padStart(8,'0'),
+    S, RISER, GX:city.GX, GY:city.GY, GZ:city.GZ, x0:city.x0, z0:city.z0,
+    blocks:cubes.map(c=>[c.x,c.y,c.z,c.sx,c.sy,c.sz,c.v,c.kind,c.i,c.k,c.l]),
+    verts:Array.from(city.pos),
+    normals:Array.from(city.nor),
+    gold:golds.map(g=>[g.x,g.y,g.z,g.s]),
+    ground:[PAL.deep.r,PAL.deep.g,PAL.deep.b],
+    sun:[SUN_DIR.x,SUN_DIR.y,SUN_DIR.z]};
+};
 
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:PAL.deep}));
 ground.rotation.x=-Math.PI/2; ground.position.y=-0.7; ground.receiveShadow=false; scene.add(ground);
@@ -1089,6 +1309,18 @@ const mUpper=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
 const mFore=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
 const mShadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05,1.05),blobMat,N);
 mShadow.renderOrder=3;
+/* the walkers take the tone of the ground they are standing on: every
+   part of every walker gets an instance colour, so the light of the
+   city can be mixed into it without touching the materials */
+const CROWD_PARTS=[mHat,mHead,mTorso,mPack,mThigh,mShin,mUpper,mFore];
+const CROWD_BASE=new Map();
+for(const m of CROWD_PARTS){
+  if(!m.instanceColor){
+    m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.count*3).fill(1),3);
+  }
+  CROWD_BASE.set(m,Array.from(m.instanceColor.array));
+}
+const crowdToneCell=new Array(N).fill('');
 for(const m of [mHat,mHead,mTorso,mPack,mThigh,mShin,mUpper,mFore,mShadow]){
   m.castShadow=false; m.receiveShadow=false; scene.add(m);
 }
@@ -2508,6 +2740,25 @@ function updateCrowd(et,dt){
     }
     L.facing.copy(w.facing);
     L.state=w.state; L.u=w.u; L.dir=w.dir;
+    /* the tone of the ground under this walker: mixed into the colours
+       of every part, so the crowd stands in the light of the city */
+    if(bakedLight){
+      const key=(Math.floor(bx/S)+64)*128+(Math.floor(bz/S)+64);
+      if(crowdToneCell[n]!==key){
+        crowdToneCell[n]=key;
+        const t=cellTone.get(key);
+        const r=t?1+(t[0]-1)*0.6:1, g=t?1+(t[1]-1)*0.6:1, b=t?1+(t[2]-1)*0.6:1;
+        for(const m of CROWD_PARTS){
+          const base=CROWD_BASE.get(m), arr=m.instanceColor.array;
+          const two=(m.count===N*2);
+          const ids=two?[n*2,n*2+1]:[n];
+          for(const i of ids){
+            arr[i*3]=base[i*3]*r; arr[i*3+1]=base[i*3+1]*g; arr[i*3+2]=base[i*3+2]*b;
+          }
+          m.instanceColor.needsUpdate=true;
+        }
+      }
+    }
   }
   mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
   mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
@@ -2518,6 +2769,7 @@ function updateCrowd(et,dt){
 
 function animate(){
   requestAnimationFrame(animate);
+  const _t0=performance.now();
   if(qaOpen) return;
   frameNo++;
   const dt=Math.min(clock.getDelta(),0.05);
@@ -2777,6 +3029,7 @@ function animate(){
     const k=st.hot; t3.copy(st.v); t3.y+=6.5; proj(t3,spotAnchors[k],spotW[k]);
   }}
 
+  window.__jsTime=((window.__jsTime||0)+(performance.now()-_t0))/(window.__jsN=(window.__jsN||0)+1);
   renderer.render(scene,camera);
   perfCheck();
 }
