@@ -3,350 +3,409 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard — Global Media Hub</title>
+<title>Account Dashboard — Global Media Hub</title>
 <meta name="description" content="Content performance, reader profile and platform measurement framework across Substack, LinkedIn, X, Threads, Reddit and Zhihu.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B1118'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%234DA3FF' stroke-width='2'/%3E%3Cpath d='M16 5v22M5 16h22' stroke='%234DA3FF' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Iowan+Old+Style:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/dashboard.css">
 </head>
-<body>
+<body data-page="dashboard">
 
-<nav class="top">
-  <div class="wrap">
-    <span class="brand">GM<span>H</span></span>
-    <a href="#framework">Framework</a>
-    <a href="#profile">Reader profile</a>
-    <a href="#drafts">Drafts</a>
-    <a href="#performance">Performance</a>
-    <a href="#behaviour">Behaviour</a>
-    <a href="#semantic">Reader language</a>
-    <a href="#coverage">Method</a>
-    <a href="index.html">Site</a>
-  </div>
-</nav>
+<div class="scrim"></div>
 
-<header class="dash-head">
-  <div class="wrap">
-    <p class="eyebrow">Global Media Hub · Content operations</p>
-    <h1>What each piece did, and who read it.</h1>
-    <p class="lede">
-      Six platforms, one research pipeline. Every figure carries its origin:
-      pulled from a platform's own API, read from the public metadata a
-      published page carries, or transcribed by hand from the platform's
-      dashboard. Where a platform will not tell us something, this says so
-      instead of showing a zero.
-    </p>
-    <p class="stamp" id="stamp"><span class="dot"></span>Loading&hellip;</p>
-    <div id="load-error"></div>
-  </div>
-</header>
+<div class="dash">
 
-<main>
-<div class="wrap">
+  <aside class="dash-side" id="side">
+    <a class="brand" href="index.html">
+      <svg class="balloon" viewBox="0 0 28 36" aria-hidden="true">
+        <path d="M14 2c5.2 0 9.2 4.6 9.2 10.4 0 6.4-5.2 12.6-9.2 12.6S4.8 18.8 4.8 12.4C4.8 6.6 8.8 2 14 2Z"/>
+        <path d="M11.4 25v3M16.6 25v3"/>
+        <path d="M10.4 28h7.2l-1.5 5h-4.2z"/>
+      </svg>
+      <span class="wordmark">Global Media Hub</span>
+    </a>
 
-  <section>
-    <div class="kpis" id="kpis"></div>
-  </section>
+    <nav class="dash-nav" aria-label="Dashboard sections">
+      <a href="#dashboard" data-nav="dashboard" class="is-active">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        Dashboard
+      </a>
+      <a href="#content-studio" data-section="content-studio">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Content Studio
+      </a>
+      <a href="#distribution" data-section="distribution">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 3"/></svg>
+        Distribution
+      </a>
+      <a href="#methodology" data-section="methodology">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+        Methodology
+      </a>
+    </nav>
 
-  <!-- =============================================== platform framework -->
-  <section id="framework">
-    <div class="sec-head">
-      <h2>Measurement framework</h2>
-      <span class="rule"></span>
-      <span class="hint">what each platform can and cannot tell us</span>
-      <span class="num">01</span>
+    <div class="dash-side-foot">
+      <a href="index.html">Overview</a>
+      <a href="intelligence.html">Intelligence</a>
     </div>
+  </aside>
 
-    <p style="color:var(--text-2);font-size:14.5px;max-width:78ch;margin:0 0 26px">
-      Each platform exposes a different set of dimensions, and the limits are
-      not the same kind of limit. A filled dot means we have a real number. An
-      amber dot means the platform will report it and we have not filled it in
-      yet — a task. A hollow dot means the platform will never give it to a
-      personal account — a wall, and no amount of work will change it.
-    </p>
+  <main class="dash-main">
+    <div class="dash-inner">
 
-    <div class="bp-grid" id="bp-grid"></div>
-  </section>
-
-  <!-- ====================================================== reader profile -->
-  <section id="profile">
-    <div class="sec-head">
-      <h2>Reader profile</h2>
-      <span class="rule"></span>
-      <span class="hint">who is on the other side</span>
-      <span class="num">02</span>
-    </div>
-
-    <div class="panel">
-      <header>
-        <h3>Audience breakdown by platform</h3>
-        <span class="hint">the strongest platform's reader, and the others</span>
+      <header class="dash-title" id="dashboard">
+        <h1>Account Dashboard</h1>
+        <p class="dash-sub">Content operations and audience performance.</p>
+        <p class="stamp" id="stamp"><span class="dot"></span>Loading&hellip;</p>
+        <div id="load-error"></div>
       </header>
-      <div class="body">
-        <div id="profile-body"></div>
-        <div class="empty" id="profile-empty" hidden>
-          No demographic data collected yet. Threads is the only platform in
-          this set whose API returns follower demographics, and it needs
-          credentials plus 100 followers. Zhihu's creator centre has a
-          follower profile that can be transcribed by hand. X publishes no
-          follower breakdown at all, so there is nothing to wait for there.
-        </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="dash-cols">
+        <section class="panel">
+          <header>
+            <h3>Platform Overview</h3>
+            <span class="hint">what each platform can be asked</span>
+          </header>
+          <div class="body">
+            <div id="platform-overview-body"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header>
+            <h3>Recent Content</h3>
+            <span class="hint">what was published, and where</span>
+          </header>
+          <div class="body">
+            <div id="recent-content-body"></div>
+          </div>
+        </section>
       </div>
-    </div>
 
-    <div class="panel">
-      <header>
-        <h3>Audience size over time</h3>
-        <span class="hint">followers and subscribers, day by day</span>
-      </header>
-      <div class="body">
-        <table id="audience-table">
-          <thead>
-            <tr>
-              <th>Date</th><th>Platform</th>
-              <th class="num">Followers</th><th class="num">Subscribers</th>
-              <th class="num">Paid</th><th>Method</th>
-            </tr>
-          </thead>
-          <tbody id="audience-body"></tbody>
-        </table>
-        <div class="empty" id="audience-empty" hidden>
-          No audience rows yet.
-        </div>
+    <!-- ==================================================== CONTENT STUDIO -->
+    <section class="sec" id="content-studio">
+      <div class="sub-head">
+        <span class="kicker">01</span>
+        <h2>Content Studio</h2>
+        <span class="desc">What is being produced, and in which native form.</span>
       </div>
-    </div>
-  </section>
 
-  <!-- ============================================================ drafts -->
-  <section id="drafts">
-    <div class="sec-head">
-      <h2>Draft queue</h2>
-      <span class="rule"></span>
-      <span class="hint">the pipeline proposes, a human decides</span>
-      <span class="num">03</span>
-    </div>
+      <div class="tiles" id="studio-tiles"></div>
 
-    <div class="panel">
-      <header>
-        <h3>One source, six platform-native versions</h3>
-        <span class="hint">length against each platform's limit</span>
-      </header>
-      <div class="body">
-        <table id="draft-table">
-          <thead>
-            <tr>
-              <th>Platform</th><th>Status</th><th class="num">Length</th>
-              <th>Route</th><th>Constraint</th>
-            </tr>
-          </thead>
-          <tbody id="draft-body"></tbody>
-        </table>
-        <div class="empty" id="draft-empty" hidden>
-          No drafts yet — run <code>python hub/adapt.py</code>.
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ======================================================= performance -->
-  <section id="performance">
-    <div class="sec-head">
-      <h2>Content performance</h2>
-      <span class="rule"></span>
-      <span class="hint">latest metric snapshot per post</span>
-      <span class="num">04</span>
-    </div>
-
-    <div class="panel">
-      <header>
-        <h3>Posts by platform</h3>
-        <span class="hint">blank means the platform does not expose it</span>
-      </header>
-      <div class="filters" id="filters"></div>
-      <div class="body">
-        <table id="posts-table">
-          <thead>
-            <tr>
-              <th>Post</th><th>Platform</th>
-              <th class="num">Views</th><th class="num">Likes</th>
-              <th class="num">Comments</th><th class="num">Shares</th>
-              <th>Source</th>
-            </tr>
-          </thead>
-          <tbody id="posts-body"></tbody>
-        </table>
-        <div class="empty" id="posts-empty" hidden>
-          No metric rows yet. Run <code>python hub/collect.py</code> then
-          <code>python hub/export.py</code>.
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <header>
-        <h3>Totals by platform</h3>
-        <span class="hint">coverage is how many posts carry the metric</span>
-      </header>
-      <div class="body">
-        <table id="totals-table">
-          <thead>
-            <tr>
-              <th>Platform</th><th class="num">Posts</th>
-              <th class="num">Views</th><th class="num">Likes</th>
-              <th class="num">Comments</th><th class="num">Shares</th>
-              <th class="num">Coverage</th>
-            </tr>
-          </thead>
-          <tbody id="totals-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========================================================= behaviour -->
-  <section id="behaviour">
-    <div class="sec-head">
-      <h2>Behaviour</h2>
-      <span class="rule"></span>
-      <span class="hint">saves, shares and comments mean different things</span>
-      <span class="num">05</span>
-    </div>
-
-    <div class="panel">
-      <header>
-        <h3>What readers actually do</h3>
-        <span class="hint">the three strongest signals, separated</span>
-      </header>
-      <div class="body">
-        <p>
-          A save says the reader intends to come back. A share says they want
-          their own audience to see it. A comment says they want to argue with
-          it. Only the third reveals what the piece left unanswered.
-        </p>
-        <div class="bars" id="signal-mix"></div>
-        <div class="legend">
-          <span><b>save</b> intent to return</span>
-          <span><b>share</b> public endorsement</span>
-          <span><b>comment</b> argument response</span>
-          <span><b>like</b> acknowledgement only</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="split">
-      <div class="panel">
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="drafts" aria-hidden="true"></a>
+<div class="panel">
         <header>
-          <h3>Topic performance</h3>
-          <span class="hint">average engagement rate</span>
+          <h3>One source, six platform-native versions</h3>
+          <span class="hint">length against each platform's limit</span>
         </header>
         <div class="body">
-          <table id="topic-table">
+          <table id="draft-table">
             <thead>
               <tr>
-                <th>Topic</th><th class="num">Posts</th>
-                <th class="num">Eng. rate</th><th class="num">Saves</th>
-                <th class="num">Shares</th><th class="num">Comments</th>
+                <th>Platform</th><th>Status</th><th class="num">Length</th>
+                <th>Route</th><th>Constraint</th>
               </tr>
             </thead>
-            <tbody id="topic-body"></tbody>
+            <tbody id="draft-body"></tbody>
           </table>
-          <div class="empty" id="topic-empty" hidden>
-            No topic data yet.
+          <div class="empty" id="draft-empty" hidden>
+            No drafts yet — run <code>python hub/adapt.py</code>.
           </div>
         </div>
       </div>
 
       <div class="panel">
         <header>
-          <h3>Platform decay</h3>
-          <span class="hint">same topic, different platforms</span>
+          <h3>Content status</h3>
+          <span class="hint">published, ready, or waiting on a human</span>
         </header>
         <div class="body">
-          <table id="decay-table">
-            <thead>
-              <tr>
-                <th>Topic</th><th>Best</th><th>Worst</th>
-                <th class="num">Spread</th>
-              </tr>
-            </thead>
-            <tbody id="decay-body"></tbody>
-          </table>
-          <div class="empty" id="decay-empty" hidden>
-            Needs at least two platforms with data for the same topic.
+          <p>
+            A piece only leaves the studio once a platform's own length limit, format
+            and register are satisfied &mdash; not when the shared source is finished.
+            Substack carries the canonical long-form; LinkedIn Pulse carries the
+            professional rewrite; X carries the single-claim version; Threads and Reddit
+            carry the conversational ones; Zhihu is rewritten in Chinese rather than
+            translated.
+          </p>
+          <p id="status-note">
+            Draft counts, publication state and the API-versus-manual split are read
+            from the exported snapshot.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================== DISTRIBUTION -->
+    <section class="sec" id="distribution">
+      <div class="sub-head">
+        <span class="kicker">02</span>
+        <h2>Distribution</h2>
+        <span class="desc">Who read it, and what they did next.</span>
+      </div>
+
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="profile" aria-hidden="true"></a>
+<div class="panel">
+        <header>
+          <h3>Audience breakdown by platform</h3>
+          <span class="hint">the strongest platform's reader, and the others</span>
+        </header>
+        <div class="body">
+          <div id="profile-body"></div>
+          <div class="empty" id="profile-empty" hidden>
+            No demographic data collected yet. Threads is the only platform in
+            this set whose API returns follower demographics, and it needs
+            credentials plus 100 followers. Zhihu's creator centre has a
+            follower profile that can be transcribed by hand. X publishes no
+            follower breakdown at all, so there is nothing to wait for there.
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="panel">
-      <header>
-        <h3>What this data cannot tell us</h3>
-        <span class="hint">stated before the conclusions, not after</span>
-      </header>
-      <div class="body">
-        <ul id="limits-list" style="margin:0;padding-left:20px;font-size:13.5px;color:var(--text-2);line-height:1.7"></ul>
-        <div class="empty" id="limits-empty" hidden>
-          No limits recorded — which would itself be surprising.
+      <div class="panel">
+        <header>
+          <h3>Audience size over time</h3>
+          <span class="hint">followers and subscribers, day by day</span>
+        </header>
+        <div class="body">
+          <table id="audience-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Platform</th>
+                <th class="num">Followers</th><th class="num">Subscribers</th>
+                <th class="num">Paid</th><th>Method</th>
+              </tr>
+            </thead>
+            <tbody id="audience-body"></tbody>
+          </table>
+          <div class="empty" id="audience-empty" hidden>
+            No audience rows yet.
+          </div>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- ========================================================== semantic -->
-  <section id="semantic">
-    <div class="sec-head">
-      <h2>Reader language</h2>
-      <span class="rule"></span>
-      <span class="hint">questions are the piece not answering something</span>
-      <span class="num">06</span>
-    </div>
-
-    <div class="panel">
-      <header>
-        <h3>What readers asked</h3>
-        <span class="hint">the shortest list of candidate follow-up pieces</span>
-      </header>
-      <div class="body">
-        <div id="semantic-status"></div>
-        <table id="question-table">
-          <thead>
-            <tr><th>Question</th><th>Piece</th><th>Platform</th></tr>
-          </thead>
-          <tbody id="question-body"></tbody>
-        </table>
-        <div class="empty" id="question-empty" hidden>
-          No reader questions collected yet.
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="performance" aria-hidden="true"></a>
+<div class="panel">
+        <header>
+          <h3>Posts by platform</h3>
+          <span class="hint">blank means the platform does not expose it</span>
+        </header>
+        <div class="filters" id="filters"></div>
+        <div class="body">
+          <table id="posts-table">
+            <thead>
+              <tr>
+                <th>Post</th><th>Platform</th>
+                <th class="num">Views</th><th class="num">Likes</th>
+                <th class="num">Comments</th><th class="num">Shares</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="posts-body"></tbody>
+          </table>
+          <div class="empty" id="posts-empty" hidden>
+            No metric rows yet. Run <code>python hub/collect.py</code> then
+            <code>python hub/export.py</code>.
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="panel">
-      <header>
-        <h3>Themes in the comments</h3>
-        <span class="hint">clustered locally, no third party</span>
-      </header>
-      <div class="body">
-        <div id="cluster-body"></div>
-        <div class="empty" id="cluster-empty" hidden>
-          Not enough comments yet to find themes.
+      <div class="panel">
+        <header>
+          <h3>Totals by platform</h3>
+          <span class="hint">coverage is how many posts carry the metric</span>
+        </header>
+        <div class="body">
+          <table id="totals-table">
+            <thead>
+              <tr>
+                <th>Platform</th><th class="num">Posts</th>
+                <th class="num">Views</th><th class="num">Likes</th>
+                <th class="num">Comments</th><th class="num">Shares</th>
+                <th class="num">Coverage</th>
+              </tr>
+            </thead>
+            <tbody id="totals-body"></tbody>
+          </table>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- ========================================================== coverage -->
-  <section id="coverage">
-    <div class="sec-head">
-      <h2>Method</h2>
-      <span class="rule"></span>
-      <span class="num">07</span>
-    </div>
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="behaviour" aria-hidden="true"></a>
+<div class="panel">
+        <header>
+          <h3>What readers actually do</h3>
+          <span class="hint">the three strongest signals, separated</span>
+        </header>
+        <div class="body">
+          <p>
+            A save says the reader intends to come back. A share says they want
+            their own audience to see it. A comment says they want to argue with
+            it. Only the third reveals what the piece left unanswered.
+          </p>
+          <div class="bars" id="signal-mix"></div>
+          <div class="legend">
+            <span><b>save</b> intent to return</span>
+            <span><b>share</b> public endorsement</span>
+            <span><b>comment</b> argument response</span>
+            <span><b>like</b> acknowledgement only</span>
+          </div>
+        </div>
+      </div>
 
-    <div class="split">
+      <div class="split">
+        <div class="panel">
+          <header>
+            <h3>Topic performance</h3>
+            <span class="hint">average engagement rate</span>
+          </header>
+          <div class="body">
+            <table id="topic-table">
+              <thead>
+                <tr>
+                  <th>Topic</th><th class="num">Posts</th>
+                  <th class="num">Eng. rate</th><th class="num">Saves</th>
+                  <th class="num">Shares</th><th class="num">Comments</th>
+                </tr>
+              </thead>
+              <tbody id="topic-body"></tbody>
+            </table>
+            <div class="empty" id="topic-empty" hidden>
+              No topic data yet.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <header>
+            <h3>Platform decay</h3>
+            <span class="hint">same topic, different platforms</span>
+          </header>
+          <div class="body">
+            <table id="decay-table">
+              <thead>
+                <tr>
+                  <th>Topic</th><th>Best</th><th>Worst</th>
+                  <th class="num">Spread</th>
+                </tr>
+              </thead>
+              <tbody id="decay-body"></tbody>
+            </table>
+            <div class="empty" id="decay-empty" hidden>
+              Needs at least two platforms with data for the same topic.
+            </div>
+          </div>
+        </div>
+      </div>
+
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="semantic" aria-hidden="true"></a>
+<div class="panel">
+        <header>
+          <h3>What readers asked</h3>
+          <span class="hint">the shortest list of candidate follow-up pieces</span>
+        </header>
+        <div class="body">
+          <div id="semantic-status"></div>
+          <table id="question-table">
+            <thead>
+              <tr><th>Question</th><th>Piece</th><th>Platform</th></tr>
+            </thead>
+            <tbody id="question-body"></tbody>
+          </table>
+          <div class="empty" id="question-empty" hidden>
+            No reader questions collected yet.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <header>
+          <h3>Themes in the comments</h3>
+          <span class="hint">clustered locally, no third party</span>
+        </header>
+        <div class="body">
+          <div id="cluster-body"></div>
+          <div class="empty" id="cluster-empty" hidden>
+            Not enough comments yet to find themes.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================== METHODOLOGY -->
+    <section class="sec" id="methodology">
+      <div class="sub-head">
+        <span class="kicker">03</span>
+        <h2>Methodology</h2>
+        <span class="desc">Where every number comes from, and what it cannot say.</span>
+      </div>
+
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="framework" aria-hidden="true"></a>
+<div class="panel">
+        <header>
+          <h3>Measurement framework</h3>
+          <span class="hint">what each platform can and cannot tell us</span>
+        </header>
+        <div class="body">
+          <p>
+            Each platform exposes a different set of dimensions, and the limits are
+            not the same kind of limit. A filled dot means we have a real number. An
+            amber dot means the platform will report it and we have not filled it in
+            yet &mdash; a task. A hollow dot means the platform will never give it to a
+            personal account &mdash; a wall, and no amount of work will change it.
+          </p>
+          <div class="bp-grid" id="bp-grid"></div>
+        </div>
+      </div>
+
+        <!-- legacy anchor: the dashboard used to be a flat page whose top nav
+       linked straight to these ids. They are kept so old links and
+       bookmarks still land on the right part of the page. -->
+  <a class="legacy-anchor" id="coverage" aria-hidden="true"></a>
+<div class="panel">
+        <header>
+          <h3>Platform access, checked 2026-12-02</h3>
+          <span class="hint">what a personal account can actually reach</span>
+        </header>
+        <div class="body">
+          <table id="coverage-table">
+            <thead>
+              <tr>
+                <th>Platform</th><th>Access</th>
+                <th class="num">Posts</th><th>Constraint</th>
+              </tr>
+            </thead>
+            <tbody id="coverage-body"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="panel">
         <header>
           <h3>How to read this</h3>
+          <span class="hint">provenance, and what a blank cell means</span>
         </header>
         <div class="body">
           <p>
@@ -374,33 +433,32 @@
 
       <div class="panel">
         <header>
-          <h3>Platform access, checked 2026-12-02</h3>
+          <h3>What this data cannot tell us</h3>
+          <span class="hint">stated before the conclusions, not after</span>
         </header>
         <div class="body">
-          <table id="coverage-table">
-            <thead>
-              <tr>
-                <th>Platform</th><th>Access</th>
-                <th class="num">Posts</th><th>Constraint</th>
-              </tr>
-            </thead>
-            <tbody id="coverage-body"></tbody>
-          </table>
+          <ul id="limits-list" style="margin:0;padding-left:20px;font-size:13.5px;color:var(--text-2);line-height:1.7"></ul>
+          <div class="empty" id="limits-empty" hidden>
+            No limits recorded — which would itself be surprising.
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-</div>
-</main>
-
-<footer>
-  <div class="wrap">
-    <p>Global Media Hub · data pipeline behind the writing</p>
-    <p><a href="index.html">&larr; back to the site</a></p>
   </div>
-</footer>
 
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="base">
+        <span>Global Media Hub &middot; the data pipeline behind the writing</span>
+        <span><a href="index.html">&larr; back to the overview</a></span>
+      </div>
+    </div>
+  </footer>
+  </main>
+</div>
+
+<script src="assets/nav.js"></script>
 <script>
 (function () {
   "use strict";
@@ -511,6 +569,51 @@
     kpi("Drafts ready",
         String((state.drafts && state.drafts.counts && state.drafts.counts.ready) || 0),
         "ready for review");
+  }
+
+  /* ----------------------------------------------------- content studio */
+
+  function renderStudioTiles() {
+    var host = document.getElementById("studio-tiles");
+    if (!host) return;
+    host.innerHTML = "";
+    var c = (state.drafts && state.drafts.counts) || {};
+    var o = state.overview || {};
+    var plats = (o.platform_coverage || []).length;
+
+    function tile(label, value, sub) {
+      var d = el("div", "tile");
+      d.appendChild(el("div", "lbl", label));
+      d.appendChild(el("div", "val", value));
+      if (sub) d.appendChild(el("div", "sub", sub));
+      host.appendChild(d);
+    }
+
+    tile("Drafts in the queue", String(c.total || 0),
+         (c.ready || 0) + " ready for review");
+    tile("Ready to publish", String(c.ready || 0),
+         (c.needs_input || 0) + " waiting on a human");
+    tile("Publishable by API", String(c.api_publishable || 0),
+         "platforms with a working write path");
+    tile("Published pieces", String(o.total_posts || 0),
+         "across " + plats + " platforms");
+  }
+
+  function renderStatusNote() {
+    var host = document.getElementById("status-note");
+    if (!host) return;
+    var c = (state.drafts && state.drafts.counts) || {};
+    var o = state.overview || {};
+    var needs = c.needs_input || 0;
+    host.innerHTML = "";
+    host.appendChild(document.createTextNode(
+      "Right now: " + (c.ready || 0) + " of " + (c.total || 0) +
+      " platform versions are ready, " + needs +
+      (needs === 1 ? " still needs input, and " : " still need input, and ") +
+      (c.api_publishable || 0) +
+      " can be published through an API without a human pasting anything. " +
+      (o.total_posts || 0) + " pieces are published and being measured."
+    ));
   }
 
   /* --------------------------------------------------------- blueprint */
@@ -685,6 +788,7 @@
     body.innerHTML = "";
     var daily = (state.audience && state.audience.daily) || [];
     document.getElementById("audience-empty").hidden = daily.length > 0;
+
     daily.forEach(function (d) {
       var tr = el("tr");
       var td = el("td");
@@ -884,6 +988,7 @@
     body.innerHTML = "";
     var topics = ((state.analysis && state.analysis.l2) || {}).by_topic || [];
     document.getElementById("topic-empty").hidden = topics.length > 0;
+
     topics.forEach(function (t) {
       var tr = el("tr");
       var td = el("td");
@@ -904,6 +1009,7 @@
     body.innerHTML = "";
     var decay = ((state.analysis && state.analysis.l2) || {}).decay || [];
     document.getElementById("decay-empty").hidden = decay.length > 0;
+
     decay.forEach(function (d) {
       var tr = el("tr");
       var td = el("td");
@@ -925,6 +1031,7 @@
     list.innerHTML = "";
     var limits = ((state.analysis && state.analysis.l2) || {}).limits || [];
     document.getElementById("limits-empty").hidden = limits.length > 0;
+
     limits.forEach(function (t) {
       var li = el("li", null, t);
       li.style.marginBottom = "7px";
@@ -954,6 +1061,7 @@
     qbody.innerHTML = "";
     var questions = l3.open_questions || [];
     document.getElementById("question-empty").hidden = questions.length > 0;
+
     questions.forEach(function (q) {
       var tr = el("tr");
       var tdQ = el("td", "qtext");
@@ -975,6 +1083,7 @@
     cbody.innerHTML = "";
     var clusters = l3.clusters || [];
     document.getElementById("cluster-empty").hidden = clusters.length > 0;
+
     clusters.forEach(function (c) {
       var wrap = el("div", "cluster");
       var head = el("div", "cluster-head");
@@ -1029,11 +1138,82 @@
     });
   }
 
+  /* ------------------------------------ platform overview / recent content
+     Two panels for the top of the dashboard. Both read state that was already
+     loaded — platform coverage from overview.json, published posts from
+     metrics.json — so no new data source and no invented numbers. */
+
+  function statusLabel(s) {
+    return { full_api: "Full API", partial_api: "Partial API",
+             public_read: "Public read", manual_only: "Manual only" }[s] || s || "";
+  }
+
+  function platformLabel(id) {
+    var cov = (state.overview && state.overview.platform_coverage) || [];
+    for (var i = 0; i < cov.length; i++) {
+      if (cov[i].id === id) return cov[i].label || id;
+    }
+    return id || "";
+  }
+
+  function renderPlatformOverview() {
+    var host = document.getElementById("platform-overview-body");
+    if (!host) return;
+    host.innerHTML = "";
+    var cov = (state.overview && state.overview.platform_coverage) || [];
+    if (!cov.length) {
+      host.appendChild(el("div", "empty", "No platform coverage recorded yet."));
+      return;
+    }
+    var list = el("div", "plat-list");
+    cov.forEach(function (c) {
+      var row = el("div", "plat-row");
+      row.appendChild(el("span", "pname", c.label || c.id));
+      var n = c.posts_tracked || 0;
+      row.appendChild(el("span", "pmeta", n + (n === 1 ? " post" : " posts")));
+      row.appendChild(el("span", "pill " + (c.api_status === "manual_only" ? "manual" : "api"),
+                         statusLabel(c.api_status)));
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+  }
+
+  function renderRecentContent() {
+    var host = document.getElementById("recent-content-body");
+    if (!host) return;
+    host.innerHTML = "";
+    var posts = (state.metrics && state.metrics.posts) || [];
+    if (!posts.length) {
+      host.appendChild(el("div", "empty", "Nothing has been published yet."));
+      return;
+    }
+    var list = el("ul", "recent-list");
+    posts.slice().sort(function (a, b) {
+      return String(b.published_at || "").localeCompare(String(a.published_at || ""));
+    }).forEach(function (p) {
+      var li = el("li");
+      var a = el("a", "rtitle", p.title || "(untitled)");
+      if (p.url) { a.href = p.url; a.target = "_blank"; a.rel = "noopener"; }
+      li.appendChild(a);
+      var meta = el("p", "rmeta");
+      meta.appendChild(el("span", null, platformLabel(p.platform_id)));
+      if (p.published_at) meta.appendChild(el("span", null, String(p.published_at).slice(0, 10)));
+      li.appendChild(meta);
+      list.appendChild(li);
+    });
+    host.appendChild(list);
+  }
+
   /* ------------------------------------------------------------- boot */
+
 
   function renderAll() {
     renderStamp();
     renderKpis();
+    renderPlatformOverview();
+    renderRecentContent();
+    renderStudioTiles();
+    renderStatusNote();
     renderBlueprint();
     renderProfile();
     renderAudience();
