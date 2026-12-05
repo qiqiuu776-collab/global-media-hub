@@ -1,0 +1,2832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>刘悦的世界 · LYNDRA'S WORLD</title>
+<meta name="description" content="Liu Yue's World. An architecture world to walk through, and a one-page introduction. 刘悦的世界：一个可以走进去的建筑世界，和一页读完的自我介绍。">
+<meta property="og:title" content="刘悦的世界 · LYNDRA'S WORLD">
+<meta property="og:description" content="Two ways to know Liu Yue — a walk through an architecture world, and a one-page introduction.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235A3A46'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23E8AC55'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#DCA79C; --cream:#FCF6EF;
+    --ink:#3A2E33; --ink2:#7A6870; --ink3:#9C7E86; --rule:#EADDD6;
+    --gold:#E0A144;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","SimSun",serif;
+    --sans:"Inter",-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;height:100dvh;overflow:hidden}
+  body{font-family:var(--sans);color:var(--ink);background:var(--bg)}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:default}
+  canvas.walk{cursor:pointer}
+
+  #anchors{position:fixed;inset:0;z-index:8;pointer-events:none}
+  /* anchors are moved with transform only — writing left/top every frame
+     forces a layout pass and is a real source of stutter */
+  .anchor{position:absolute;left:0;top:0;transform:translate3d(0,0,0);
+    pointer-events:none;will-change:transform}
+  .anchor > *{pointer-events:auto}
+
+  /* NOTE: no backdrop-filter anywhere over the canvas — it forces a per-frame
+     re-blur of the WebGL surface and is the #1 cause of stutter here. */
+  #gate{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    text-align:center;white-space:nowrap;transition:opacity .45s ease;
+    background:rgba(255,251,246,.90);border:1px solid rgba(255,255,255,.75);
+    border-radius:20px;padding:24px 34px 26px;box-shadow:0 14px 44px rgba(120,70,75,.20)}
+  #gate .g-title{font-family:var(--serif);font-weight:400;font-size:clamp(22px,3.4vw,38px);
+    letter-spacing:.02em;line-height:1;margin:0 0 5px;color:#46363C}
+  #gate .g-title em{font-style:normal;color:#B05C6A}
+  #gate .g-sub{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:#8B6E74;margin:0 0 14px}
+  #gate .g-opts{display:flex;gap:10px;justify-content:center}
+  .gopt{display:flex;align-items:center;gap:9px;padding:11px 17px;
+    background:#fff;border:1px solid #E8DAD4;border-radius:999px;
+    box-shadow:0 4px 14px rgba(120,70,75,.12);transition:transform .16s ease,box-shadow .16s ease}
+  .gopt:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(120,70,75,.18)}
+  .gopt .ico{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:grid;place-items:center;
+    font-size:11px;color:#fff;background:#B98C86}
+  .gopt.pri .ico{background:#96706E}
+  .gopt .t{display:block;font-family:var(--serif);font-size:16px;line-height:1.15}
+  .gopt .d{display:block;font-size:10.5px;color:var(--ink3);margin-top:2px}
+
+  .spot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    display:flex;align-items:center;gap:8px;white-space:nowrap;
+    font-size:12.5px;color:#46363C;background:rgba(255,252,249,.96);
+    border:1px solid #E8DAD4;border-radius:999px;padding:8px 15px;cursor:pointer;
+    box-shadow:0 4px 14px rgba(120,70,75,.16);transition:transform .16s ease}
+  .spot:hover{transform:translate(-50%,-50%) scale(1.05)}
+  .spot .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:0 0 7px}
+  .spot.hidden{opacity:0;pointer-events:none}
+  /* her own tag: dark plum, so it reads against the cream city, and never
+     clickable — it only says where she is */
+  .spot.me{background:#5A3A46;border-color:#4A2E38;color:#FCF6EF;pointer-events:none}
+  .spot.me .dot{background:var(--gold)}
+
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:14;display:flex;align-items:center;gap:10px;padding:14px 16px;pointer-events:none}
+  #topbar > *{pointer-events:auto}
+  .chip{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+    color:#6B555B;background:rgba(255,252,248,.92);border:1px solid rgba(255,255,255,.7);
+    border-radius:999px;padding:8px 15px}
+  .chip:hover{background:#fff}
+  #lang{margin-left:auto;display:flex;background:rgba(255,252,248,.92);border:1px solid rgba(255,255,255,.7);
+    border-radius:999px;padding:3px}
+  #lang button{font-size:11.5px;letter-spacing:.08em;padding:5px 13px;border-radius:999px;color:#7A6870}
+  #lang button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(120,70,75,.14)}
+
+  /* The two sibling pages used to float over the scene as pills. They are
+     not part of the scene: Global Media Hub has no door of its own here,
+     and Dashboard lives in the last card of the walk, where it belongs. */
+  #hint{position:fixed;z-index:9;left:50%;bottom:22px;transform:translateX(-50%);pointer-events:none;
+    font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#6B555B;
+    background:rgba(255,252,248,.88);border-radius:999px;padding:8px 17px;transition:opacity .4s}
+
+  .veil{position:fixed;inset:0;z-index:20;background:rgba(72,44,50,.30);
+    opacity:0;visibility:hidden;transition:opacity .26s ease,visibility .26s}
+  .veil.on{opacity:1;visibility:visible}
+
+  #card{position:fixed;z-index:21;top:50%;right:clamp(16px,4vw,50px);transform:translateY(-50%) translateX(22px);
+    opacity:0;visibility:hidden;pointer-events:none;
+    width:min(430px,calc(100vw - 32px));max-height:84vh;overflow:auto;
+    background:#fff;border-radius:16px;padding:26px 28px;box-shadow:0 24px 60px rgba(90,50,58,.26);
+    transition:opacity .26s ease,transform .26s cubic-bezier(.2,.7,.3,1)}
+  /* A closed card must be gone, not merely invisible: with opacity:0 alone
+     it still sits on top of the scene and swallows every touch — on a phone
+     it covers the whole screen, which is why one Explore run left the page
+     completely dead. */
+  #card.on{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(-50%) translateX(0)}
+  #card .x{position:absolute;top:13px;right:13px;width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;font-size:15px;color:#8A757C;background:#F8F1EE}
+  #card .x:hover{background:#F1E5E1;color:var(--ink)}
+  #card .kick{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#A9767E;margin:0 0 9px}
+  #card h3{font-family:var(--serif);font-weight:400;font-size:25px;margin:0 0 13px;letter-spacing:-.01em}
+  #card .ph{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px;margin:2px 0 15px;
+    box-shadow:0 2px 12px rgba(90,60,60,.16)}
+  #card p{font-size:14px;line-height:1.72;color:#5C4C53;margin:0 0 11px}
+  /* the numbered sections inside a card: a small heading over a short list */
+  #card .blk{margin:0 0 16px}
+  #card .blk h4{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:#A9767E;
+    margin:0 0 8px;font-weight:600}
+  #card .blk.grp{border-top:1px solid var(--rule);margin:20px 0 12px;padding-top:14px}
+  #card .blk.grp h4{color:var(--ink3);margin:0}
+  #card .blk ul{margin:0;padding-left:15px}
+  #card .blk li{font-size:13.5px;line-height:1.7;color:#5C4C53;margin:0 0 7px}
+  #card .blk li::marker{color:#D3A9A2}
+  #card .blk p{font-size:14px;line-height:1.72;color:#5C4C53;margin:0 0 9px}
+  #card p.note{font-family:var(--serif);font-style:italic;font-size:15.5px;line-height:1.6;
+    color:#7A6870;border-left:2px solid var(--gold);padding-left:13px;margin:16px 0 0}
+  #card .rows{border-top:1px solid var(--rule);margin-top:14px;padding-top:4px}
+  #card .row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+  #card .row:last-child{border-bottom:0}
+  #card .row .k{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:#9C7E86;flex:0 0 74px;padding-top:2px}
+  #card .row .v{font-size:13.5px;color:#4A3C42}
+  #card .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  #card .links a{font-size:12px;text-decoration:none;color:#8E4A55;border:1px solid #E4CFD0;
+    border-radius:999px;padding:7px 13px;background:#FBF4F3}
+  #card .next{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+  #card .nx{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+    background:#5A3A46;color:#FCF6EF;border-radius:12px;padding:11px 15px;
+    font-size:13px;letter-spacing:.04em;transition:background .16s ease}
+  #card .nx:hover{background:#4A2E38}
+  #card .nx b{font-weight:400;font-size:16px;opacity:.9}
+
+  #qa{position:fixed;inset:0;height:100dvh;max-height:100dvh;z-index:22;background:var(--cream);overflow:auto;
+    transform:translateY(16px);opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility .3s}
+  #qa.on{opacity:1;transform:translateY(0);visibility:visible}
+  #qa .bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 18px;
+    background:#FBF5EE;border-bottom:1px solid var(--rule)}
+  #qa .wrap{max-width:880px;margin:0 auto;padding:0 24px 90px}
+  #qa h1{font-family:var(--serif);font-weight:400;font-size:clamp(32px,5.4vw,52px);margin:52px 0 6px;letter-spacing:-.02em}
+  #qa h1 em{font-style:normal;color:#B05C6A}
+  #qa .lead{font-family:var(--serif);font-size:19px;color:var(--ink2);margin:0 0 4px;max-width:62ch;line-height:1.6}
+  #qa .sub{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin:0 0 40px}
+  #qa h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#B05C6A;
+    border-top:1px solid var(--rule);padding-top:22px;margin:0 0 20px}
+  #qa h3{font-family:var(--serif);font-weight:400;font-size:20px;margin:0 0 7px}
+  #qa .blk{margin-bottom:26px}
+  #qa p{font-size:15px;line-height:1.75;color:#54454C;max-width:66ch;margin:0 0 12px}
+  #qa .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 34px}
+  #qa .kv .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
+  #qa .kv .v{font-size:14.5px;color:#4A3C42;line-height:1.6}
+  #qa .job{border-top:0;padding-top:0;margin-top:0}
+  #qa .blk h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#B05C6A;margin:20px 0 8px}
+  #qa .blk.grp{border-top:1px solid var(--rule);margin:22px 0 12px;padding-top:16px}
+  #qa .blk.grp h4{color:var(--ink3);margin:0}
+  #qa .blk p{margin:0 0 10px}
+  #qa p.note{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.65;color:var(--ink2);
+    border-left:2px solid var(--accent);padding-left:14px;margin:16px 0 0;max-width:62ch}
+  #qa .job .when{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+  #qa ul{margin:8px 0 0;padding-left:18px}
+  #qa li{font-size:14.5px;line-height:1.72;color:#54454C;margin-bottom:5px}
+  #qa .tags{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 16px}
+  #qa .tags span{font-size:11.5px;color:#6B5A62;background:#F5EDE8;border:1px solid var(--rule);border-radius:999px;padding:5px 12px}
+  #qa .cta{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  #qa .cta a{font-size:12.5px;text-decoration:none;color:#8E4A55;border:1px solid #E4CFD0;border-radius:999px;padding:9px 16px;background:#FBF4F3}
+  #qa footer{border-top:1px solid var(--rule);margin-top:52px;padding-top:22px;font-size:12px;color:var(--ink3)}
+
+  /* ================================================================== */
+  /* PHONES.  A narrow screen changes three things: the framing of the  */
+  /* city, the shape of the panels, and where the safe area is.  Every  */
+  /* rule here exists because of one of those.                            */
+  /* ================================================================== */
+  html,body{overscroll-behavior:none}
+  button,.chip{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  canvas{-webkit-user-select:none;user-select:none}
+  @media (max-width:640px){
+    #topbar{gap:8px;
+      padding:calc(9px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 9px calc(12px + env(safe-area-inset-left))}
+    .chip{font-size:11px;letter-spacing:.06em;padding:7px 12px;white-space:nowrap;flex:0 0 auto}
+    /* the scene tag is a line of text, not a row of items: block display is
+       what lets the ellipsis work at all */
+    #sceneTag{display:block;max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+    #lang{flex:0 0 auto}
+    #lang button{font-size:11px;padding:5px 10px;white-space:nowrap}
+    /* the bottom of a phone belongs to the home bar and to the hint */
+    #hint{bottom:calc(15px + env(safe-area-inset-bottom));font-size:10.5px;letter-spacing:.06em;
+      padding:7px 13px;max-width:calc(100vw - 28px);text-align:center;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    /* the title card is docked to the bottom of the screen and stacks its
+       two choices: side by side they do not fit in 390 pixels. It needs a
+       width of its own — anchored in a zero-width box, it would otherwise
+       shrink to the width of its longest word. */
+    #gate{width:min(88vw,420px);max-width:88vw;padding:18px 20px 20px;white-space:normal}
+    #gate .g-title{font-size:26px}
+    #gate .g-sub{font-size:10px;letter-spacing:.14em;margin-bottom:12px}
+    #gate .g-opts{flex-direction:column;gap:8px}
+    #gate .gopt{justify-content:flex-start;padding:12px 16px}
+    .spot{font-size:11.5px;padding:7px 12px}
+    /* the stop card becomes a sheet that rises from the bottom edge */
+    #card{top:auto;bottom:0;left:0;right:0;width:auto;
+      max-height:min(78vh,78dvh);border-radius:18px 18px 0 0;
+      transform:translateY(102%);padding:22px 20px 0}
+    #card.on{transform:translateY(0)}
+    #card .ph{max-height:150px}
+    /* The way on is pinned to the bottom of the sheet. A long card scrolls
+       on a phone, and the button that continues the walk was scrolling off
+       with the text — so the journey could only be finished by accident. */
+    #card .next{position:sticky;bottom:0;z-index:2;margin:18px -20px 0;
+      padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:#fff}
+    #qa .bar{padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+    #qa .wrap{padding:0 18px calc(70px + env(safe-area-inset-bottom))}
+    #qa h1{margin-top:34px}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div id="anchors"></div>
+
+<div id="topbar">
+  <button class="chip" id="btn-home" style="display:none">&#8592; <span id="lbl-back">Scene</span></button>
+  <span class="chip" id="sceneTag">Scene 1</span>
+  <div id="lang">
+    <button data-l="en" class="on">EN</button>
+    <button data-l="zh">中文</button>
+  </div>
+</div>
+
+<div id="hint"></div>
+<div class="veil" id="scrim"></div>
+<div id="card"></div>
+
+<div id="qa">
+  <div class="bar">
+    <button class="chip" id="btn-closeqa">&#8592; <span id="lbl-back2">Back to the scene</span></button>
+    <div style="margin-left:auto;display:flex;background:#fff;border:1px solid var(--rule);border-radius:999px;padding:3px">
+      <button data-l="en" class="on">EN</button><button data-l="zh">中文</button>
+    </div>
+  </div>
+  <div class="wrap" id="qaBody"></div>
+</div>
+
+<script type="module">
+let THREE;
+try { THREE = await import('../vendor/three.module.js'); }
+catch (e) { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+
+/* ====================================================================== */
+const CFG = {
+  seed: 11,
+  cell: 5.0,
+  iMin:-16, iMax:16, kMin:-16, kMax:16,
+  base: 8.0, ampB: 5.0, noiseA: 5.0,
+  gradI: 0.22, gradK: 0.16,
+  flatBias: 0.45,     // steps whose field is under this keep no staircase
+  treads: 8,          // steps in one cube of staircase
+  flights: 34,        // flights to cut into the ground
+  flightMin: 5, flightMax: 12,
+  walkers: 160,      /* how many people are in the city; the lane holds fewer */
+  crowdW: 18, crowdVA: 45, crowdVB: 28,   /* the lane the lens sees: across, ahead, behind */
+  crowdPerBlock: 8,     /* how many walkers a 4x4 block of the city holds */
+  crowdStairShare: 0.35,/* the share of the crowd that is on the stairs */
+  walkSpeed: 8.0,
+  fov: 9,           // long lens → near-isometric, like the reference
+  camDist: 430,
+  zoomGate: 1.0, zoomWalk: 0.42,
+  /* Framing on a phone. The lens is long, so how much world fits on the
+     screen is decided by the shape of the window, not by the lens: a tall
+     window squeezed to a phone would otherwise show a two-block slot.
+     These are the world units that must stay visible across the screen,
+     and the aspect at which the phone rule takes over completely.
+
+     How wide the strip is decides how many people are in it. The crowd
+     lives in a lane along her way, and the lens only shows the part of
+     that lane it can see: at 16 units a phone saw a strip about a third
+     of the lane's width, so most of the walkers were walking somewhere
+     the phone could not show. At 20 the strip holds the whole lane's
+     worth of people, and the phone carries the same number on screen as
+     the desktop does. It costs nothing on a wide screen -- the desktop
+     takes its distance from camDist, not from this number -- and the
+     people are a little smaller, which is the trade. */
+  frameWalk: 20, frameGate: 18, frameBlend: 0.55,
+  camLiftCap: 1.8,      // how much extra height the lens may take, in units of the base height
+  camAzPenalty: 60,     // what swinging the lens costs, in units of height
+  camSwing: 3.5,        // how fast the lens swings round
+  camAzRange: 3.2,      // how far the lens may go round looking for a clear line (0 = it may not)
+  camEl: 44,             // how far the lens looks down, in degrees
+  camEase: 3.0          // how fast the height settles
+};
+/* a test harness may override any of these before the page runs */
+if(window.__CFG) for(const k of Object.keys(window.__CFG)) CFG[k]=window.__CFG[k];
+/* the settings are reachable from the console, so a look can be tuned
+   without editing the file and reloading — the difference between one
+   change and twenty */
+window.CFG=CFG;
+
+/* ---- the shape of the screen -------------------------------------- */
+/* Everything about a phone screen is different from a desktop one: it is
+   narrow, it is tall, and it has a home bar at the bottom. The rules
+   below are the ones that follow from that. */
+const COARSE=matchMedia('(pointer:coarse)').matches;
+let NARROW=innerWidth<=640;
+/* 0 on a wide screen, 1 on a phone held upright */
+function blend(){const a=innerWidth/innerHeight;
+  return Math.max(0,Math.min(1,(1-a)/(1-CFG.frameBlend)));}
+/* the safe area cannot be read from JS, but a probe element can be asked
+   how tall it ended up */
+const safeProbe=document.createElement('div');
+safeProbe.style.cssText='position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;'+
+  'pointer-events:none;padding-bottom:env(safe-area-inset-bottom)';
+document.body.appendChild(safeProbe);
+let safeB=0;
+function measureSafe(){safeB=parseFloat(getComputedStyle(safeProbe).paddingBottom)||0;}
+measureSafe();
+
+const PAL = {
+  bg:      0xE7B7A8,
+  block:   0xFFF6EE,
+  stair:   0xFFFBF6,
+  deep:    0xD09B94,
+  gold:    0xE8AC55,
+  glowHot: 0xFFC46A,
+  hat:0xEFE3CC, pack:0xD2554A, top:0x35303A, sleeve:0xF7F4EE,
+  pant:0x7A68A8, pole:0x9A9A94, skin:0xDCB49A, hair:0x332A24
+};
+
+/* ====================================================================== */
+const PHOTO='';
+
+const CONTENT = {
+en: {
+  title:"LYNDRA'S <em>WORLD</em>", tagline:"Two ways to know me",
+  explore:{t:"Explore My World", d:"A walk through the architecture world"},
+  quick:{t:"Quick Access", d:"A one-page introduction"},
+  hintIdle:"Choose where to begin", hintWalk:"Click anywhere to walk to the next stop",
+  hintEnd:"That is the end of the walk — tap ← Back to the scene to return",
+  hintWalkTap:"Tap anywhere to walk to the next stop",
+  me:"You",
+  backScene:"Back to the scene", backSceneShort:"Back",
+  sceneTag:"Scene 1 · The Architecture World", sceneTagShort:"Scene 1",
+  lead:"English major, digging into how information, markets and people connect across borders.",
+  sub:"Shanghai Ocean University · Inha University · Class of 2028",
+  stops:[
+    { label:"About Me", kicker:"About", title:"About Me", qh:"About",
+      body:[
+        "I’m Liu Yue, originally from Inner Mongolia and raised in the Beijing–Hebei region. I’m currently studying English at Shanghai Ocean University — a university with a rather fishy reputation, and a major people occasionally joke is endangered.",
+        "Figuring out what an English major can do beyond the classroom has gradually led me toward a much wider world. I’ve become increasingly interested in how information travels, how markets work, and how institutions and people interact across borders.",
+        "I enjoy digging through scattered information, connecting the dots, and turning random discoveries into something more meaningful. Whether I’m researching an international event or building a content workflow, I find satisfaction in bringing order to chaos.",
+        "To me, understanding global affairs means more than keeping up with headlines. It’s about looking for the connections, underlying logic, and stories behind them. But I don’t want to remain just another person watching current-affairs videos and scrolling through international news websites. I want to find out where a combination of an English major’s language skills and a curiosity about the world might take me."
+      ],
+      rows:[["From","Inner Mongolia · raised in Beijing–Hebei"],
+            ["Studying","English · Shanghai Ocean University"],
+            ["Exploring","International business · global affairs · digital research"]],
+      links:[] },
+
+    { label:"Education", kicker:"Education", title:"My Academic Journey", qh:"Education",
+      body:[
+        "As I mentioned earlier, I grew up between Beijing and Hebei. Well, my time in Beijing was limited to a brief and largely forgettable stint in kindergarten. After that came a 12-year journey of “escaping” Hebei.",
+        "During high school, I also had the “privilege” of surviving a year at Hengshui Experimental High School. Looking back, though, I’m grateful that the experience eventually brought me to Shanghai Ocean University, where I’m now a third-year student.",
+        "Currently, I’m spending my junior year’s first semester on exchange at Inha University in South Korea, taking courses in Business Administration."
+      ],
+      note:"And just like that, my academic journey has taken me from Beijing and Hebei to Shanghai, and now, all the way to South Korea.",
+      rows:[["Beijing & Hebei","12 years of “escaping” Hebei"],
+            ["High school","Hengshui Experimental High School · one year"],
+            ["2023—","Shanghai Ocean University · BA in English"],
+            ["2026 Fall","Inha University, South Korea · Business Administration"]],
+      links:[] },
+
+    { label:"Experience", kicker:"Experience", title:"SMM — Shanghai Metals Market", qh:"Experience",
+      body:["Overseas Business Development at SMM — overseas client development, international conference coordination, and English-language content operations."],
+      blocks:[
+        {h:"01 — Overseas Business Development", items:[
+          "Followed up with approximately 35 qualified international prospects, resulting in 15 customer registrations and conference attendees, representing a conversion rate of approximately 43%."]},
+        {h:"02 — International Cooperation & Conference Coordination", items:[
+          "Liaised with Zambian government institutions, Chinese diaspora associations, and local chambers of commerce to support international partnership development.",
+          "Participated in international guest outreach and conference coordination for the 2026 Africa Critical Minerals Conference (ACM 2026).",
+          "Assisted in corporate and institutional communications, as well as the coordination of sponsor visibility and promotional benefits."]},
+        {h:"03 — Content & Digital Operations", items:[
+          "Planned and produced English-language LinkedIn content to support overseas market promotion.",
+          "Contributed to content planning and production for the conference’s WeChat Official Account, supporting industry information dissemination and audience engagement.",
+          "Developed an SOP for SMM’s nickel pig iron (NPI) price-related LinkedIn posts, standardizing content presentation and publishing workflows."]}
+      ],
+      rows:[["Role","Overseas Business Development"],
+            ["Market","Critical minerals · Africa"],
+            ["Scope","Client development · Conference coordination · English content"]],
+      links:[] },
+
+    { label:"Projects", kicker:"Projects", title:"Things I built", qh:"Projects",
+      body:["Independent work on one side, coursework on the other — both of them are about getting hold of a large amount of scattered information and making it useful."],
+      blocks:[
+        {h:"A — Independent Projects", group:true},
+        {h:"01 — Global Media Hub", items:[
+          "An AI-powered project focused on global news research and content operations.",
+          "Developed an AI-assisted content production SOP, producing 2 original articles and 14 platform-adapted posts.",
+          "Website prototype completed; not yet officially launched."]},
+        {h:"02 — Global Intelligence Hub", items:[
+          "A knowledge base focused on global regions and country research.",
+          "Compiled information on country backgrounds, international affairs, and regional economies.",
+          "Established a GitHub repository with initial research content."]},
+        {h:"B — Academic Projects", group:true},
+        {h:"01 — AI Data Centers & Environmental Impact", items:[
+          "Explored the environmental impact of AI data centers, focusing on water consumption and related social concerns.",
+          "Completed thematic research, a group presentation, and interactive activities."]},
+        {h:"02 — Building Meaningful Connections", items:[
+          "Explored cross-cultural communication between Korean and international students.",
+          "Developed practical proposals, with implementation currently underway."]}
+      ],
+      rows:[["Global Media Hub","AI-assisted research · Content SOP · Web publishing"],
+            ["Global Intelligence Hub","Country research · GitHub knowledge base"],
+            ["Academic","AI & environment · Cross-cultural communication"]],
+      links:[] },
+
+    { label:"Interests", kicker:"Interests & Contact", title:"What’s Next", qh:"Interests",
+      blocks:[
+        {h:"Things I Like to Explore", p:"From international business and global news to market trends and the history of different countries, I’m curious about how the world works. I also enjoy exploring things that may seem unrelated at first but are often connected in ways worth discovering."},
+        {h:"In My Free Time", p:"I usually spend my time reading, hiking, travelling, writing, or getting lost in films and TV shows (Better Call Saul currently holds the top spot). Every now and then, I also find myself spending an unreasonable amount of time on questions that may serve absolutely no practical purpose but are simply too interesting to ignore. (For example, why do most cats in Korea seem to have something against me?)"},
+        {h:"What’s Next", ps:[
+          "I’m determined to move beyond the classroom and explore fields beyond English studies, while keeping English as a tool I’ll continue learning and using throughout my life. I want to gain exposure to real business environments and international markets.",
+          "I’d like to learn more about how businesses operate in different countries and regions, and hopefully get involved in cross-border collaboration, market research, and international communications. More than just following the news or observing things from a distance, I want to develop the ability to investigate issues independently, evaluate information, and turn ideas into practical action. After all, ideas alone don’t get things done.",
+          "I haven’t set a fixed destination for my career just yet. Rather than rushing to figure everything out, I’d prefer to keep learning, gaining experience, and trying new things until I find something I’m genuinely interested in and willing to commit to in the long run.",
+          "For now, my plan is fairly straightforward: make the most of my remaining university years, gain more internship experience, and hopefully find my own little corner in the unpredictable job market of 2028. After a few years of working and saving money, I’d like to identify a field worth pursuing in depth and, if things work out, earn a relevant postgraduate degree on my own terms."
+        ]}
+      ],
+      rows:[["Reading","Hiking · Travelling · Writing · Films & TV"],
+            ["Curiosity","Markets · Country history · How things connect"],
+            ["Looking for","Cross-border work · Market research · International communications"]],
+      links:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"],
+        ["Media Hub","../index.html"],["Dashboard","../dashboard.html"]] }
+  ],
+  qaExtra:[
+    {h:"Contact", kv:[{k:"Email",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
+      {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
+      cta:[["Email","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"],
+        ["Media Hub","../index.html"],["Dashboard","../dashboard.html"]]}
+  ]
+},
+zh: {
+  title:"刘悦的<em>世界</em>", tagline:"两种认识我的方式",
+  explore:{t:"探索我的世界", d:"在建筑世界里走一段路"},
+  quick:{t:"快速了解", d:"一页读完我的背景"},
+  hintIdle:"选一个入口", hintWalk:"点击画面，走到下一个节点",
+  hintEnd:"走到终点了 —— 点左上角「回到场景」回去",
+  hintWalkTap:"点一下画面，走到下一个节点",
+  me:"你",
+  backScene:"回到场景", backSceneShort:"返回",
+  sceneTag:"场景一 · 建筑世界", sceneTagShort:"场景一",
+  lead:"英语专业，把零散的信息挖成有用的知识。",
+  sub:"上海海洋大学 · 仁荷大学交换 · 2028 届",
+  stops:[
+    { label:"关于我", kicker:"关于", title:"关于我", qh:"关于我",
+      body:[
+        "我是刘悦，来自内蒙古，成长在京冀，目前在沪上著名的钓鱼大学就读濒危专业英语。",
+        "在摸索英专生生存之道途中，逐渐逃脱出课本知识的禁锢，将日常接触处理的信息拓展到了更广阔的国际领域，关注信息、市场、制度与不同社会主体之间的跨国联系，探索国际商务、全球事务与数字研究的交叉地带。",
+        "我喜欢从纷杂的信息中寻找线索、梳理脉络，并尝试把零散的发现组织成有价值的知识。无论是研究一个国际事件，还是搭建一套内容工作流，我都享受从混乱走向清晰的过程。",
+        "对我而言，理解全球事务不只是追踪新闻与事件，更是不断寻找表象背后的联系、逻辑与答案。我也不满足于停留在键政一个被人反感的阶段，我想试试，英专生的 buff 叠加，泡在时政 up 主的视频和各国 times 新闻网站能把我带到哪里。"
+      ],
+      rows:[["来自","内蒙古 · 成长于京冀"],
+            ["在读","英语 · 上海海洋大学"],
+            ["在探索","国际商务 · 全球事务 · 数字研究"]],
+      links:[] },
+
+    { label:"教育", kicker:"教育", title:"求学轨迹", qh:"求学轨迹",
+      body:[
+        "前面说到我生长于京冀，其实在京只有幸经历过一段没什么记忆存在的幼儿园时光，之后踏上了 12 年的“逃离”河北的旅程，仅在周末反向通勤回北京的家。",
+        "高中还“有幸”在衡水实验中学存活了一年。但也感谢它把我带到了上海海洋大学，目前大三在读。",
+        "大三上学期也就是现在，人在韩国仁荷大学交换，专业工商管理方向。"
+      ],
+      note:"至此，求学地图从京冀一路延伸到了上海，再漂到了韩国。",
+      rows:[["京冀","12 年的“逃离”河北"],
+            ["高中","衡水实验中学 · 一年"],
+            ["2023—","上海海洋大学 · 英语文学学士"],
+            ["2026 秋","韩国仁荷大学 · 工商管理"]],
+      links:[] },
+
+    { label:"实习", kicker:"实习", title:"SMM 上海有色金属市场", qh:"实习经历",
+      body:["参与公司海外市场拓展与国际业务运营，围绕海外客户开发、国际会议协调及英文内容运营开展工作。"],
+      blocks:[
+        {h:"01 — 海外市场开发", items:[
+          "跟进约 35 位有效海外潜在客户，推动 15 位客户完成注册并参会。潜在客户转化率约 43%。"]},
+        {h:"02 — 国际合作与会议协调", items:[
+          "对接赞比亚当地政府机构、华人社团及商会等组织，协助拓展国际合作渠道。",
+          "参与 2026 年非洲关键矿产大会（ACM2026）的国际嘉宾邀约及会议协调。",
+          "协助推进企业及机构沟通、赞助商宣传权益协调等工作。"]},
+        {h:"03 — 内容与数字化运营", items:[
+          "负责部分英文 LinkedIn 内容的策划与制作，支持海外市场推广。",
+          "参与会议微信公众号内容策划与制作，支持行业信息传播及用户触达。",
+          "搭建 SMM 镍生铁（NPI）价格类 LinkedIn 内容发布 SOP，规范内容呈现与发布流程。"]}
+      ],
+      rows:[["岗位","海外市场开发"],
+            ["市场","关键矿产 · 非洲"],
+            ["范围","客户开发 · 会议协调 · 英文内容"]],
+      links:[] },
+
+    { label:"项目", kicker:"项目", title:"我做过的东西", qh:"我做过的东西",
+      body:["一边是自己做的项目，一边是课堂上的课题 —— 两边都在做同一件事：把大量散落的信息拿到手，再让它变得有用。"],
+      blocks:[
+        {h:"A — 自主项目", group:true},
+        {h:"01 — 跨平台双语时事观察（Global Media Hub）", items:[
+          "AI 驱动的全球新闻研究与内容运营项目。",
+          "建立 AI 内容生产 SOP，完成 2 篇原创文章及 14 篇平台适配内容。",
+          "已完成网站原型，尚未正式上线。"]},
+        {h:"02 — 云端大脑情报库（Global Intelligence Hub）", items:[
+          "全球区域与国家信息研究知识库。",
+          "整理国家背景、国际时事及区域经济信息。",
+          "已建立 GitHub 仓库并完成部分内容。"]},
+        {h:"B — 学术项目", group:true},
+        {h:"01 — AI 数据及其对环境的影响", items:[
+          "研究 AI 数据中心的水资源消耗、环境影响及社会争议。",
+          "完成专题研究、小组展示与互动活动设计。"]},
+        {h:"02 — 跨文化交流与连接", items:[
+          "探索韩国学生与国际学生之间的跨文化交流。",
+          "给出具体方案，方案落地在推进中。"]}
+      ],
+      rows:[["Global Media Hub","AI 辅助研究 · 内容 SOP · 网站发布"],
+            ["Global Intelligence Hub","国家研究 · GitHub 知识库"],
+            ["学术项目","AI 与环境 · 跨文化交流"]],
+      links:[] },
+
+    { label:"兴趣", kicker:"兴趣与联系", title:"我要往哪里走", qh:"我要往哪里走",
+      blocks:[
+        {h:"大量时间花在", p:"从国际商业到世界各地的新闻，从市场变化到不同国家的历史。我喜欢了解这个世界如何运转，也喜欢研究那些看起来毫无关联、实际上彼此联系的事情。"},
+        {h:"空闲时间", p:"大概会时在读书、徒步、旅行、写东西、沉迷影视作品（风骚律师在我这第一）。偶尔也会花时间在一些不知道有什么用、但就是很好奇的问题。（比如为什么大部分小韩的猫不理我）"},
+        {h:"下个阶段", ps:[
+          "我会坚定的走出研究英语相关的课堂（但会将它作为一门工具一生学习），接触更多真实的商业环境和国际市场。",
+          "我想多走进不同国家和地区，了解当地的商业环境和市场运作，也希望有机会参与跨境合作、市场研究和国际传播相关的工作。比起只关注新闻和表面的信息，我更想逐渐学会独立研究问题、判断信息，并把想法真正落实到实践中。最主要的不能空想。",
+          "目前还没有给自己设定一个特别固定的职业终点。比起急着确定答案，我更想通过学习、实践和不断尝试，找到真正感兴趣、也愿意长期投入的方向。初步想法是先通过所剩无几的大学时光中再积累一些实习经验，争取在未知的风云变化的 28 年就业市场中先找到一个萝卜坑。在积攒几年经历和金钱之后，找到余生可能专注的领域，靠自己去取得相关转的研究生学位。"
+        ]}
+      ],
+      rows:[["在读","读书 · 徒步 · 旅行 · 写东西 · 影视"],
+            ["好奇心","市场 · 各国历史 · 事物之间怎么连起来"],
+            ["想做的事","跨境合作 · 市场研究 · 国际传播"]],
+      links:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"],
+        ["Media Hub","../index.html"],["Dashboard","../dashboard.html"]] }
+  ],
+  qaExtra:[
+    {h:"联系", kv:[{k:"邮箱",v:"qiqiuu776@gmail.com"},{k:"LinkedIn",v:"linkedin.com/in/lyndraliu"},
+      {k:"Substack",v:"yuelyndraliu.substack.com"},{k:"X",v:"x.com/qiqiuu77"}],
+      cta:[["邮箱","mailto:qiqiuu776@gmail.com"],["LinkedIn","https://linkedin.com/in/lyndraliu"],
+        ["Substack","https://yuelyndraliu.substack.com"],["X","https://x.com/qiqiuu77"],
+        ["Media Hub","../index.html"],["Dashboard","../dashboard.html"]]}
+  ]
+}};
+let LANG='en';
+const T=()=>CONTENT[LANG];
+
+/* ====================================================================== */
+/* RENDERER — perspective, long lens, fog now works (ortho + fog = wash)   */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+/* Quality follows the screen. The stutter was never caused by pixels — it
+   was backdrop-filter, a shadow map and per-frame layout. But a phone has
+   a small screen and a large pixel ratio at the same time: 3× on 390
+   pixels is 1.3 million pixels of 3D, every frame. The phone gets a lower
+   ceiling — still sharp, but a slideshow is not. */
+const DPR_CAP=(innerWidth<=820)?1.6:2;
+let DPR=Math.min(window.devicePixelRatio||1, DPR_CAP);
+renderer.setPixelRatio(DPR);
+/* No shadow map. The architecture never moves, so sun occlusion is baked into
+   the instance colours at build time — one less full geometry pass per frame. */
+renderer.shadowMap.enabled=false;
+renderer.toneMapping=THREE.NoToneMapping;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(PAL.bg);
+scene.fog=new THREE.Fog(PAL.bg, 260, 480);
+
+const camera=new THREE.PerspectiveCamera(CFG.fov, 1, 1, 900);
+const camTarget=new THREE.Vector3(0,10,-6);
+/* the lens lift is a separate, smoothed value: the solver below answers
+   a yes/no question about the terrain, and its answer flips from one frame
+   to the next as she walks past a step. Lifting the camera instantly on
+   every flip is what read as a stutter — the whole scene jumps. */
+let camLift=0;
+/* where the lens stands, as an angle in the ground plane. It is allowed
+   to move: when a building stands between the camera and her, the answer
+   is to look from another side, not to climb until the shot is a map. */
+let camAz=Math.PI*0.25;
+/* The angle the viewer wants the lens to stand at. It starts where the lens
+   already is. Until somebody drags, the lens is free to sweep the circle on
+   its own, exactly as before; after a touch-drag it stays near this angle
+   and only moves when the ground would hide her from there. */
+let azUser=camAz, azLocked=false;
+/* how far the viewer has tilted the lens, in degrees */
+let elUser=0;
+const AZ_ALL=[0,0.52,-0.52,1.05,-1.05,1.57,-1.57,2.09,-2.09,2.62,-2.62,3.14,-3.14];
+
+const camDir=new THREE.Vector3(1,1,1).normalize();
+const camDirWalk=new THREE.Vector3(0.42,1.25,0.42).normalize();
+let zoom=CFG.zoomGate, zoomTarget=CFG.zoomGate;
+/* How much world has to fit across the screen. On a wide screen the old
+   distance stands; on a phone the camera pulls back until a fixed number
+   of world units is visible across the width, because the long lens would
+   otherwise squeeze the city into a two-block slot. */
+function frameUnits(kind){
+  const a=innerWidth/innerHeight;
+  const ref=(kind==='gate')?CFG.zoomGate:CFG.zoomWalk;
+  const H=(kind==='gate'?CFG.frameGate:CFG.frameWalk)*(zoom/ref);
+  const Dp=H/(2*Math.tan(CFG.fov*Math.PI/360)*a);   // what the phone needs
+  const Dl=CFG.camDist*zoom*(kind==='gate'?1:0.85); // what the wide screen had
+  const s=blend();
+  return Dl+(Dp-Dl)*s;
+}
+
+/* bright, pink, airy — but with enough directional contrast to keep the
+   cubes from flattening into one tone */
+scene.add(new THREE.AmbientLight(0xFFF4EC, 2.20));
+const sun=new THREE.DirectionalLight(0xFFF2E4,0.85);
+sun.position.set(60,90,40);
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xF9AAB5,0.28);
+fill.position.set(-40,20,-20);
+scene.add(fill);
+const SUN_DIR=new THREE.Vector3(60,90,40).normalize();
+
+/* ====================================================================== */
+/* WORLD                                                                    */
+function hash2(i,k){
+  let h=(i|0)*374761393+(k|0)*668265263+CFG.seed*1013904223;
+  h=(h^(h>>>13))*1274126177;
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+function vnoise(i,k,scale){
+  const fi=i/scale, fk=k/scale;
+  const i0=Math.floor(fi), k0=Math.floor(fk);
+  const tx=fi-i0, tz=fk-k0;
+  const u=tx*tx*(3-2*tx), v=tz*tz*(3-2*tz);
+  const a=hash2(i0,k0), b=hash2(i0+1,k0), c=hash2(i0,k0+1), d=hash2(i0+1,k0+1);
+  return (a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v;
+}
+const S=CFG.cell;
+/* the city is drawn from a seed, so it is the same city every time you
+   open it — and so a change can be compared against the last one */
+let _seed=(CFG.seed*2654435761)>>>0;
+function rnd(){ _seed=(_seed*1664525+1013904223)>>>0; return _seed/4294967296; }
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const K=(i,k)=>i+','+k;
+
+const GI0=CFG.iMin,GI1=CFG.iMax,GK0=CFG.kMin,GK1=CFG.kMax;
+const H=new Map();     // the level of every column, in whole cubes
+/* --- 1. the ground: broad terraces running downhill, with no step
+   anywhere bigger than one cube --- */
+for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+  const h=CFG.base + CFG.ampB*vnoise(i,k,CFG.noiseA)
+          - CFG.gradI*(i-GI0) - CFG.gradK*(k-GK0);
+  H.set(K(i,k), Math.round(h));
+}
+(function settleGround(){
+  const get=(i,k)=> H.has(K(i,k))? H.get(K(i,k)) : null;
+  for(let pass=0; pass<40; pass++){
+    let changed=false;
+    for(let k=GK0;k<=GK1;k++) for(let i=GI0;i<=GI1;i++){
+      const v=get(i,k); let lo=-1e9, hi=1e9;
+      for(const d of DIRS){
+        const nv=get(i+d[0],k+d[1]); if(nv==null) continue;
+        if(nv-1>lo) lo=nv-1;
+        if(nv+1<hi) hi=nv+1;
+      }
+      let best=v, bestBad=1e9;
+      for(let cand=lo-2; cand<=hi+2; cand++){
+        let bad=0;
+        for(const d of DIRS){
+          const nv=get(i+d[0],k+d[1]); if(nv==null) continue;
+          bad+=Math.max(0, Math.abs(cand-nv)-1);
+        }
+        const pen=bad*10 + Math.abs(cand-v);
+        if(pen<bestBad){ bestBad=pen; best=cand; }
+      }
+      if(best!==v){ H.set(K(i,k),best); changed=true; }
+    }
+    if(!changed) break;
+  }
+  let mn=1e9; for(const v of H.values()) if(v<mn) mn=v;
+  if(mn<1) for(const [kk,v] of H) H.set(kk, v+(1-mn));
+})();
+function heightAt(i,k){ return H.has(K(i,k))? H.get(K(i,k)) : 0; }
+
+/* --- 2. THE FLIGHTS. A run of columns cut into the ground, each one cube
+   lower than the one before, with a staircase fitted into each step. These
+   are the broad bands of steps in the picture, and the only way down from
+   one terrace to the next: the ground steps down by a cube, and a staircase
+   is fitted into that step, so a walker can take it instead of falling. --- */
+const RISER=S/CFG.treads;      // one tread: how high it is, and how deep
+const TREADW=S/CFG.treads;
+const fdir=new Map();           // K(i,k) -> the way the stair in it climbs
+const flights=[];
+{
+  const cand=[];
+  for(let i=GI0+2;i<=GI1-2;i++) for(let k=GK0+2;k<=GK1-2;k++) cand.push([i,k]);
+  for(let n=cand.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
+    const t=cand[n]; cand[n]=cand[m]; cand[m]=t; }
+  for(const [i0,k0] of cand){
+    if(flights.length>=CFG.flights) break;
+    for(const d of DIRS){
+      const L=CFG.flightMin+Math.floor(rnd()*(CFG.flightMax-CFG.flightMin+1));
+      const cells=[]; let ok=true;
+      for(let j=0;j<L;j++){
+        const c=[i0+d[0]*j, k0+d[1]*j];
+        if(c[0]<=GI0||c[0]>=GI1||c[1]<=GK0||c[1]>=GK1){ ok=false; break; }
+        if(fdir.has(K(c[0],c[1]))){ ok=false; break; }
+        cells.push(c);
+      }
+      if(!ok) continue;
+      /* two flights must not crowd each other: the ground beside a flight
+         has to be able to close up against it, and it cannot do that if the
+         other side is already a flight */
+      {
+        const mine=new Set(cells.map(c=>K(c[0],c[1])));
+        let crowd=false;
+        for(const c of cells){
+          for(const dd of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+            const kk=K(c[0]+dd[0],c[1]+dd[1]);
+            if(mine.has(kk)) continue;
+            if(fdir.has(kk)) crowd=true;
+          }
+        }
+        if(crowd) continue;
+      }
+      /* it must begin on a terrace of its own level, and land not too far
+         from where the ground already is */
+      const up=[i0-d[0], k0-d[1]];
+      const dn=[cells[L-1][0]+d[0], cells[L-1][1]+d[1]];
+      const b0=heightAt(up[0],up[1]);
+      if(!b0) continue;
+      if(b0-L<2) continue;                 // it must not run below the ground
+      if(Math.abs(heightAt(dn[0],dn[1])-(b0-L))>2) continue;
+      for(let j=0;j<L;j++){
+        H.set(K(cells[j][0],cells[j][1]), b0-1-j);
+        fdir.set(K(cells[j][0],cells[j][1]), [-d[0],-d[1]]);
+      }
+      H.set(K(up[0],up[1]), b0);
+      H.set(K(dn[0],dn[1]), b0-L);
+      flights.push({cells, d});
+      break;
+    }
+  }
+}
+/* the ground closes up around the flights */
+(function settleAroundFlights(){
+  /* cells whose height is already right and must never be moved again: the
+     flight itself, and the terraces it begins from and lands on. Everything
+     else is projected onto the rule about neighbours with these taken as
+     fixed — the reference's way of it: cut the flight, then put the pile
+     about it right, never the flight itself. (Before, the landings were
+     free to drift in a later pass, which left stair bands hanging in the
+     air at both ends — the "floating stairs" look.) */
+  const locked=new Set();
+  for(const f of flights){
+    for(const c of f.cells) locked.add(K(c[0],c[1]));
+    const a=f.cells[0], b=f.cells[f.cells.length-1];
+    locked.add(K(a[0]-f.d[0], a[1]-f.d[1]));   // the terrace it begins from
+    locked.add(K(b[0]+f.d[0], b[1]+f.d[1]));   // the terrace it lands on
+  }
+  const project=(passes)=>{
+    for(let pass=0; pass<passes; pass++){
+      let changed=false;
+      for(let k=GK0;k<=GK1;k++) for(let i=GI0;i<=GI1;i++){
+        if(locked.has(K(i,k))) continue;
+        const v=heightAt(i,k); let lo=-1e9, hi=1e9;
+        for(const d of DIRS){
+          const nv=heightAt(i+d[0],k+d[1]); if(!nv) continue;
+          if(nv-1>lo) lo=nv-1;
+          if(nv+1<hi) hi=nv+1;
+        }
+        let best;
+        if(lo>hi) best=Math.round((lo+hi)/2);
+        else best=Math.min(Math.max(v,lo),hi);
+        if(best!==v){ H.set(K(i,k),best); changed=true; }
+      }
+      if(!changed) break;
+    }
+  };
+  project(80);
+  /* the ground beside a flight is brought up to the level of the flight's
+     TOP tread, not its base. A stair standing on a floor with air past its
+     sides reads as a band of ribs hanging in the air; brought up to the
+     top, the flight is cut into a wall with a face on either side — which
+     is how the reference cuts its flights into the pile */
+  for(const f of flights){
+    for(const c of f.cells){
+      const d=fdir.get(K(c[0],c[1]));
+      const perp=[-d[1],d[0]];
+      const h=heightAt(c[0],c[1])+1;        // the level the treads reach
+      for(const w of [-1,1]){
+        const i=c[0]+perp[0]*w, k=c[1]+perp[1]*w;
+        if(i<GI0||i>GI1||k<GK0||k>GK1) continue;
+        if(locked.has(K(i,k))) continue;
+        H.set(K(i,k), h); locked.add(K(i,k));
+      }
+    }
+  }
+  project(80);
+  let mn=1e9; for(const v of H.values()) if(v<mn) mn=v;
+  if(mn<1) for(const [kk,v] of H) H.set(kk, v+(1-mn));
+})();
+/* --- 3. and where the ground steps down by a cube outside a flight, a
+   staircase is fitted into that step as well. Only where the ground on
+   both sides of it stands at least as high as its base: past that, the
+   treads would overhang a drop and read as floating. --- */
+for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+  if(fdir.has(K(i,k))) continue;
+  const h=heightAt(i,k); if(h<1) continue;
+  const upX=heightAt(i-1,k)===h+1, upZ=heightAt(i,k-1)===h+1;
+  if(!upX && !upZ) continue;
+  /* a slow field decides which steps keep their stair, so the staircases
+     come in bands rather than speckling the whole city */
+  if(vnoise(i*0.55,k*0.55,4.3)<CFG.flatBias) continue;
+  /* the stair climbs toward the taller column; its two flanks are the
+     columns on either side of that climb, and they must support it; and
+     the ground past its foot must not be a wall — a stair boxed in at
+     both ends is a stair to nowhere */
+  const sideOKx=heightAt(i,k-1)>=h && heightAt(i,k+1)>=h && heightAt(i+1,k)<=h;
+  const sideOKz=heightAt(i-1,k)>=h && heightAt(i+1,k)>=h && heightAt(i,k+1)<=h;
+  let d=null;
+  if(upX && sideOKx) d=[-1,0];
+  else if(upZ && sideOKz) d=[0,-1];
+  if(!d) continue;
+  fdir.set(K(i,k), d);
+}
+/* the top of a cell: the flat one, or the head of the stair in it */
+function topAt(i,k){
+  const h=heightAt(i,k);
+  if(!h) return 0;
+  return h + (fdir.has(K(i,k))?1:0);
+}
+/* The same thing in a flat array. The camera has to look at a few
+   thousand columns every frame, and asking a Map with a string key that
+   many times is slow enough to show. */
+const TW=GI1-GI0+3, TH=GK1-GK0+3;
+const TOP=new Float32Array(TW*TH);
+{
+  for(let i=GI0-1;i<=GI1+1;i++) for(let k=GK0-1;k<=GK1+1;k++){
+    const h=heightAt(i,k);
+    TOP[(i-GI0+1)*TH+(k-GK0+1)] = h ? h+(fdir.has(K(i,k))?1:0) : 0;
+  }
+}
+function topFast(i,k){
+  const x=i-GI0+1, y=k-GK0+1;
+  if(x<0||y<0||x>=TW||y>=TH) return 0;
+  return TOP[x*TH+y];
+}
+/* the surface under a point: the flat top, or the tread of a staircase */
+function surfaceAt(x,z){
+  const i=Math.floor(x/S), k=Math.floor(z/S);
+  const h=heightAt(i,k);
+  if(!h) return 0;
+  const d=fdir.get(K(i,k));
+  if(!d) return h*S;
+  const along=(d[0]>0)? (x-i*S) : (d[0]<0)? ((i+1)*S-x)
+             : (d[1]>0)? (z-k*S) : ((k+1)*S-z);
+  let t=Math.floor(along/TREADW);
+  if(t<0) t=0; if(t>CFG.treads-1) t=CFG.treads-1;
+  return h*S + (t+1)*RISER;
+}
+/* how many stair treads are not joined to the ground beside them: a flight
+   whose sides are more than a cube away hangs in the air */
+function looseSteps(){
+  let n=0;
+  for(const f of flights){
+    for(const c of f.cells){
+      const d=fdir.get(K(c[0],c[1]));
+      const h=heightAt(c[0],c[1])+1;      // the top tread is the surface
+      const perp=[-d[1],d[0]];
+      for(const w of [-1,1]){
+        const nh=heightAt(c[0]+perp[0]*w, c[1]+perp[1]*w);
+        if(!nh || Math.abs(nh-h)>1) n++;
+      }
+    }
+  }
+  return n;
+}
+/* Is anything standing between the lens and her? The line is marched in
+   world steps, not in fractions of its length: right beside her the line
+   crosses a whole cell in a sliver of its length, and stepping over that
+   sliver is how a block could stand in front of her and go unnoticed.
+   `skip` is the cell she is standing in — that is not a blocker. */
+let lastBlocker=null;
+let lastNeed=null;
+function blockedTo(tx,ty,tz,skip,margin){
+  const dx=tx-camera.position.x, dy=ty-camera.position.y, dz=tz-camera.position.z;
+  const horiz=Math.hypot(dx,dz);
+  const n=Math.max(24, Math.ceil(horiz/(S*0.2)));
+  for(let i=1;i<n;i++){
+    const t=i/n;
+    const px=camera.position.x+dx*t, py=camera.position.y+dy*t, pz=camera.position.z+dz*t;
+    const gi=Math.floor(px/S), gk=Math.floor(pz/S);
+    if(skip && gi===skip[0] && gk===skip[1]) continue;
+    if(topFast(gi,gk)*S > py+margin){
+      lastBlocker={gi,gk,th:topFast(gi,gk)*S,py,t,
+        dist:+Math.hypot(px-camera.position.x,pz-camera.position.z).toFixed(1),
+        hx:+hiker.position.x.toFixed(1),hz:+hiker.position.z.toFixed(1)};
+      return true;
+    }
+  }
+  lastBlocker=null;
+  return false;
+}
+
+/* where she is on the screen, in pixels */
+function herScreen(){
+  const v=hiker.position.clone().project(camera);
+  return ((v.x*0.5+0.5)*innerWidth).toFixed(0)+','+((-v.y*0.5+0.5)*innerHeight).toFixed(0);
+}
+/* the real test of a stair: its top tread must meet a floor at the level
+   it climbs to, and the ground past its foot must not rise into it. A
+   stair failing either hangs in the air at one end — the look the
+   reference never has, because it cuts its stairs into walls that exist */
+function stairEnds(){
+  let bad=0;
+  for(const [kk,dir] of fdir){
+    const [i,k]=kk.split(',').map(Number);
+    const h=heightAt(i,k);
+    const hiN=heightAt(i+dir[0],k+dir[1]);
+    const loN=heightAt(i-dir[0],k-dir[1]);
+    if(hiN!==h+1) bad++;          // nothing at the top to step onto
+    if(loN>h) bad++;              // a wall where the foot should be
+  }
+  return bad;
+}
+/* and a check on a way, the way the reference makes: every foot must stand
+   on a surface, or the way is no way */
+function badFeet(pts){
+  let bad=0;
+  for(const p of pts){
+    const s=surfaceAt(p.x,p.z);
+    if(Math.abs(p.y-s)>RISER*1.3) bad++;
+  }
+  return bad;
+}
+
+/* ---- baked sun occlusion (replaces the runtime shadow map) ---- */
+/* the shadow is warm, not grey: multiply by a rose, not by a number */
+const SHADOW=new THREE.Color(0.82,0.74,0.72);
+const LIT=new THREE.Color(1,1,1);
+function sunShade(i,k,l){
+  let x=(i+0.5)*S, y=(l+1)*S, z=(k+0.5)*S;
+  for(let s=1;s<=9;s++){
+    const step=s*0.55*S;
+    x+=SUN_DIR.x*step; y+=SUN_DIR.y*step; z+=SUN_DIR.z*step;
+    const ci=Math.floor(x/S), ck=Math.floor(z/S), cl=Math.floor(y/S);
+    if(topAt(ci,ck)>cl) return SHADOW;
+  }
+  return LIT;
+}
+
+const cubes=[], glows=[], golds=[];
+function push(x,y,z,sx,sy,sz,col){ cubes.push({x,y,z,sx,sy,sz,col}); }
+function tint(base,v){ const c=new THREE.Color(base);
+  if(v && v.isColor) c.multiply(v); else c.multiplyScalar(v); return c; }
+/* the colour of a block: its own tint, times the warm shadow it stands in */
+function cubeCol(base,v,i,k,l){ return tint(base, v).multiply(sunShade(i,k,l)); }
+
+for(let i=GI0;i<=GI1;i++){
+  for(let k=GK0;k<=GK1;k++){
+    const h=heightAt(i,k);
+    if(h<1) continue;
+    const cx=i*S, cz=k*S;
+    const w=0.995;
+    /* and here and there a room cut into the top of a column, with a warm
+       light in it — the reference's orange interiors */
+    const room = !fdir.has(K(i,k)) && h>=3 && hash2(i*13+7,k*17+3)<0.030;
+    /* the solid part of the column */
+    for(let l=0;l<(room? h-1 : h);l++){
+      const ao=0.82+0.18*(l/Math.max(1,h-1));
+      const v=ao*(0.97+0.03*vnoise(i*3+l,k*3,2)+0.03*vnoise(i,k,5.1));
+      push(cx, l*S+S/2, cz, S*w, S, S*w, cubeCol(0xFFFDFB, v, i,k,l));
+    }
+    /* and the staircase standing on it, if this column carries one:
+       a flight of treads climbing from the low edge to the high edge, so
+       the drop of one cube is walked down, not jumped */
+    const dir=fdir.get(K(i,k));
+    if(dir){
+      for(let t=0;t<CFG.treads;t++){
+        const th=S/CFG.treads;
+        const topY=h*S+(t+1)*th;
+        const off=(t+0.5)*TREADW;
+        const v=0.97+0.03*vnoise(i*3+t,k*3,2);
+        if(dir[0]>0)      push(cx+off, topY-th/2, cz,        TREADW, th, S*w, cubeCol(0xFFFDFB,v,i,k,h));
+        else if(dir[0]<0) push(cx+S-off, topY-th/2, cz,     TREADW, th, S*w, cubeCol(0xFFFDFB,v,i,k,h));
+        else if(dir[1]>0) push(cx, topY-th/2, cz+off,        S*w, th, TREADW, cubeCol(0xFFFDFB,v,i,k,h));
+        else              push(cx, topY-th/2, cz+S-off,     S*w, th, TREADW, cubeCol(0xFFFDFB,v,i,k,h));
+      }
+    }
+    if(room){
+      golds.push({x:cx,y:(h-0.72)*S,z:cz,s:S*0.78});
+      golds.push({x:cx,y:(h-0.72)*S+S*0.46,z:cz,s:S*0.48});
+    }
+    /* a lit lantern on top of a column now and then */
+    else if(hash2(i*7,k*11)<0.010 && h>=3 && !fdir.has(K(i,k))){
+      golds.push({x:cx,y:topAt(i,k)*S+S*0.18,z:cz,s:S*0.30});
+    }
+  }
+}
+
+/* instanced meshes — the box carries its own vertex colours so that every
+   top face reads cream and every side face reads salmon, exactly like the
+   reference, regardless of how the light falls */
+const geo=new THREE.BoxGeometry(1,1,1);
+{
+  const nrm=geo.attributes.normal, pos=geo.attributes.position;
+  const cols=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    const ny=nrm.getY(i);
+    let r,g,b;
+    if(ny>0.5){ r=1.000; g=0.920; b=0.850; }        // top -> cream
+    else if(ny<-0.5){ r=0.800; g=0.550; b=0.500; }  // underside -> deep rose
+    else { r=1.000; g=0.775; b=0.690; }             // sides -> salmon
+    /* these are the colours you see, so they are written in sRGB — three.js
+       works in linear light and would otherwise wash them out */
+    const c=new THREE.Color().setRGB(r,g,b,THREE.SRGBColorSpace);
+    cols[i*3]=c.r; cols[i*3+1]=c.g; cols[i*3+2]=c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols,3));
+}
+const mesh=new THREE.InstancedMesh(geo,
+  new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true}),cubes.length);
+mesh.castShadow=false; mesh.receiveShadow=false;
+const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v3=new THREE.Vector3(), sc=new THREE.Vector3();
+cubes.forEach((c,n)=>{
+  v3.set(c.x,c.y,c.z); sc.set(c.sx,c.sy,c.sz);
+  m4.compose(v3,q.identity(),sc); mesh.setMatrixAt(n,m4); mesh.setColorAt(n,c.col);
+});
+mesh.instanceMatrix.needsUpdate=true;
+if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+scene.add(mesh);
+
+if(golds.length){
+  const gMesh=new THREE.InstancedMesh(geo,
+    new THREE.MeshBasicMaterial({color:PAL.glowHot}),golds.length);
+  golds.forEach((g,n)=>{ v3.set(g.x,g.y,g.z); sc.set(g.s,g.s,g.s); m4.compose(v3,q.identity(),sc); gMesh.setMatrixAt(n,m4); });
+  gMesh.instanceMatrix.needsUpdate=true; scene.add(gMesh);
+}
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:PAL.deep}));
+ground.rotation.x=-Math.PI/2; ground.position.y=-0.7; ground.receiveShadow=false; scene.add(ground);
+
+/* ====================================================================== */
+/* THE CROWD — everyone is the hiker (hat / red pack / black top / purple)   */
+/* soft contact shadow texture, shared by the protagonist and the crowd */
+const blobTex=(()=>{
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,2,32,32,30);
+  gr.addColorStop(0,'rgba(120,70,70,.42)'); gr.addColorStop(1,'rgba(120,70,70,0)');
+  g.fillStyle=gr; g.fillRect(0,0,64,64);
+  const t=new THREE.CanvasTexture(c); t.needsUpdate=true; return t;
+})();
+const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
+
+/* ---- the crowd: every walker is a skeleton, solved every frame --------
+   Four instanced capsules per walker (thigh, shin, upper arm, forearm),
+   so the joints can be placed by two-bone IK instead of swung like a
+   pendulum on a body that moves by itself. The unit capsule is one unit
+   long; the instance scale gives it its length. */
+const N=CFG.walkers;             /* the same number of people on a phone */
+const FIG_H=1.30;                 /* the figure's height, world units */
+/* The body parts are drawn to fit the skeleton, not the other way round.
+   The geometry is the same as the protagonist's local parts (a torso of
+   0.46, a head of 0.21, a hat of 0.42 across), and each one is scaled and
+   hung at its own height so that it lands where the IK put the joint it
+   belongs to.  When one scale was used for all of them the torso came out
+   as long as the leg and reached down to the ankle: the head was inside
+   it, the arms were inside it, and the legs were inside it -- so from the
+   lens the crowd was a field of hat discs, and the walk could not be seen
+   at all.  Now: the torso sits on the hips, the head is clear above it,
+   the arms and legs are outside it, and the hat is a hat. */
+const PART=2.0;                  /* the protagonist's parts are drawn at twice their size */
+const P_TORSO=0.62, P_HEAD=0.66, P_HAT=0.58, P_PACK=0.55, P_SHADOW=0.42;
+const CROWD_TOP=[PAL.top,PAL.deep,PAL.pant,PAL.pack,PAL.gold];
+const CROWD_PACK=[PAL.pack,PAL.deep,PAL.gold,PAL.glowHot,PAL.top];
+const torsoGeo=new THREE.CapsuleGeometry(0.10,0.26,4,8);
+const headGeo=new THREE.SphereGeometry(0.105,8,6);
+const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,12);
+const packGeo=new THREE.BoxGeometry(0.26,0.30,0.13);
+const limbGeo=new THREE.CapsuleGeometry(0.05,0.9,3,6);
+const mkMat=c=>new THREE.MeshLambertMaterial({color:c});
+const mHat=new THREE.InstancedMesh(hatGeo,mkMat(PAL.hat),N);
+const mHead=new THREE.InstancedMesh(headGeo,mkMat(PAL.skin),N);
+const mTorso=new THREE.InstancedMesh(torsoGeo,mkMat(0xffffff),N);
+const mPack=new THREE.InstancedMesh(packGeo,mkMat(0xffffff),N);
+const mThigh=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
+const mShin=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
+const mUpper=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
+const mFore=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
+const mShadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05,1.05),blobMat,N);
+mShadow.renderOrder=3;
+for(const m of [mHat,mHead,mTorso,mPack,mThigh,mShin,mUpper,mFore,mShadow]){
+  m.castShadow=false; m.receiveShadow=false; scene.add(m);
+}
+const crowd=[];   // filled in once the routes exist (see below)
+{
+  const far=new THREE.Vector3(0,-9999,0);
+  const one=new THREE.Vector3(1,1,1);
+  for(let n=0;n<N;n++){
+    for(const [m,idx] of [[mHat,n],[mHead,n],[mTorso,n],[mPack,n],
+      [mThigh,n*2],[mThigh,n*2+1],[mShin,n*2],[mShin,n*2+1],
+      [mUpper,n*2],[mUpper,n*2+1],[mFore,n*2],[mFore,n*2+1]]){
+      m4.compose(far,q.identity(),one); m.setMatrixAt(idx,m4);
+    }
+  }
+}
+
+/* ====================================================================== */
+/* THE PROTAGONIST — same design, bigger                                  */
+function makeHiker(){
+  const g=new THREE.Group();
+  const M={ hat:mkMat(PAL.hat), pack:mkMat(PAL.pack), top:mkMat(PAL.top),
+            slv:mkMat(PAL.sleeve), pant:mkMat(PAL.pant), pole:mkMat(PAL.pole),
+            skin:mkMat(PAL.skin), hair:mkMat(PAL.hair) };
+  const mk=(p,gm,mt,x,y,z)=>{const m=new THREE.Mesh(gm,mt);m.position.set(x,y,z);
+    m.castShadow=false;m.receiveShadow=true;p.add(m);return m;};
+  const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,3,8);
+  const legs=[];
+  for(const s of [-1,1]){
+    const leg=new THREE.Group(); leg.position.set(s*0.11,0.42,0);
+    mk(leg,cap(0.07,0.32),M.pant,0,-0.20,0);
+    mk(leg,new THREE.SphereGeometry(0.072,7,5),M.pole,0,-0.42,0.015);
+    g.add(leg); legs.push(leg);
+  }
+  const hips=new THREE.Group();
+  mk(hips,cap(0.125,0.22),M.top,0,0.55,0);
+  const head=mk(hips,new THREE.SphereGeometry(0.105,10,8),M.skin,0,0.83,0);
+  const hair=mk(hips,new THREE.SphereGeometry(0.107,10,8),M.hair,0,0.84,-0.02); hair.scale.set(1,0.92,1);
+  mk(hips,new THREE.CylinderGeometry(0.20,0.21,0.045,14),M.hat,0,0.895,0);
+  mk(hips,new THREE.CylinderGeometry(0.135,0.15,0.11,14),M.hat,0,0.965,0);
+  const arms=[];
+  for(const s of [-1,1]){
+    const arm=new THREE.Group(); arm.position.set(s*0.135,0.64,0);
+    mk(arm,cap(0.05,0.14),M.top,0,-0.11,0);
+    mk(arm,cap(0.047,0.11),M.slv,0,-0.26,0);
+    mk(arm,new THREE.SphereGeometry(0.052,7,5),M.skin,0,-0.37,0);
+    hips.add(arm); arms.push(arm);
+  }
+  for(const s of [-1,1]){
+    const pole=mk(hips,new THREE.CylinderGeometry(0.014,0.014,0.66,5),M.pole,s*0.175,-0.06,0.03);
+    pole.rotation.z=s*0.10; pole.rotation.x=0.16;
+  }
+  mk(hips,new THREE.BoxGeometry(0.26,0.33,0.13),M.pack,0,0.575,-0.15);
+  mk(hips,new THREE.BoxGeometry(0.26,0.08,0.14),mkMat(0xEDE1CC),0,0.67,-0.16);
+  for(const s of [-1,1]) mk(hips,new THREE.BoxGeometry(0.035,0.33,0.15),M.pack,s*0.085,0.58,-0.02);
+  g.add(hips);
+  g.userData={legs,arms,hips,head};
+  return g;
+}
+const hiker=makeHiker();
+hiker.scale.setScalar(1.95);
+scene.add(hiker);
+
+/* a marker so the player can always find herself in the crowd — a deep
+   plum ring on the floor (cream on cream is invisible) and a gold
+   octahedron over her head drawn with no depth test, so no block can ever
+   hide it. Gold is reserved for the next destination; the ring is hers. */
+const heroRing=new THREE.Mesh(new THREE.RingGeometry(2.0,2.45,40),
+  new THREE.MeshBasicMaterial({color:0x5A3A46,transparent:true,opacity:.9,
+    side:THREE.DoubleSide,depthWrite:false}));
+heroRing.rotation.x=-Math.PI/2; heroRing.renderOrder=4; scene.add(heroRing);
+
+/* a soft contact shadow under the protagonist (cheap, no shadow-map cost) */
+const blob=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),blobMat);
+blob.rotation.x=-Math.PI/2; blob.renderOrder=3; scene.add(blob);
+
+/* A marker over her head, drawn with no depth test, so it shows through
+   the buildings: a gold pin pointing down at her. This is the one mark
+   that never fails — the ring on the floor is hidden when she is behind
+   a wall, this is not, and it is unmistakable. */
+const heroMark=new THREE.Mesh(new THREE.ConeGeometry(0.62,1.25,14),
+  new THREE.MeshBasicMaterial({color:PAL.gold,depthTest:false,depthWrite:false}));
+heroMark.rotation.x=Math.PI; heroMark.renderOrder=999; scene.add(heroMark);
+
+/* ====================================================================== */
+/* ROUTES                                                                    */
+/* The reference's way of it, one plane up: a map of places to stand (a   */
+/* floor, or the two ends of a staircase), a search over it with the cost */
+/* of every step drawn afresh (so each search finds a different way), and  */
+/* the way it finds turned into a line of feet — on every tread, and a     */
+/* stride apart on the level.                                              */
+const PLACES=[];
+const placesOf=new Map();          // K(i,k) -> the places in that column
+function rectOf(i,k,kind){
+  const x0=i*S, z0=k*S;
+  if(kind==='flat') return [x0, x0+S, z0, z0+S];
+  const d=fdir.get(K(i,k));
+  const w=TREADW;
+  if(d[0]>0)      return kind==='low'? [x0, x0+w, z0, z0+S] : [x0+S-w, x0+S, z0, z0+S];
+  else if(d[0]<0) return kind==='low'? [x0+S-w, x0+S, z0, z0+S] : [x0, x0+w, z0, z0+S];
+  else if(d[1]>0) return kind==='low'? [x0, x0+S, z0, z0+w] : [x0, x0+S, z0+S-w, z0+S];
+  else            return kind==='low'? [x0, x0+S, z0+S-w, z0+S] : [x0, x0+S, z0, z0+w];
+}
+function addPlace(i,k,kind){
+  const h=heightAt(i,k);
+  const rect=rectOf(i,k,kind);
+  const y = kind==='flat'? h*S
+          : kind==='low'? (h+1/CFG.treads)*S     // the first tread
+          :                (h+1)*S;              // the last tread
+  const p={i,k,kind,rect,y,id:PLACES.length,edges:[]};
+  PLACES.push(p);
+  const key=K(i,k);
+  if(!placesOf.has(key)) placesOf.set(key,[]);
+  placesOf.get(key).push(p);
+  return p;
+}
+for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+  if(heightAt(i,k)<1) continue;
+  if(fdir.has(K(i,k))){ addPlace(i,k,'low'); addPlace(i,k,'high'); }
+  else addPlace(i,k,'flat');
+}
+/* the treads of a staircase, from the low end to the high */
+function treadsOf(i,k){
+  const d=fdir.get(K(i,k)); if(!d) return [];
+  const h=heightAt(i,k), out=[], th=S/CFG.treads;
+  for(let t=0;t<CFG.treads;t++){
+    const off=(t+0.5)*TREADW, y=h*S+(t+1)*th;
+    if(d[0]>0)      out.push(new THREE.Vector3(i*S+off, y, k*S+S/2));
+    else if(d[0]<0) out.push(new THREE.Vector3((i+1)*S-off, y, k*S+S/2));
+    else if(d[1]>0) out.push(new THREE.Vector3(i*S+S/2, y, k*S+off));
+    else            out.push(new THREE.Vector3(i*S+S/2, y, (k+1)*S-off));
+  }
+  return out;
+}
+/* where two places touch: the middle of the edge they share */
+function rectsTouch(a,b){
+  const e=1e-6;
+  if((Math.abs(a[1]-b[0])<e||Math.abs(b[1]-a[0])<e)){
+    const z0=Math.max(a[2],b[2]), z1=Math.min(a[3],b[3]);
+    if(z1-z0>e) return true;
+  }
+  if((Math.abs(a[3]-b[2])<e||Math.abs(b[3]-a[2])<e)){
+    const x0=Math.max(a[0],b[0]), x1=Math.min(a[1],b[1]);
+    if(x1-x0>e) return true;
+  }
+  return false;
+}
+function touchMid(a,b){
+  const e=1e-6;
+  if(Math.abs(a[1]-b[0])<e||Math.abs(b[1]-a[0])<e){
+    const x=(Math.abs(a[1]-b[0])<e)? a[1] : a[0];
+    const z0=Math.max(a[2],b[2]), z1=Math.min(a[3],b[3]);
+    return {x, z:(z0+z1)/2};
+  }
+  const z=(Math.abs(a[3]-b[2])<e)? a[3] : a[2];
+  const x0=Math.max(a[0],b[0]), x1=Math.min(a[1],b[1]);
+  return {x:(x0+x1)/2, z};
+}
+for(const p of PLACES){
+  /* up and down its own staircase */
+  if(p.kind!=='flat'){
+    const q=placesOf.get(K(p.i,p.k)).find(x=>x.kind!==p.kind);
+    if(q) p.edges.push({to:q, how:'stairs'});
+  }
+  /* and to every place it touches about it — but only if they are within
+     one tread of each other in height: any more and there is a wall */
+  for(const d of DIRS){
+    const list=placesOf.get(K(p.i+d[0], p.k+d[1]));
+    if(!list) continue;
+    for(const q of list){
+      if(q===p) continue;
+      if(!rectsTouch(p.rect,q.rect)) continue;
+      if(Math.abs(p.y-q.y)>RISER+1e-6) continue;
+      p.edges.push({to:q, how:'level'});
+    }
+  }
+}
+/* A search: the cost of every step is drawn afresh, so each search finds
+   another way; steps onto a staircase cost less, to draw the ways to them */
+class Heap{
+  constructor(){ this.a=[]; }
+  get size(){ return this.a.length; }
+  push(it){ const a=this.a; a.push(it); let i=a.length-1;
+    while(i>0){ const p=(i-1)>>1; if(a[p][0]<=a[i][0]) break;
+      const t=a[p]; a[p]=a[i]; a[i]=t; i=p; } }
+  pop(){ const a=this.a, top=a[0], last=a.pop();
+    if(a.length){ a[0]=last; let i=0;
+      for(;;){ const l=2*i+1, r=l+1; let s=i;
+        if(l<a.length&&a[l][0]<a[s][0]) s=l;
+        if(r<a.length&&a[r][0]<a[s][0]) s=r;
+        if(s===i) break; const t=a[s]; a[s]=a[i]; a[i]=t; i=s; } }
+    return top; }
+}
+function search(from, maxCost){
+  const N=PLACES.length;
+  const dist=new Float64Array(N).fill(Infinity);
+  const prev=new Int32Array(N).fill(-1);
+  const done=new Uint8Array(N);
+  dist[from.id]=0;
+  const heap=new Heap(); heap.push([0,from.id]);
+  while(heap.size){
+    const top=heap.pop(), id=top[1], c=top[0];
+    if(done[id]) continue;
+    done[id]=1;
+    if(c>maxCost) continue;
+    for(const e of PLACES[id].edges){
+      const step=(e.how==='level'?1:0.45)*(0.6+0.9*rnd());
+      const nc=c+step;
+      if(nc<dist[e.to.id]){ dist[e.to.id]=nc; prev[e.to.id]=id; heap.push([nc,e.to.id]); }
+    }
+  }
+  return {dist,prev};
+}
+function pathOf(from,to,prev){
+  const out=[]; let id=to.id, guard=0;
+  while(id!==from.id && guard++<8000){
+    out.push(PLACES[id]);
+    id=prev[id];
+    if(id<0) return null;
+  }
+  if(id!==from.id) return null;
+  out.push(from); out.reverse();
+  return out;
+}
+/* The line of feet: a point on every tread of every staircase, and level
+   ground between them. The height is carried in the point itself, so she
+   always stands on a surface and never cuts through a block. */
+function feetOf(path){
+  const pts=[];
+  for(let j=0;j<path.length;j++){
+    const p=path[j];
+    const stand=new THREE.Vector3((p.rect[0]+p.rect[1])/2, p.y, (p.rect[2]+p.rect[3])/2);
+    if(j===0){ pts.push(stand); continue; }
+    const prev=path[j-1];
+    if(prev.i===p.i && prev.k===p.k){
+      const tr=treadsOf(p.i,p.k);
+      for(let t=1;t<tr.length-1;t++) pts.push(tr[t]);
+    } else {
+      const mid=touchMid(prev.rect,p.rect);
+      const lo=Math.min(prev.y,p.y), hi=Math.max(prev.y,p.y);
+      pts.push(new THREE.Vector3(mid.x, lo, mid.z));
+      if(hi-lo>1e-6) pts.push(new THREE.Vector3(mid.x, hi, mid.z));
+    }
+    pts.push(stand);
+  }
+  return pts;
+}
+function measure(pts){
+  const cum=[0];
+  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
+  return cum;
+}
+
+/* ---- which places stand together: the city is not all one piece, and the
+   way she walks has to lie in a single piece of it ---- */
+const comp=new Int32Array(PLACES.length).fill(-1);
+const compSize=[];
+{
+  const stack=[];
+  for(const p of PLACES){
+    if(comp[p.id]>=0) continue;
+    const c=compSize.length; let n=0;
+    comp[p.id]=c; stack.push(p);
+    while(stack.length){
+      const q=stack.pop(); n++;
+      for(const e of q.edges) if(comp[e.to.id]<0){ comp[e.to.id]=c; stack.push(e.to); }
+    }
+    compSize.push(n);
+  }
+}
+
+/* ---- the protagonist's way: a long one, found by search, so that she
+   really travels through the city instead of pacing one platform ---- */
+const route=[], rcum=[];
+(function(){
+  let big=0;
+  for(let c=1;c<compSize.length;c++) if(compSize[c]>compSize[big]) big=c;
+  const members=PLACES.filter(p=>comp[p.id]===big);
+  if(!members.length) return;
+  const mid=[(GI0+GI1)/2, (GK0+GK1)/2];
+  /* She starts in the open. The camera looks along the +x+z diagonal, so
+     a column standing that way from her would hide her the moment the
+     scene opens — and the first thing anyone sees should be her. */
+  const wallToward=(i,k)=>{
+    let worst=0;
+    for(let n=1;n<=3;n++){
+      const h=heightAt(i+n,k+n);
+      if(h>worst) worst=h;
+    }
+    return worst;
+  };
+  let start=members[0], bd=1e9;
+  for(const p of members){
+    const d=Math.abs(p.i-mid[0])+Math.abs(p.k-mid[1]);
+    const score=d + (wallToward(p.i,p.k)-p.y/S)*7;
+    if(score<bd){ bd=score; start=p; }
+  }
+  /* She ends at the top of the city. The last card — where she is
+     heading — belongs on the highest ground she can reach, so the route
+     is searched to a summit rather than to whatever place happens to be
+     the furthest away. */
+  const byHeight=members.filter(p=>p.kind==='flat').slice().sort((a,b)=>b.y-a.y);
+  let path=null;
+  {
+    const r=search(start, 3000);
+    for(const cand of byHeight){
+      if(!isFinite(r.dist[cand.id])) continue;
+      const p2=pathOf(start,cand,r.prev);
+      if(!p2) continue;
+      if(!path) path=p2;
+      if(p2.length>=16){ path=p2; break; }
+    }
+  }
+  if(!path) path=[start];
+  const pts=feetOf(path);
+  for(const p of pts) route.push(p);
+  const cum=measure(route);
+  for(const c of cum) rcum.push(c);
+})();
+const routeLen=rcum.length? rcum[rcum.length-1] : 1;
+/* she stands on her way from the very first screen, so that "where am I"
+   has an answer before anything is clicked */
+hiker.position.copy(route[0]);
+camTarget.set(route[0].x, route[0].y+1.2, route[0].z);
+
+/* ---- the crowd: the line of plants a walker puts their feet on ---------
+   On the level, one plant every step; on a staircase, one on every tread,
+   because the treads are the footholds that are already there. */
+function crowdFeet(path){
+  /* the same line of feet the route is made of, but with the treads of a
+     staircase in the order they are walked — down as well as up */
+  const pts=[];
+  for(let j=0;j<path.length;j++){
+    const p=path[j];
+    const stand=new THREE.Vector3((p.rect[0]+p.rect[1])/2, p.y, (p.rect[2]+p.rect[3])/2);
+    if(j===0){ pts.push(stand); continue; }
+    const prev=path[j-1];
+    if(prev.i===p.i && prev.k===p.k){
+      const tr=treadsOf(p.i,p.k);
+      if(p.y>prev.y) for(let t=1;t<tr.length-1;t++) pts.push(tr[t].clone());
+      else for(let t=tr.length-2;t>=1;t--) pts.push(tr[t].clone());
+    }else{
+      const m=touchMid(prev.rect,p.rect);
+      /* the edge they share is crossed in the order it is walked: at the
+         level they came from, then at the level they are going to.  The
+         two are the same point, so the order is the whole of it -- put
+         them the wrong way round and a descent drops onto the step and
+         climbs back up it, a spur of length with no ground under it,
+         and the foot ends up out of reach of the hip. */
+      pts.push(new THREE.Vector3(m.x,prev.y,m.z));
+      if(Math.abs(p.y-prev.y)>1e-6) pts.push(new THREE.Vector3(m.x,p.y,m.z));
+    }
+    pts.push(stand);
+  }
+  return pts;
+}
+function plantList(feet,SL){
+  const plants=[], pd=[];
+  let d=0;
+  plants.push(feet[0].clone()); pd.push(0);
+  for(let j=1;j<feet.length;j++){
+    const a=feet[j-1], b=feet[j];
+    const seg=a.distanceTo(b);
+    if(seg<1e-6) continue;
+    if(Math.abs(b.y-a.y)>0.06){
+      /* a tread, or the lip of one: the foot belongs on it */
+      d+=seg; plants.push(b.clone()); pd.push(d);
+    }else{
+      const n=Math.max(1,Math.round(seg/SL));
+      for(let k=1;k<=n;k++){
+        d+=seg/n; plants.push(new THREE.Vector3().lerpVectors(a,b,k/n)); pd.push(d);
+      }
+    }
+  }
+  return {plants,pd};
+}
+
+/* ---- the crowd: everyone walks a route of their own --------------------
+   The crowd lives in the ribbon of ground the lens sweeps as she walks,
+   because the lens only ever shows that.  Routes are dealt out greedily:
+   a route is only accepted when it shares no cell with a route already
+   accepted, and when no 4x4 block of the city would end up holding more
+   walkers than the block may hold.  The stairs are dealt out first, in
+   the proportion of each block, so that a third of the crowd is always
+   climbing and a flight of treads is never left empty. */
+const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
+{
+  const shuffle=a=>{ for(let n=a.length-1;n>0;n--){ const m=Math.floor(rnd()*(n+1));
+    const t=a[n]; a[n]=a[m]; a[m]=t; } };
+  /* --- the ribbon of ground the lens sees ------------------------------
+     The lens stands behind her and looks down the diagonal of the city,
+     so what it shows is a band of constant u = x - z: narrow across her
+     way, and reaching a long way along it.  As she walks, that band
+     slides along her route.  The crowd lives in the ribbon the band
+     sweeps -- a lane about CFG.crowdW wide, following her way.
+
+     A cell's distance from the middle of the lane decides how long the
+     lens sees it, so the crowd is dealt out from the middle of the lane
+     outwards. */
+  const RP=[];
+  for(let n=0;n<route.length;n+=2) RP.push({x:route[n].x,z:route[n].z,d:rcum[n]||0});
+  if(route.length) RP.push({x:route[route.length-1].x,z:route[route.length-1].z,
+                            d:rcum[rcum.length-1]||0});
+  /* how far a cell sits from the middle of the lane, and how far along
+     her way it lies.  The lane reaches a long way AHEAD of her: the lens
+     stands behind her and looks down the diagonal, so what it shows is
+     the ground she is about to walk over. */
+  const offsetOf=(x,z)=>{
+    const u=x-z, v=x+z;
+    let best=1e9, along=0;
+    for(let n=0;n<RP.length;n++){
+      const rv=RP[n].x+RP[n].z;
+      if(v>rv+CFG.crowdVB || v<rv-CFG.crowdVA) continue;
+      const du=Math.abs(u-(RP[n].x-RP[n].z));
+      if(du<best){ best=du; along=RP[n].d; }
+    }
+    return {off:best, along};
+  };
+  /* --- the candidates ------------------------------------------------
+     Every staircase of the city is a staircase of its own: a cell that
+     holds one flight of treads up a cube.  So there are plenty of them
+     to give out, and each one is a place of its own. */
+  const stairCands=[];
+  for(const [kk] of fdir){
+    const list=placesOf.get(kk); if(!list) continue;
+    const low=list.find(p=>p.kind==='low'), high=list.find(p=>p.kind==='high');
+    if(!low||!high) continue;
+    const o=offsetOf(low.i*S+S/2,low.k*S+S/2);
+    if(o.off>CFG.crowdW) continue;
+    stairCands.push({low,high,off:o.off,along:o.along});
+  }
+  const flatCands=[];
+  for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
+    if(fdir.has(K(i,k))) continue;
+    const list=placesOf.get(K(i,k)); if(!list) continue;
+    const flat=list.find(p=>p.kind==='flat');
+    if(!flat) continue;
+    const o=offsetOf(i*S+S/2,k*S+S/2);
+    if(o.off>CFG.crowdW) continue;
+    flatCands.push({p:flat,off:o.off,along:o.along});
+  }
+  /* --- the cells already spoken for, and how many walkers each 4x4
+     block of the city holds ------------------------------------------ */
+  const used=new Set();
+  const blocks=new Map();
+  const bkey=(i,k)=>((i>>2)*4096+(k>>2));
+  const CAP=CFG.crowdPerBlock;
+  const fits=cells=>{
+    const bs=new Set();
+    for(const c of cells){
+      if(used.has(c[0]+','+c[1])) return false;
+      bs.add(bkey(c[0],c[1]));
+    }
+    for(const k of bs) if((blocks.get(k)||0)>=CAP) return false;
+    return true;
+  };
+  const claim=cells=>{
+    const bs=new Set();
+    for(const c of cells){ used.add(c[0]+','+c[1]); bs.add(bkey(c[0],c[1])); }
+    for(const k of bs) blocks.set(k,(blocks.get(k)||0)+1);
+  };
+  const WHY={noOpts:0,noPath:0,noFit:0,ok:0};
+  const makeRoute=(path,stair)=>{
+    const cells=[], seen=new Set();
+    for(const p of path){
+      const key=p.i+','+p.k;
+      if(seen.has(key)) continue;
+      seen.add(key); cells.push([p.i,p.k]);
+    }
+    if(!fits(cells)){ WHY.noFit++; return null; }
+    const feet=crowdFeet(path);
+    if(feet.length<2) return null;
+    const cum=measure(feet); const len=cum[cum.length-1];
+    if(len<2) return null;
+    claim(cells); WHY.ok++;
+    return {feet,cum,len,cells,stair};
+  };
+  /* --- the blocks of the lane, each with its candidates --------------
+     The crowd is dealt out block by block, along her way: every block
+     of the lane gets its walkers before any block gets another one, so
+     the picture is evenly peopled rather than crowded in one place. */
+  const laneBlocks=new Map();
+  const addTo=(bk,c,stair)=>{
+    let e=laneBlocks.get(bk);
+    if(!e){ e={st:[],fl:[],si:0,fi:0,along:1e9}; laneBlocks.set(bk,e); }
+    e.along=Math.min(e.along,c.along);
+    (stair?e.st:e.fl).push(c);
+  };
+  for(const c of stairCands) addTo(bkey(c.low.i,c.low.k),c,true);
+  for(const c of flatCands) addTo(bkey(c.p.i,c.p.k),c,false);
+  CROWD_STATS.lane={blocks:laneBlocks.size, stairs:stairCands.length, flats:flatCands.length,
+    stairBlocks:[...laneBlocks.values()].filter(e=>e.st.length).length,
+    stairPerBlock:[...laneBlocks.values()].map(e=>e.st.length).sort((a,b)=>b-a).slice(0,12)};
+  const lane=[...laneBlocks.entries()].sort((a,b)=>a[1].along-b[1].along);
+  for(const [,e] of lane){
+    /* the candidates nearest the middle of the lane go first: those are
+       the ones the lens looks at for the longest */
+    e.st.sort((a,b)=>a.off-b.off);
+    e.fl.sort((a,b)=>a.off-b.off);
+  }
+  /* a walker on the level: a short stretch of street, one step apart */
+  const tryFlat=(cand)=>{
+    const p=cand.p;
+    const nb=[];
+    for(const e of p.edges){
+      if(e.to.kind!=='flat') continue;
+      if(e.to.i===p.i && e.to.k===p.k) continue;
+      nb.push(e.to);
+    }
+    shuffle(nb);
+    for(const q of nb){
+      const got=makeRoute([p,q],false);
+      if(got) return got;
+    }
+    WHY.noOpts++;
+    return null;
+  };
+  /* a walker on the stairs: up one flight of treads, or down it */
+  const tryStair=(cand)=>{
+    const down=rnd()<0.45;
+    const foot=down?cand.high:cand.low;
+    const head=down?cand.low:cand.high;
+    const got=makeRoute([foot,head],true);
+    if(got){ got.down=down; return got; }
+    WHY.noFit++;
+    return null;
+  };
+  /* --- the deal -------------------------------------------------------
+     The stairs go first, and each block is given a share of them in
+     proportion to how much of it is staircase: a block that is all
+     flight is a staircase the lens can see, and one walker on it looks
+     like an empty staircase.  Then the level fills what is left of each
+     block, round by round, so that the few blocks the lens happens to be
+     looking at are the fullest ones -- dealt in one straight run, the
+     blocks near the start of her walk would fill up and the blocks
+     further along would stay empty, and the lens slides along the whole
+     way, so half the crowd would never once be seen.
+
+     How many walkers there are altogether is settled by trying the deal
+     over and over: the stairs take the room the level wanted, and the
+     only way to know how much room that leaves is to fill the lane and
+     count.  The aim is the share of the crowd that is climbing. */
+  const SC=stairCands.length||1;
+  const deal=(stairTotal)=>{
+    used.clear(); blocks.clear();
+    for(const [,e] of lane){ e.si=0; e.fi=0; }
+    WHY.noOpts=0; WHY.noPath=0; WHY.noFit=0; WHY.ok=0;
+    const routes=[];
+    let stairs=0;
+    for(const [,e] of lane){
+      /* the share of the stairs this block gets */
+      const q=Math.min(e.st.length, CAP, Math.round(stairTotal*e.st.length/SC));
+      for(let t=0;t<q;t++){
+        if(e.si>=e.st.length) break;
+        const got=tryStair(e.st[e.si++]);
+        if(!got) break;
+        routes.push(got); stairs++;
+      }
+    }
+    for(let pass=0;pass<CAP;pass++){
+      let moved=false;
+      for(let n=0;n<lane.length;n++){
+        if(routes.length>=N) break;
+        const [bk,e]=lane[(n+pass)%lane.length];
+        if(e.fi>=e.fl.length) continue;
+        if((blocks.get(bk)||0)>=CAP) continue;
+        const got=tryFlat(e.fl[e.fi++]);
+        if(got){ routes.push(got); moved=true; }
+      }
+      if(!moved) break;
+    }
+    return {routes,stairs,flats:routes.length-stairs};
+  };
+  /* the deal is run twice: once to see how much room the level has, and
+     once for real, with the stairs given the share that leaves on it */
+  let stairTotal=Math.round(SC*0.4);
+  let got=deal(stairTotal);
+  for(let it=0;it<6;it++){
+    const want=Math.round(got.flats*CFG.crowdStairShare/(1-CFG.crowdStairShare));
+    if(want===stairTotal) break;
+    stairTotal=want;
+    got=deal(stairTotal);
+  }
+  const routes=got.routes;
+  CROWD_STATS.target=routes.length;
+  CROWD_STATS.accepted=routes.length;
+  CROWD_STATS.onStairs=routes.filter(r=>r.stair).length;
+
+  const col=new THREE.Color();
+  let levelN=0;
+  for(const a of routes){
+    const hf=0.93+rnd()*0.14;             /* the height, plus or minus 7% */
+    const H=FIG_H*hf;
+    const legLen=0.55*H;                   /* hip to ankle */
+    const SL=0.38*H;                       /* the step length */
+    const pl=plantList(a.feet,SL);
+    const M=pl.plants.length;
+    /* The gap between two plants: on the level it is a step, on a flight
+       of steps it is a tread (which is longer, and steeper).  The body
+       may not walk further than one gap short of the end of the route:
+       the swing reaches a plant ahead of the body, and if that plant is
+       past the end of the route the foot has nowhere to land, the feet
+       fall behind the body and the legs stretch out of reach. */
+    let gap=0;
+    for(let j=1;j<M;j++) gap=Math.max(gap,pl.pd[j]-pl.pd[j-1]);
+    const w={
+      feet:a.feet, cum:a.cum, len:a.len, cells:a.cells, stair:a.stair,
+      plants:pl.plants, pd:pl.pd, M, gap,
+      /* The body may not walk further than three gaps short of the end
+         of the route: the swing of a leg reaches two plants ahead of
+         the body, and a plant with nothing behind it has nowhere to
+         land -- the foot stops where it is, the feet fall behind the
+         body, and the legs stretch out of reach. */
+      uMax:Math.max(0,a.len-3*gap),         /* where the turn happens */
+      speed:0.5+rnd()*0.55,                 /* a stroll, not a march */
+      hf, H, legLen, thigh:0.55*legLen, shin:0.45*legLen, SL,
+      dir:1, u:(pl.pd[0]+pl.pd[1])*0.5,      /* the travel distance */
+      acc:[0.5,0],                           /* the two legs' cycle phases */
+      leg:[{plant:0,from:0,to:2,swing:true,u:0},
+           {plant:1,from:1,to:3,swing:false,u:0}],
+      facing:new THREE.Vector3(0,0,1), turnFrom:new THREE.Vector3(), turnTo:new THREE.Vector3(),
+      state:'walk', stateT:0, pauseFor:0.5+rnd(),
+      armSwing:0.7+rnd()*0.6,
+      top:CROWD_TOP[Math.floor(rnd()*CROWD_TOP.length)],
+      pack:CROWD_PACK[Math.floor(rnd()*CROWD_PACK.length)],
+      /* three in ten of the walkers stop for a while -- but only those on
+         the level: a flight of treads has nowhere flat to stand on */
+      wantStop:!a.stair&&((levelN++*7)%10)<3, stopped:false,
+      stopDur:4+rnd()*6, headTurn:0, handUp:false,
+      last:null
+    };
+    crowd.push(w);
+    col.setHex(w.top);   mTorso.setColorAt(crowd.length-1,col);
+    col.setHex(w.pack);  mPack.setColorAt(crowd.length-1,col);
+  }
+  mTorso.instanceColor.needsUpdate=true;
+  mPack.instanceColor.needsUpdate=true;
+  /* no two routes may share a cell */
+  const seen=new Map(); let shared=0;
+  for(let i=0;i<crowd.length;i++) for(const c of crowd[i].cells){
+    const k=c[0]+','+c[1];
+    if(seen.has(k)){ if(seen.get(k)!==i) shared++; }
+    else seen.set(k,i);
+  }
+  CROWD_STATS.shared=shared;
+  CROWD_STATS.blocks=blocks.size;
+  CROWD_STATS.why=WHY;
+}
+
+/* --- the 5 content stops: on open ground, spread along the way. A stop
+   in the middle of a flight of steps reads as nowhere in particular, so
+   each one is put on a platform with room around it. --- */
+const STOPS=[];
+{
+  const open=[];
+  for(let i=2;i<route.length-2;i++){
+    const p=route[i];
+    if(Math.abs(p.y-surfaceAt(p.x,p.z))>0.02) continue;   // a flat top, not a tread
+    open.push(i);
+  }
+  /* the first four sit on open ground along the way; the last one is the
+     summit — the very end of the route, the highest ground she reaches */
+  for(let s=0;s<4;s++){
+    const want=routeLen*(0.10+0.72*s/3);
+    let pick=open.length? open[0] : 0, bd=1e9;
+    for(const i of open){
+      const dd=Math.abs(rcum[i]-want);
+      if(dd<bd){ bd=dd; pick=i; }
+    }
+    STOPS.push({v:route[pick], d:rcum[pick], hot:s});
+  }
+  STOPS.push({v:route[route.length-1], d:rcum[rcum.length-1], hot:4});
+}
+
+/* --- the way itself is not drawn. A line of dots down the whole route was
+   visual noise and read as a queue of breadcrumbs; the next stop has its
+   own lit marker, and she has the pin over her head. --- */
+
+/* --- a lit marker at every stop, so all five are visible from the start --- */
+const stopMarks=[];
+for(let s=0;s<STOPS.length;s++){
+  const g2=new THREE.Group();
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(S*0.34,S*0.44,S*0.34),
+    new THREE.MeshBasicMaterial({color:PAL.glowHot}));
+  cube.position.y=S*0.16;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(S*0.30,S*0.34,S*0.14,14),
+    new THREE.MeshBasicMaterial({color:0xE2A46A}));
+  base.position.y=S*0.07;
+  g2.add(cube); g2.add(base);
+  g2.position.set(STOPS[s].v.x, STOPS[s].v.y, STOPS[s].v.z);
+  g2.renderOrder=3; scene.add(g2);
+  stopMarks.push(g2);
+}
+
+/* ====================================================================== */
+/* UI                                                                       */
+let mode='gate', stopIdx=0, curD=0, targetD=null, walkingNow=false, followTarget=null;
+const anchorsEl=document.getElementById('anchors');
+function makeAnchor(){const d=document.createElement('div');d.className='anchor';anchorsEl.appendChild(d);return d;}
+const gate=makeAnchor();
+/* how tall the title card is, measured — it is docked to the bottom of a
+   phone screen, and reading its height every frame would cost a layout */
+let gateH=260;
+gate.innerHTML=`<div id="gate">
+  <h1 class="g-title"></h1><p class="g-sub"></p>
+  <div class="g-opts">
+    <button class="gopt pri" data-go="explore"><span class="ico">&#9650;</span><span><span class="t"></span><span class="d"></span></span></button>
+    <button class="gopt" data-go="quick"><span class="ico">&#9889;</span><span><span class="t"></span><span class="d"></span></span></button>
+  </div></div>`;
+
+const spotEls=[], spotAnchors=[];
+CONTENT.en.stops.forEach((s,i)=>{
+  const wrap=document.createElement('div'); wrap.className='anchor';
+  const el=document.createElement('div'); el.className='spot hidden';
+  el.innerHTML='<span class="dot"></span><span class="lbl"></span>';
+  el.addEventListener('click',e=>{e.stopPropagation();openCard(i);});
+  wrap.appendChild(el); anchorsEl.appendChild(wrap);
+  spotEls.push(el); spotAnchors.push(wrap);
+});
+/* her own tag, so "where am I" always has an answer on screen */
+const meAnchor=makeAnchor();
+const meTag=document.createElement('div');
+meTag.className='spot me';
+meTag.innerHTML='<span class="dot"></span><span class="lbl"></span>';
+meAnchor.appendChild(meTag); anchorsEl.appendChild(meAnchor);
+
+/* The width of every floating label, measured once per language. The labels
+   are kept inside the screen by their own width, and reading that width
+   every frame would cost a layout pass. */
+let spotW=[], meW=90;
+function measureLabels(){
+  spotW=spotEls.map(e=>e.offsetWidth);
+  meW=meTag.offsetWidth||90;
+}
+
+const ringMat=new THREE.MeshBasicMaterial({color:PAL.gold,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false});
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.5,30),ringMat);
+ring.rotation.x=-Math.PI/2; ring.renderOrder=3; scene.add(ring);
+const ring2=new THREE.Mesh(new THREE.RingGeometry(1.8,2.0,30),
+  new THREE.MeshBasicMaterial({color:PAL.glowHot,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));
+ring2.rotation.x=-Math.PI/2; ring2.renderOrder=3; scene.add(ring2);
+
+function hintText(){const t=T();
+  return mode==='walk'?(COARSE?t.hintWalkTap:t.hintWalk):t.hintIdle;}
+function setHint(s){const h=document.getElementById('hint');
+  if(h.textContent!==s) h.textContent=s;
+  /* on a phone the title card is docked at the bottom, so the hint would
+     sit on top of it — and the card says the same thing anyway */
+  const op=(NARROW&&mode==='gate')?'0':'1';
+  if(h.style.opacity!==op) h.style.opacity=op;}
+function applyLang(){
+  const t=T();
+  document.documentElement.lang=LANG;
+  gate.querySelector('.g-title').innerHTML=t.title;
+  gate.querySelector('.g-sub').textContent=t.tagline;
+  gate.querySelectorAll('.gopt').forEach(b=>{
+    const k=b.dataset.go==='explore'?'explore':'quick';
+    b.querySelector('.t').textContent=t[k].t; b.querySelector('.d').textContent=t[k].d;
+  });
+  document.getElementById('sceneTag').textContent=(NARROW?t.sceneTagShort:t.sceneTag);
+  document.getElementById('lbl-back').textContent=(NARROW?t.backSceneShort:t.backScene);
+  document.getElementById('lbl-back2').textContent=t.backScene;
+  spotEls.forEach((e,i)=>e.querySelector('.lbl').textContent=t.stops[i].label);
+  meTag.querySelector('.lbl').textContent=t.me;
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+  setHint(hintText());
+  gateH=document.getElementById('gate').offsetHeight;
+  measureLabels();
+  if(openIdx!==null) openCard(openIdx);
+  if(qaOpen) renderQA();
+}
+/* One set of words, two places. The card in the world and the one-page
+   version say the same thing, so the copy lives once and both read it. */
+function stopBody(sp){
+  let html='';
+  if(sp.body) for(const p of sp.body) html+='<p>'+p+'</p>';
+  if(sp.blocks) for(const b of sp.blocks){
+    html+='<div class="blk'+(b.group?' grp':'')+'">';
+    if(b.h) html+='<h4>'+b.h+'</h4>';
+    if(b.p) html+='<p>'+b.p+'</p>';
+    if(b.ps) for(const p of b.ps) html+='<p>'+p+'</p>';
+    if(b.items) html+='<ul>'+b.items.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+    html+='</div>';
+  }
+  if(sp.note) html+='<p class="note">'+sp.note+'</p>';
+  return html;
+}
+function stopRows(sp){
+  if(!sp.rows||!sp.rows.length) return '';
+  return '<div class="rows">'+sp.rows.map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>').join('')+'</div>';
+}
+function stopLinks(sp){
+  if(!sp.links||!sp.links.length) return '';
+  return '<div class="links">'+sp.links.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+'</a>').join('')+'</div>';
+}
+function renderQA(){
+  const t=T(); let html='<h1>'+t.title+'</h1>'+
+    '<p class="lead">'+t.lead+'</p>'+
+    '<p class="sub">'+t.sub+'</p>';
+  for(const sp of t.stops){
+    html+='<h2>'+sp.qh+'</h2>';
+    html+='<div class="job">'+(sp.title!==sp.qh?'<h3>'+sp.title+'</h3>':'')+stopBody(sp);
+    /* the one-page version ends with its own contact block; repeating the
+       same four buttons under the last section was noise, so the stop's
+       link row is not printed here (in the card it still is) */
+    html+='</div>';
+  }
+  for(const s of (t.qaExtra||[])){
+    html+='<h2>'+s.h+'</h2>';
+    if(s.cols) html+='<div class="cols">'+s.cols.map(c=>'<div class="kv"><div class="k">'+c.k+'</div><div class="v">'+c.v+'</div></div>').join('')+'</div>';
+    if(s.kv){
+      html+='<div class="cols">'+s.kv.map(c=>'<div class="kv"><div class="k">'+c.k+'</div><div class="v">'+c.v+'</div></div>').join('')+'</div>';
+      html+='<div class="cta">'+s.cta.map(c=>'<a href="'+c[1]+'" target="_blank" rel="noopener">'+c[0]+'</a>').join('')+'</div>';
+    }
+  }
+  html+='<footer>Liu Yue · Shanghai Ocean University · 2026</footer>';
+  document.getElementById('qaBody').innerHTML=html;
+}
+let openIdx=null;
+function openCard(i){
+  const sp=T().stops[i]; openIdx=i;
+  const card=document.getElementById('card');
+  let html='<button class="x" aria-label="Close">&times;</button><p class="kick">'+sp.kicker+'</p><h3>'+sp.title+'</h3>';
+  if(sp.photo) html+='<img class="ph" src="'+sp.photo+'" alt="" onerror="this.remove()">';
+  html+=stopBody(sp)+stopRows(sp)+stopLinks(sp);
+  /* the way on: whichever stop this card belongs to, the next one is the
+     stop after it. The button is there so the journey always has a next
+     step on screen — closing the card and knowing to click the scene is
+     too much to ask of a first-time visitor. */
+  if(mode==='walk'){
+    const n=STOPS.findIndex(s=>s.hot===i);
+    if(n>-1 && n+1<STOPS.length){
+      const nl=T().stops[STOPS[n+1].hot].label;
+      html+='<div class="next"><button class="nx" data-nx="1"><span>'+nl+'</span><b>&#8594;</b></button></div>';
+    } else if(n===STOPS.length-1){
+      html+='<div class="next"><button class="nx" data-home="1"><span>'+T().backScene+'</span><b>&#8634;</b></button></div>';
+    }
+  }
+  card.innerHTML=html;
+  card.querySelector('.x').addEventListener('click',closeCard);
+  const nx=card.querySelector('.nx');
+  if(nx){
+    nx.addEventListener('click',e=>{
+      e.stopPropagation();
+      closeCard();
+      if(nx.dataset.home){ backToGate(); return; }
+      /* walk on from wherever she stands to the stop after this card's */
+      const n=STOPS.findIndex(s=>s.hot===i);
+      const go=STOPS[Math.min(n+1, STOPS.length-1)].d;
+      if(mode==='walk' && targetD===null && curD<go) targetD=go;
+    });
+  }
+  document.getElementById('scrim').classList.add('on'); card.classList.add('on');
+}
+function closeCard(){openIdx=null;document.getElementById('scrim').classList.remove('on');
+  document.getElementById('card').classList.remove('on');}
+let qaOpen=false;
+function openQA(){
+  if(mode==='walk') return;          // only from the gate, never from the scene
+  qaOpen=true;renderQA();document.getElementById('qa').classList.add('on');
+  document.getElementById('btn-home').style.display='flex';}
+function closeQA(){qaOpen=false;document.getElementById('qa').classList.remove('on');}
+
+/* the gate must not only fade out but stop taking clicks: an invisible
+   card sitting over the scene was eating every click in explore mode, so
+   clicking "walk on" did nothing and the journey never went past the
+   first stop. pointer-events:none has to go on the card itself — the
+   `.anchor > *` rule re-enables it for the wrapper's children. */
+function setGateGone(gone){
+  const card=document.getElementById('gate');
+  gate.style.opacity=gone?'0':'1';
+  gate.style.pointerEvents=gone?'none':'auto';
+  if(card) card.style.pointerEvents=gone?'none':'auto';
+}
+
+function beginExplore(){
+  closeQA(); closeCard();          /* start from a clean page, every time */
+  mode='walk'; stopIdx=0; curD=0; targetD=null; followTarget=null;
+  hiker.position.copy(route[0]); zoomTarget=CFG.zoomWalk;
+  setGateGone(true);
+  document.getElementById('btn-home').style.display='flex';
+  document.getElementById('sceneTag').textContent=(NARROW?T().sceneTagShort:T().sceneTag);
+  setHint(hintText()); canvas.classList.add('walk');
+  camTarget.copy(hiker.position); camTarget.y+=1.2;
+}
+function backToGate(){
+  /* Going home has to take the card and the veil with it. Leaving them
+     behind put a dark sheet over the whole page and a white card over the
+     title: the screen looked grey and nothing answered a tap any more. */
+  closeCard();
+  mode='gate'; stopIdx=0; curD=0; targetD=null; followTarget=null;
+  hiker.position.copy(route[0]); zoomTarget=CFG.zoomGate;
+  setGateGone(false);
+  document.getElementById('btn-home').style.display='none';
+  document.getElementById('sceneTag').textContent=(NARROW?T().sceneTagShort:T().sceneTag);
+  spotEls.forEach(e=>e.classList.add('hidden'));
+  canvas.classList.remove('walk'); setHint(T().hintIdle);
+}
+function advance(){
+  if(mode!=='walk'||targetD!==null||followTarget) return;
+  if(openIdx!==null) return;              // a card is open — close it first
+  if(stopIdx>=STOPS.length) return;
+  targetD=STOPS[stopIdx].d;               // walk to the next stop along the way
+}
+
+document.getElementById('scrim').addEventListener('click',closeCard);
+document.getElementById('btn-closeqa').addEventListener('click',closeQA);
+document.getElementById('btn-home').addEventListener('click',()=>{closeQA();backToGate();});
+gate.querySelectorAll('.gopt').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation(); if(b.dataset.go==='explore') beginExplore(); else openQA();
+}));
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.l;applyLang();}));
+
+/* ---- input: the mouse pans, one finger turns the lens, two fingers zoom */
+const pointers=new Map();
+let dragging=false,lastX=0,lastY=0,moved=0;
+let pinchStart=0,pinchZoom=1,pinched=false,touchDrag=false;
+const panOffset=new THREE.Vector3();
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+const ptrList=()=>[...pointers.values()];
+/* How far the lens may go. On a phone the walk is kept close to her: a
+   pinch that pulls the camera a kilometre back leaves her a speck in a
+   pink fog, and she looks frozen even though she is walking. */
+function zoomLimits(){
+  if(!NARROW) return [0.25,2.0];
+  return (mode==='walk')?[0.30,0.85]:[0.60,1.60];
+}
+canvas.addEventListener('pointerdown',e=>{
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  if(pointers.size===1){
+    dragging=true; moved=0; pinched=false;
+    touchDrag=(e.pointerType==='touch');
+    lastX=e.clientX; lastY=e.clientY;
+  } else if(pointers.size===2){
+    /* two fingers: this is a pinch, and a pinch is never a tap */
+    const p=ptrList();
+    pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    pinchZoom=zoomTarget; pinched=true; moved=999;
+  }
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId); if(!p) return;
+  p.x=e.clientX; p.y=e.clientY;
+  if(pointers.size>=2){
+    const q=ptrList();
+    const d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
+    if(pinchStart>12&&d>12){
+      /* fingers apart = closer = less world on screen. The zoom value is
+         how far the lens stands back, so it goes down when you spread. */
+      const zl=zoomLimits();
+      zoomTarget=THREE.MathUtils.clamp(pinchZoom*(pinchStart/d),zl[0],zl[1]);
+      moved=999;
+    }
+    return;
+  }
+  if(!dragging) return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY; lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  if(touchDrag){
+    /* one finger turns the lens round her, and tilts it a little */
+    azLocked=true;
+    azUser-=dx*0.006;
+    elUser=THREE.MathUtils.clamp(elUser+dy*0.10,-10,12);
+  } else {
+    const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+    const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    const k=(CFG.camDist*zoom)/canvas.clientHeight;
+    panOffset.addScaledVector(right,-dx*k).addScaledVector(up,dy*k);
+  }
+});
+let lastTap=0;
+canvas.addEventListener('pointerup',e=>{
+  pointers.delete(e.pointerId);
+  if(pointers.size>0) return;
+  dragging=false;
+  if(moved>=6||pinched||mode!=='walk') return;
+  const now=performance.now();
+  if(now-lastTap<280) return;        // a double click is one intention
+  lastTap=now;
+  advance();
+});
+canvas.addEventListener('pointercancel',e=>{
+  pointers.delete(e.pointerId); if(!pointers.size) dragging=false;
+});
+/* A finger that leaves the window, a phone call, a switch to another app:
+   the matching pointerup may never arrive. If the drag state survives that,
+   the next drag starts from a stale position and the camera runs away. */
+function dropPointers(){pointers.clear();dragging=false;moved=0;pinched=false;}
+addEventListener('blur',dropPointers);
+addEventListener('pagehide',dropPointers);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) dropPointers();});
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  const zl=zoomLimits();
+  zoom=THREE.MathUtils.clamp(zoom*(1+Math.sign(e.deltaY)*0.06),zl[0],zl[1]); zoomTarget=zoom;},{passive:false});
+
+function applyZoom(){ camera.updateProjectionMatrix(); }
+function resize(){renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight; applyZoom();
+  const was=NARROW; NARROW=innerWidth<=640;
+  measureSafe(); gateH=document.getElementById('gate').offsetHeight; measureLabels();
+  if(was!==NARROW){
+    document.getElementById('sceneTag').textContent=(NARROW?T().sceneTagShort:T().sceneTag);
+    document.getElementById('lbl-back').textContent=(NARROW?T().backSceneShort:T().backScene);
+    setHint(hintText());
+  }
+}
+addEventListener('resize',resize); resize();
+
+/* ====================================================================== */
+const clock=new THREE.Clock();
+const t1=new THREE.Vector3(),t2=new THREE.Vector3(),t3=new THREE.Vector3(),t4=new THREE.Vector3();
+const axX=new THREE.Vector3(),axY=new THREE.Vector3(),axZ=new THREE.Vector3(),tmpSide=new THREE.Vector3();
+const tmpMtx=new THREE.Matrix4(), ONE=new THREE.Vector3(1,1,1);
+const BIG=new THREE.Vector3(2.0,2.0,2.0);
+const qq=new THREE.Quaternion(),qq2=new THREE.Quaternion(),qqS=new THREE.Quaternion();
+let driftPos=new THREE.Vector3(0,0,0);
+let pFrames=0,pT0=performance.now(),degraded=false,frameNo=0;
+let sheHidden=false;
+
+function perfCheck(){
+  pFrames++;
+  const dt=performance.now()-pT0;
+  if(dt<2500) return;
+  const fps=pFrames/(dt/1000);
+  pFrames=0; pT0=performance.now();
+  if(fps<34 && degraded<(NARROW?2:1)){
+    degraded++;
+    DPR=Math.max(0.75, DPR*(NARROW?0.75:0.6));
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(innerWidth,innerHeight,false);
+    scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; });
+  }
+}
+
+/* ---- the crowd, frame by frame ----------------------------------------
+   The gait is driven by the distance walked, never by the clock: the phase
+   of a leg is the distance it has covered divided by the step length. A
+   foot that is on the ground does not move at all — it is planted on its
+   tread and stays there until it lifts off. */
+const cUp=new THREE.Vector3(0,1,0);
+const cA=new THREE.Vector3(), cB=new THREE.Vector3(), cC=new THREE.Vector3();
+const cD=new THREE.Vector3(), cE=new THREE.Vector3(), cF=new THREE.Vector3();
+const cG=new THREE.Vector3(), cX=new THREE.Vector3(), cZ=new THREE.Vector3();
+const cQ=new THREE.Quaternion(), cQ2=new THREE.Quaternion(), cQB=new THREE.Quaternion();
+const cM=new THREE.Matrix4(), cS=new THREE.Vector3();
+const cS2=new THREE.Vector3(), cS3=new THREE.Vector3();
+const cFoot=[new THREE.Vector3(),new THREE.Vector3()];
+const cFootT=[0,0];   /* how far along the route each foot is */
+const cHip=[new THREE.Vector3(),new THREE.Vector3()];
+const cKnee=[new THREE.Vector3(),new THREE.Vector3()];
+const cAnkle=[new THREE.Vector3(),new THREE.Vector3()];
+const cSh=[new THREE.Vector3(),new THREE.Vector3()];
+const cEl=[new THREE.Vector3(),new THREE.Vector3()];
+const cHand=[new THREE.Vector3(),new THREE.Vector3()];
+const cLean=new THREE.Vector3(0,-1,0);
+
+/* the plants of a walker, in the direction it is walking */
+function travPlant(w,t){
+  t=Math.max(0,Math.min(w.M-1,t));
+  return w.plants[w.dir>0 ? t : w.M-1-t];
+}
+function travDist(w,t){
+  t=Math.max(0,Math.min(w.M-1,t));
+  return w.dir>0 ? w.pd[t] : (w.len-w.pd[w.M-1-t]);
+}
+function travIndex(w,u){
+  let lo=0,hi=w.M-1;
+  while(lo<hi-1){ const md=(lo+hi)>>1; if(travDist(w,md)<=u) lo=md; else hi=md; }
+  return lo;
+}
+/* a point on the route, at a distance travelled */
+function posAtTravel(w,u,out){
+  u=Math.max(0,Math.min(w.len,u));
+  const j=travIndex(w,u);
+  const d0=travDist(w,j), d1=travDist(w,j+1);
+  const f=(d1-d0)>1e-9 ? (u-d0)/(d1-d0) : 0;
+  return out.lerpVectors(travPlant(w,j),travPlant(w,j+1),f);
+}
+/* two bones: hip -> knee -> ankle. The knee bends forward, never back. */
+function solveLeg(hip,ankle,a,b,fwd,out){
+  cC.subVectors(ankle,hip);
+  let d=cC.length();
+  const maxR=0.999*(a+b);
+  if(d>maxR){ cC.multiplyScalar(maxR/d); d=maxR; }
+  if(d<1e-6){ d=1e-6; cC.set(0,-1,0); }
+  cC.multiplyScalar(1/d);
+  const x=(a*a-b*b+d*d)/(2*d);
+  const h=Math.sqrt(Math.max(0,a*a-x*x));
+  out.copy(hip).addScaledVector(cC,x);
+  cD.copy(fwd).addScaledVector(cC,-fwd.dot(cC));
+  if(cD.lengthSq()<1e-8) cD.set(cC.z,0,-cC.x);
+  cD.normalize();
+  out.addScaledVector(cD,h);
+  return out;
+}
+/* a capsule stretched between two points */
+function limb(m,idx,a,b,r){
+  cE.subVectors(b,a);
+  const len=cE.length()||1e-5;
+  cE.multiplyScalar(1/len);
+  /* A capsule is round about its own axis, so any frame that has the
+     segment as its Y axis will do: there is no need to work out the
+     shortest way round from one to the other. */
+  cX.set(Math.abs(cE.x)>0.9?0:1,Math.abs(cE.x)>0.9?1:0,0);
+  cZ.crossVectors(cE,cX).normalize();
+  cX.crossVectors(cZ,cE).normalize();
+  const s=r/0.05, arr=m.instanceMatrix.array, o=idx*16;
+  arr[o+0]=cX.x*s; arr[o+1]=cX.y*s; arr[o+2]=cX.z*s; arr[o+3]=0;
+  arr[o+4]=cE.x*len; arr[o+5]=cE.y*len; arr[o+6]=cE.z*len; arr[o+7]=0;
+  arr[o+8]=cZ.x*s; arr[o+9]=cZ.y*s; arr[o+10]=cZ.z*s; arr[o+11]=0;
+  arr[o+12]=(a.x+b.x)*0.5; arr[o+13]=(a.y+b.y)*0.5; arr[o+14]=(a.z+b.z)*0.5; arr[o+15]=1;
+}
+/* the swing of a leg: +1 in front, -1 behind, and back again */
+function legSwing(q){
+  q=q-Math.floor(q);
+  return q<1 ? (1-2*q) : (2*q-3);
+}
+/* both feet are on the ground between two steps */
+function feetDown(w){
+  for(let L=0;L<2;L++){ const g=w.leg[L]; if(g.swing&&g.u>0.25) return false; }
+  return true;
+}
+
+function updateCrowd(et,dt){
+  const dtc=Math.min(dt||0.016,0.05);
+  for(let n=0;n<N;n++){
+    const w=crowd[n]; if(!w) continue;
+    let du=0;
+
+    /* ---------- the walk ---------- */
+    if(w.state==='walk'){
+      du=w.speed*dtc;
+      w.u+=du;
+      if(w.u>=w.uMax&&feetDown(w)){
+        /* the turn at the end of the route: turn on the spot, then a pause */
+        w.state='turn'; w.stateT=0; du=0;
+        w.turnFrom.copy(w.facing); w.turnTo.copy(w.facing).negate();
+      }else if(w.wantStop&&!w.stopped&&feetDown(w)){
+        /* a stop, only on the level ground, and only between two steps */
+        const j=travIndex(w,w.u);
+        if(Math.abs(travPlant(w,j+1).y-travPlant(w,j).y)<0.06){
+          w.state='stop'; w.stateT=0; w.stopped=true; du=0;
+          w.headTurn=rnd()<0.5 ? (rnd()<0.5?1:-1) : 0;
+          w.handUp=(w.headTurn===0);
+        }
+      }
+    } else if(w.state==='turn'){
+      w.stateT+=dtc;
+      const u=Math.min(1,w.stateT/0.6);
+      w.facing.lerpVectors(w.turnFrom,w.turnTo,u*u*(3-2*u)).normalize();
+      if(u>=1){ w.state='pause'; w.stateT=0; w.pauseFor=0.5+rnd(); }
+    } else if(w.state==='pause'){
+      w.stateT+=dtc;
+      if(w.stateT>=w.pauseFor){
+        w.state='walk'; w.stateT=0;
+        /* turn round: the way back is the same way, mirrored */
+        w.dir*=-1;
+        /* the way back is the same way, mirrored: the distance travelled
+           is mirrored too, so the body does not jump when the turn ends */
+        w.u=w.len-w.u;
+        /* The swing that was in the air now goes the other way, so its
+           phase has to be put back the other way round.  The other leg
+           has to move with it by the same amount: the two legs are half
+           a cycle apart, and if only one of them is moved they end up in
+           step -- both legs swinging at once, both feet in the air, and
+           the feet standing still while the body walks off in front of
+           them. */
+        let adj=0;
+        for(let L=0;L<2;L++){
+          const g=w.leg[L];
+          if(g.swing){
+            const f=g.from, t=g.to, uu=g.u;
+            g.from=Math.max(0,w.M-1-t); g.to=Math.max(0,w.M-1-f); g.u=1-uu;
+            g.plant=g.from;
+            adj=0.5-uu;                 /* keep the phase with the foot */
+          }else{
+            g.plant=Math.max(0,w.M-1-g.plant);
+          }
+        }
+        for(let L=0;L<2;L++) w.acc[L]+=adj;
+      }
+    } else if(w.state==='stop'){
+      w.stateT+=dtc;
+      if(w.stateT>=w.stopDur){ w.state='walk'; w.stateT=0; w.headTurn=0; w.handUp=false; }
+    }
+
+    /* ---------- the body on its route ---------- */
+    const j=travIndex(w,Math.min(w.u,w.len));
+    const spacing=Math.max(0.05,travDist(w,j+1)-travDist(w,j));
+    /* the direction of travel: the foot points of a step up stand in the
+       same place, so the tangent is looked for further along */
+    cF.set(0,0,0);
+    for(let k=j+1;k<w.M;k++){
+      const p0=travPlant(w,k-1), p1=travPlant(w,k);
+      const dx=p1.x-p0.x, dz=p1.z-p0.z;
+      if(dx*dx+dz*dz>0.0025){ cF.set(dx,0,dz); break; }
+    }
+    if(cF.lengthSq()<1e-8) for(let k=j;k>0;k--){
+      const p0=travPlant(w,k-1), p1=travPlant(w,k);
+      const dx=p1.x-p0.x, dz=p1.z-p0.z;
+      if(dx*dx+dz*dz>0.0025){ cF.set(-dx,0,-dz); break; }
+    }
+    if(cF.lengthSq()<1e-8) cF.copy(w.facing);
+    cF.normalize();
+    if(w.state==='walk'||w.state==='stop') w.facing.copy(cF);
+
+    /* ---------- the legs: distance, not time ---------- */
+    const rate=du/spacing*0.5;      /* one cycle of a leg is two plants */
+    for(let L=0;L<2;L++){
+      const a0=w.acc[L], a1=a0+rate;
+      w.acc[L]=a1;
+      const f0=a0-Math.floor(a0), f1=a1-Math.floor(a1);
+      const g=w.leg[L];
+      if(f0<0.5&&f1>=0.5){
+        /* the swing reaches a plant ahead of the body -- two plants, so
+           that the foot is under the hip when it lands.  It must never
+           reach past the end of the route: a foot with nowhere to land
+           stays where it is while the body walks on, and the legs are
+           then stretched out of reach. */
+        g.swing=true; g.from=g.plant;
+        g.to=Math.min(g.plant+2,w.M-1);
+        if(g.to<=g.from){ g.swing=false; g.u=0; }
+      }
+      if(Math.floor(a1)!==Math.floor(a0)){ g.swing=false; g.plant=g.to; }
+      g.u=g.swing ? (f1-0.5)/0.5 : 0;
+    }
+    for(let L=0;L<2;L++){
+      const g=w.leg[L];
+      if(g.swing){
+        const a=travDist(w,g.from), b=travDist(w,g.to);
+        const t=a+(b-a)*g.u;
+        posAtTravel(w,t,cFoot[L]);
+        cFoot[L].y+=0.08*w.H*Math.sin(Math.PI*g.u);
+        cFootT[L]=t;
+      }else{
+        const t=travDist(w,g.plant);
+        posAtTravel(w,t,cFoot[L]);
+        cFootT[L]=t;
+      }
+    }
+
+    /* ---------- the body is put between its two feet ----------
+       The feet are the ground truth: they are planted and they do not
+       move.  The body is placed between them rather than where the
+       clock says it should be -- a body that walks out of reach of
+       its own feet leaves legs that are stretched out of shape, or
+       folded flat on the ground. */
+    const bodyU=(cFootT[0]+cFootT[1])*0.5;
+    posAtTravel(w,bodyU,cB);
+    const bx=cB.x, bz=cB.z;
+
+    /* ---------- the hips ---------- */
+    /* The feet are the ground truth -- they are planted and they do not
+       move -- so the hips are solved from them: the highest point both
+       legs can reach, with the body leaning into the slope of a flight
+       of steps.  On a 45-degree flight the two feet are a tread apart
+       and the tread is steeper than the leg, so no point straight
+       above the body can reach both of them; a person leans into a
+       stair, and so does this.  Solved the other way round -- the hips
+       straight above the body, the legs reaching for the feet -- the
+       hips sink to the level of the feet and the legs fold flat. */
+    const reach=0.97*w.legLen;
+    const hipOff=0.085*w.H;
+    const R2=Math.sqrt(Math.max(0,reach*reach-hipOff*hipOff));
+    let hx=bx, hy=0, hz=bz;
+    {
+      let ax=cFoot[1].x-cFoot[0].x, ay=cFoot[1].y-cFoot[0].y, az=cFoot[1].z-cFoot[0].z;
+      const dd=Math.hypot(ax,ay,az);
+      if(dd>1e-6&&dd<2*R2){
+        const il=1/dd; ax*=il; ay*=il; az*=il;
+        let px=-ax*ay, py=1-ay*ay, pz=-az*ay;   /* up, made perpendicular */
+        const pl=Math.hypot(px,py,pz);
+        if(pl>1e-6){
+          px/=pl; py/=pl; pz/=pl;
+          const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
+          hx=(cFoot[0].x+cFoot[1].x)*0.5+px*t;
+          hy=(cFoot[0].y+cFoot[1].y)*0.5+py*t;
+          hz=(cFoot[0].z+cFoot[1].z)*0.5+pz*t;
+        }
+      }
+    }
+    if(hy===0){
+      /* the feet are further apart than the legs can span: the hips go
+         as high as the nearer foot allows */
+      let hi=1e9;
+      for(let L=0;L<2;L++){
+        const dx=cFoot[L].x-bx, dz=cFoot[L].z-bz;
+        const h=cFoot[L].y+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
+        if(h<hi) hi=h;
+      }
+      hy=hi;
+    }
+    hy-=0.02*w.H*(0.5+0.5*Math.cos(Math.PI*w.acc[0]));   /* the bob */
+
+    /* ---------- the frame of the body ---------- */
+    const yaw=Math.atan2(w.facing.x,w.facing.z);
+    cG.set(w.facing.z,0,-w.facing.x);          /* the walker's right */
+    let sw=0, swL=0;
+    for(let L=0;L<2;L++) if(w.leg[L].swing){ sw=w.leg[L].u; swL=L; }
+    const hipYaw=0.105*Math.sin(Math.PI*sw)*(swL?-1:1);
+    const cs=Math.cos(hipYaw), sn=Math.sin(hipYaw);
+    const sx=cG.x*cs+cG.z*sn, sz=-cG.x*sn+cG.z*cs;
+    cHip[0].set(hx+sx*hipOff,hy,hz+sz*hipOff);
+    cHip[1].set(hx-sx*hipOff,hy,hz-sz*hipOff);
+
+    /* ---------- the legs, solved ---------- */
+    for(let L=0;L<2;L++){
+      cAnkle[L].copy(cFoot[L]);
+      solveLeg(cHip[L],cAnkle[L],w.thigh,w.shin,w.facing,cKnee[L]);
+      limb(mThigh,n*2+L,cHip[L],cKnee[L],0.058*w.hf);
+      limb(mShin ,n*2+L,cKnee[L],cAnkle[L],0.050*w.hf);
+    }
+
+    /* ---------- the arms ---------- */
+    const shY=hy+0.30*w.H, shOff=0.085*w.H;
+    const lag=rate*0.1;                      /* the forearm lags a tenth of a second */
+    for(let L=0;L<2;L++){
+      const sgn=L?-1:1;
+      cSh[L].set(bx+sx*sgn*shOff,shY,bz+sz*sgn*shOff);
+      let ang, elb;
+      if(w.handUp&&L===1){ ang=-1.15; elb=1.25; }        /* a hand up, looking at it */
+      else{
+        ang=-0.42*w.armSwing*legSwing(w.acc[L]);          /* opposite to the leg */
+        elb=(25+10*Math.sin(w.acc[L]*6.28))*Math.PI/180;
+      }
+      const angL=w.handUp&&L===1 ? ang : -0.42*w.armSwing*legSwing(w.acc[L]-lag);
+      cQ2.setFromAxisAngle(cG,angL);
+      cA.copy(cLean).applyQuaternion(cQ2);
+      cEl[L].copy(cSh[L]).addScaledVector(cA,0.16*w.H);
+      cQ2.setFromAxisAngle(cG,angL+elb);
+      cA.copy(cLean).applyQuaternion(cQ2);
+      cHand[L].copy(cEl[L]).addScaledVector(cA,0.15*w.H);
+      limb(mUpper,n*2+L,cSh[L],cEl[L],0.055*w.hf);
+      limb(mFore ,n*2+L,cEl[L],cHand[L],0.05*w.hf);
+    }
+
+    /* ---------- the body parts ----------
+       Every part is scaled and hung where the skeleton put the joint it
+       belongs to: the torso stands on the hips, the head clears it, the
+       hat sits on the head, and the pack rides behind.  Drawn any other
+       way the parts swallow the legs and the walk cannot be seen. */
+    cQB.setFromAxisAngle(cUp,yaw);
+    cQ2.setFromAxisAngle(cG,-0.052);            /* three degrees forward */
+    cQB.multiply(cQ2);
+    cS.set(P_TORSO*w.hf,P_TORSO*w.hf,P_TORSO*w.hf);
+    cB.set(hx,hy+0.13*w.H,hz); m4.compose(cB,cQB,cS); mTorso.setMatrixAt(n,m4);
+    cS2.set(P_HEAD*w.hf,P_HEAD*w.hf,P_HEAD*w.hf);
+    cB.set(hx,hy+0.35*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
+    cS3.set(P_HAT*w.hf,P_HAT*w.hf,P_HAT*w.hf);
+    cB.set(hx,hy+0.415*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+    cS.set(P_PACK*w.hf,P_PACK*w.hf,P_PACK*w.hf);
+    cB.set(hx-w.facing.x*0.085*w.H,hy+0.12*w.H,hz-w.facing.z*0.085*w.H);
+    m4.compose(cB,cQB,cS); mPack.setMatrixAt(n,m4);
+    if(w.headTurn){                              /* the head turns while they stand */
+      cQ2.setFromAxisAngle(cUp,w.headTurn*0.7*Math.sin(w.stateT*1.1));
+      cQB.multiply(cQ2);
+      cB.set(hx,hy+0.35*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
+      cB.set(hx,hy+0.415*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+    }
+    /* the shadow on the ground under them */
+    cB.set(hx,surfaceAt(hx,hz)+0.03,hz);
+    cE.set(sx,0,sz); cA.set(w.facing.x,0,w.facing.z);
+    tmpMtx.makeBasis(cE,cA,cUp);
+    cQ2.setFromRotationMatrix(tmpMtx);
+    cS.set(P_SHADOW*w.hf,P_SHADOW*w.hf,P_SHADOW*w.hf);
+    m4.compose(cB,cQ2,cS); mShadow.setMatrixAt(n,m4);
+
+    /* where this walker is now, for the tests to look at.  The vectors
+       are the walker's own, so that a frame of a crowd of a hundred does
+       not leave a thousand of them on the floor. */
+    if(!w.last){
+      const two=()=>[new THREE.Vector3(),new THREE.Vector3()];
+      w.last={bx:0,bz:0,hy:0,feet:two(),hips:two(),knees:two(),ankles:two(),
+        shs:two(),els:two(),hands:two(),facing:new THREE.Vector3(),
+        swing:[false,false],state:'walk',u:0,dir:1};
+    }
+    const L=w.last;
+    L.bx=bx; L.bz=bz; L.hy=hy;
+    for(let L2=0;L2<2;L2++){
+      L.feet[L2].copy(cFoot[L2]); L.hips[L2].copy(cHip[L2]);
+      L.knees[L2].copy(cKnee[L2]); L.ankles[L2].copy(cAnkle[L2]);
+      L.shs[L2].copy(cSh[L2]); L.els[L2].copy(cEl[L2]);
+      L.hands[L2].copy(cHand[L2]);
+      L.swing[L2]=w.leg[L2].swing;
+    }
+    L.facing.copy(w.facing);
+    L.state=w.state; L.u=w.u; L.dir=w.dir;
+  }
+  mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
+  mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
+  mThigh.instanceMatrix.needsUpdate=true; mShin.instanceMatrix.needsUpdate=true;
+  mUpper.instanceMatrix.needsUpdate=true; mFore.instanceMatrix.needsUpdate=true;
+  mShadow.instanceMatrix.needsUpdate=true;
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  if(qaOpen) return;
+  frameNo++;
+  const dt=Math.min(clock.getDelta(),0.05);
+  const et=clock.elapsedTime;
+
+  /* ---- protagonist ---- */
+  let arrived=false;
+  if(mode==='walk'){
+    if(followTarget){
+      const w=followTarget;
+      t1.copy(w.origin).addScaledVector(w.dir, Math.sin(et*w.speed+w.phase)*w.len*0.5);
+      t2.copy(t1); t2.y=hiker.position.y;
+      const d=t2.distanceTo(hiker.position);
+      if(d>0.7){
+        const step=Math.min(d,CFG.walkSpeed*dt);
+        t3.copy(t2).sub(hiker.position); t3.y=0; t3.normalize();
+        hiker.position.addScaledVector(t3,step);
+        hiker.rotation.y=Math.atan2(t3.x,t3.z);
+        walkingNow=true;
+      } else walkingNow=false;
+    } else {
+      if(targetD!==null){
+        const d=targetD-curD, step=CFG.walkSpeed*dt;
+        if(Math.abs(d)<=step){curD=targetD;targetD=null;arrived=true;} else curD+=Math.sign(d)*step;
+      }
+      let i=1; while(i<rcum.length-1&&rcum[i]<curD) i++;
+      const seg=rcum[i]-rcum[i-1];
+      const f=seg>0?THREE.MathUtils.clamp((curD-rcum[i-1])/seg,0,1):0;
+      /* the route carries its own height: every point on it is a surface
+         she stands on, so this is a plain walk along a line — constant
+         speed, no easing, or she stutters at every waypoint */
+      const a=route[i-1], b=route[i];
+      t1.set(a.x+(b.x-a.x)*f, a.y+(b.y-a.y)*f, a.z+(b.z-a.z)*f);
+      hiker.position.copy(t1);
+      t2.copy(route[Math.min(i+1,route.length-1)]).sub(route[Math.max(i-2,0)]);
+      if(t2.lengthSq()>1e-6){
+        /* turn smoothly — snapping the facing at every waypoint reads as a
+           twitch even though the position is continuous */
+        let want=Math.atan2(t2.x,t2.z)-hiker.rotation.y;
+        while(want>Math.PI) want-=Math.PI*2;
+        while(want<-Math.PI) want+=Math.PI*2;
+        hiker.rotation.y+=want*Math.min(1,dt*7);
+      }
+      walkingNow=(targetD!==null);
+    }
+    /* she reached the next landmark — the experience card opens by itself.
+       The card is the one for whichever stop she actually arrived at, not
+       just "the next one in the count": the journey can also be stepped
+       through out of order from the spot labels or the card buttons. */
+    if(arrived && openIdx===null){
+      let n=0, bd=1e9;
+      for(let s=0;s<STOPS.length;s++){
+        const dd=Math.abs(STOPS[s].d-curD);
+        if(dd<bd){ bd=dd; n=s; }
+      }
+      openCard(STOPS[n].hot);
+      stopIdx=Math.max(stopIdx, n+1);
+    }
+    /* the end of the walk: say so, instead of pretending another tap will
+       take her somewhere */
+    if(mode==='walk' && openIdx===null && stopIdx>=STOPS.length) setHint(T().hintEnd);
+  } else walkingNow=false;
+
+  const U=hiker.userData;
+  const ph=curD*2.4+et*0.4;
+  /* ease the limbs instead of snapping them — a hard 0 on every stop reads
+     as a stutter at 60fps */
+  const k=Math.min(1,dt*10);
+  const tgtL0=walkingNow?Math.sin(ph)*0.44:0, tgtL1=walkingNow?Math.sin(ph+Math.PI)*0.44:0;
+  const tgtA0=walkingNow?Math.sin(ph+Math.PI)*0.26:0, tgtA1=walkingNow?Math.sin(ph)*0.26:0;
+  U.legs[0].rotation.x+=(tgtL0-U.legs[0].rotation.x)*k;
+  U.legs[1].rotation.x+=(tgtL1-U.legs[1].rotation.x)*k;
+  U.arms[0].rotation.x+=(tgtA0-U.arms[0].rotation.x)*k;
+  U.arms[1].rotation.x+=(tgtA1-U.arms[1].rotation.x)*k;
+  const bob=walkingNow?Math.abs(Math.sin(ph))*0.030:Math.sin(et*1.5)*0.006;
+  U.hips.position.y+=(bob-U.hips.position.y)*k;
+  blob.position.set(hiker.position.x, hiker.position.y+0.03, hiker.position.z);
+  heroRing.visible=true;
+  heroRing.position.set(hiker.position.x, hiker.position.y+0.16, hiker.position.z);
+  heroRing.scale.setScalar(1+Math.sin(et*2.4)*0.06);
+  heroMark.visible=true;
+  heroMark.position.set(hiker.position.x, hiker.position.y+(NARROW?5.4:4.1)+Math.sin(et*2.0)*0.16, hiker.position.z);
+  heroMark.rotation.y=et*1.4;
+
+  /* The crowd is the most expensive thing on the page: every one of them
+     is a skeleton solved from scratch, every frame, on the phone as much
+     as on the desktop. */
+  updateCrowd(et,dt);
+
+  /* ---- next-stop ring ---- */
+  const showRing=mode==='walk'&&targetD===null&&!followTarget&&stopIdx<STOPS.length;
+  ring.visible=ring2.visible=showRing;
+  if(showRing){
+    const n=STOPS[Math.min(stopIdx,STOPS.length-1)];
+    ring.position.set(n.v.x,n.v.y+0.06,n.v.z); ring2.position.copy(ring.position);
+    const p=0.5+0.5*Math.sin(et*2.2);
+    ringMat.opacity=0.3+p*0.32; ring2.scale.setScalar(1+p*0.2);
+  }
+
+  /* ---- the label of every stop, so the whole journey is legible ---- */
+  for(let k=0;k<spotEls.length;k++){
+    /* On a phone only the stop she is heading for carries a label: five
+       pills on a 390-pixel screen overlap each other and the card. */
+    const show=(mode==='walk')&&(!NARROW||k===(openIdx!==null?openIdx:stopIdx));
+    spotEls[k].classList.toggle('hidden',!show);
+  }
+  /* ---- the markers breathe, and the one she is going to glows ---- */
+  for(let k=0;k<stopMarks.length;k++){
+    const m2=stopMarks[k];
+    const p=0.5+0.5*Math.sin(et*2.0+k*1.3);
+    m2.children[0].scale.setScalar(1+p*0.10);
+    m2.children[0].position.y=S*0.16+p*0.10;
+  }
+
+/* ---- camera ---- */
+  zoom+=(zoomTarget-zoom)*Math.min(1,dt*6);
+  if(mode==='gate'){
+    /* slow endless orbit around the spot she stands on, so she is in
+       frame from the very first screen — never leaves the world, never
+       stops. The lens swings around her and keeps looking at her: before,
+       the camera looked at the middle of its own orbit, which left her
+       off in the corner of the first screen anyone sees. */
+    const a=et*0.020;
+    t1.set(route[0].x, route[0].y+1.2, route[0].z).add(panOffset);
+    camTarget.lerp(t1,1-Math.pow(0.002,dt));
+    t2.set(route[0].x+Math.cos(a)*30, route[0].y+4, route[0].z+Math.sin(a)*30).add(panOffset);
+    camera.position.copy(t2).addScaledVector(camDir, frameUnits('gate'));
+  } else {
+    /* Follow the hiker from a fixed 32° elevation. The camera height is not
+       a guess: it is solved so the line from the lens to her clears every
+       block in between — that is the only way she can never disappear
+       behind a tower. */
+    t1.copy(hiker.position); t1.y+=1.2; t1.add(panOffset);
+    camTarget.lerp(t1,Math.min(1,dt*26));
+    const D=frameUnits('walk'), el=(CFG.camEl+elUser)*Math.PI/180;
+    const hh=D*Math.cos(el), v0=D*Math.sin(el);
+    const y0=hiker.position.y+1.0;
+    const ci=Math.floor(hiker.position.x/S), ck=Math.floor(hiker.position.z/S);
+    /* How much extra height the lens needs, if it stands at this angle.
+       The line is drawn to her head, not her feet: a column beside her
+       with a staircase on it is taller than the ground she stands on, and
+       judged against her feet it counted as a wall in front of her and
+       threw the camera up into the sky. */
+    const liftAt=(az)=>{
+      const ca=Math.cos(az), sa=Math.sin(az);
+      const cx=camTarget.x+hh*ca, cz=camTarget.z+hh*sa;
+      const dx=hiker.position.x-cx, dz=hiker.position.z-cz;
+      const horiz=Math.hypot(dx,dz);
+      /* The step is in world units, not in the ray's own parameter: a step
+         of a fraction of the ray would skip the block right beside her. */
+      const n=Math.max(24, Math.ceil(horiz/(S*(NARROW?0.28:0.15))));
+      let cy=camTarget.y+v0, worst=null;
+      for(let i=1;i<n;i++){
+        const s=i/n;
+        const px=cx+dx*s, pz=cz+dz*s;
+        const gi=Math.floor(px/S), gk=Math.floor(pz/S);
+        if(gi===ci&&gk===ck) continue;      // her own column is not in the way
+        const th=topFast(gi,gk)*S;
+        if(th<=y0) continue;                 // it is below her head already
+        const req=(th+0.2-y0*s)/(1-s);
+        if(req>cy){ cy=req; worst={gi,gk,th:+th.toFixed(1),s:+s.toFixed(3),req:+req.toFixed(1)}; }
+      }
+      if(az===camAz) lastNeed={need:+(cy-(camTarget.y+v0)).toFixed(1), worst};
+      return Math.max(0, cy-(camTarget.y+v0));
+    };
+    /* Several angles are tried and the one that needs the least extra
+       height wins; the swing is eased, so it reads as a move and not a
+       cut, and the height is eased as well so the two never argue.
+       On a phone the solver runs at half rate — it is the second most
+       expensive thing on the page after the crowd, and the lens eases into
+       its answer anyway, so thirty times a second is enough. */
+    if(!NARROW||(frameNo&1)===0){
+      const cap=v0*CFG.camLiftCap;
+      const azOptions=CFG.camAzRange>0
+        ? AZ_ALL.filter(o=>Math.abs(o)<=CFG.camAzRange)
+        : [0];
+      let bestAz=camAz, bestCost=Infinity;
+      /* the angles are measured from the one the viewer asked for; until
+         somebody drags, that is where the lens already stands and it sweeps
+         the circle on its own, exactly as it always did */
+      const azBase=azLocked?azUser:camAz;
+      for(const off of azOptions){
+        const L=liftAt(azBase+off);
+        /* an angle that needs more lift than the lens is allowed is not a
+           choice — it is the same as being hidden. So the height beyond the
+           limit is charged for three times over, and the lens prefers to
+           go round instead. */
+        /* an angle that cannot be made clear is not a choice at all, so the
+           height beyond the limit is charged for out of all proportion: the
+           lens would rather go right round than leave her behind a wall */
+        const over=Math.max(0, L-cap);
+        const cost=over*1000+Math.min(L,cap)+CFG.camAzPenalty*Math.abs(off);
+        if(cost<bestCost){ bestCost=cost; bestAz=azBase+off; }
+      }
+      let da=bestAz-camAz;
+      while(da>Math.PI) da-=Math.PI*2;
+      while(da<-Math.PI) da+=Math.PI*2;
+      camAz+=da*Math.min(1,dt*CFG.camSwing);
+      const lift=Math.min(liftAt(camAz), cap);
+      camLift+=(lift-camLift)*Math.min(1,dt*CFG.camEase);
+    }
+    const ch=Math.cos(camAz), sh=Math.sin(camAz);
+    camera.position.set(camTarget.x+hh*ch, camTarget.y+v0+camLift, camTarget.z+hh*sh);
+  }
+  camera.lookAt(camTarget);
+  /* Is a block standing between her and the lens? The answer is only a
+     diagnostic now — the pin over her head is drawn with no depth test,
+     so she can be found whether she is hidden or not — but it is worth
+     knowing how often it happens. */
+  if(mode==='walk'){
+    const ci=Math.floor(hiker.position.x/S), ck=Math.floor(hiker.position.z/S);
+    sheHidden=blockedTo(hiker.position.x, hiker.position.y+1.0, hiker.position.z, [ci,ck], 0.2);
+  }
+  /* fog follows the camera distance so the aerial haze reads the same
+     whether we are far away in the gate or close in the walk */
+  { const cd=camera.position.distanceTo(camTarget);
+    scene.fog.near=cd*0.82; scene.fog.far=cd*2.3; }
+
+  /* ---- project anchors (transform only — no layout thrash) ---- */
+  const proj=(vec,el,w)=>{
+    t4.copy(vec).project(camera);
+    let x=((t4.x*0.5+0.5)*innerWidth), y=((-t4.y*0.5+0.5)*innerHeight);
+    let off=false;
+    if(NARROW){
+      /* a label that belongs off the edge of the screen is not parked in a
+         corner — it is hidden. Nothing may leave the screen, and nothing
+         may pile up in one corner either. The margin is the label's own
+         width, or a wide one would still hang over the edge. */
+      const hw=((w||90)/2)+8;
+      off=(x<hw||x>innerWidth-hw||y<8||y>innerHeight-8);
+      x=Math.max(hw,Math.min(innerWidth-hw,x));
+      /* clear of the top bar */
+      y=Math.max(100,Math.min(innerHeight-72,y));
+    }
+    if(Math.abs(x-el._lx)>0.4||Math.abs(y-el._ly)>0.4||el._lz!==t4.z){
+      el._lx=x; el._ly=y; el._lz=t4.z;
+      el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
+    }
+    el.style.visibility=(t4.z<1&&!off)?'visible':'hidden';
+  };
+  if(NARROW){
+    /* The title card is docked to the bottom of the screen: projected into
+       the city it would land off the edge, or on top of her. */
+    const gx=innerWidth/2, gy=innerHeight-gateH/2-safeB-14;
+    gate.style.transform='translate3d('+gx.toFixed(1)+'px,'+gy.toFixed(1)+'px,0)';
+    gate.style.visibility='visible';
+  } else {
+    t3.copy(camTarget); t3.y+=9; t3.addScaledVector(new THREE.Vector3(1,0,1).normalize(),14);
+    proj(t3,gate);
+  }
+  /* her tag follows her everywhere — the one label that never hides.
+     On the gate it would sit on top of the title, so it steps aside
+     there: the pin over her head still says where she is. */
+  { t3.copy(hiker.position); t3.y+=NARROW?3.4:2.9; proj(t3,meAnchor,meW);
+    if(mode==='gate') meAnchor.style.visibility='hidden'; }
+  for(const st of STOPS){ if(st.hot!==null){
+    const k=st.hot; t3.copy(st.v); t3.y+=6.5; proj(t3,spotAnchors[k],spotW[k]);
+  }}
+
+  renderer.render(scene,camera);
+  perfCheck();
+}
+applyLang();
+setHint(T().hintIdle);
+animate();
+
+/* debug hooks */
+window.__dbg=()=>({mode,stopIdx,openIdx,curD:Math.round(curD),targetD:targetD===null?null:Math.round(targetD),
+  routeLen:Math.round(routeLen),zoom:Number(zoom.toFixed(2)),walkingNow,
+  her:[Math.round(hiker.position.x),Math.round(hiker.position.y),Math.round(hiker.position.z)],
+  herScreen:herScreen(),stopDists:STOPS.map(s=>Math.round(s.d)),stops:STOPS.length,
+  stopHeights:STOPS.map(s=>Math.round(s.v.y)),
+  loose:looseSteps(),stairEnds:stairEnds(),stairs:fdir.size,places:PLACES.length,
+  camAz:Math.round(camAz*180/Math.PI),camLift:Math.round(camLift),sheHidden,lastBlocker,
+  crowdAlive:crowd.filter(Boolean).length,crowdN:crowd.length,
+  onStairs:crowd.filter(w=>w&&w.stair).length});
+const qp=new URLSearchParams(location.search);
+window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
+window.__openCard=(i)=>openCard(i);
+window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
+  warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt,
+  badFeet, blockedTo, K, routeLen,
+  renderer, scene, camTarget, frameUnits, blend, panOffset, get narrow(){return NARROW;},
+  get gate(){return gate;},
+  /* the crowd, for the tests: a step of the walk, and the joints it
+     produced */
+  crowdTick:(dt)=>{ updateCrowd(0,dt); },
+  crowdStats:()=>CROWD_STATS,
+  crowdJoints:()=>crowd.map(w=>({
+    stair:w.stair, state:w.state, dir:w.dir, u:w.u, len:w.len,
+    feet:w.last?w.last.feet.map(v=>[v.x,v.y,v.z]):null,
+    hips:w.last?w.last.hips.map(v=>[v.x,v.y,v.z]):null,
+    knees:w.last?w.last.knees.map(v=>[v.x,v.y,v.z]):null,
+    ankles:w.last?w.last.ankles.map(v=>[v.x,v.y,v.z]):null,
+    swing:w.last?w.last.swing:null,
+    facing:w.facing?[+w.facing.x.toFixed(3),+w.facing.z.toFixed(3)]:null,
+    legLen:w.legLen, thigh:w.thigh, shin:w.shin, H:w.H, SL:w.SL,
+    cells:w.cells, plants:w.plants.map(v=>[v.x,v.y,v.z]), pd:w.pd
+  }))};
+if(qp.has('lang')){ LANG=qp.get('lang'); applyLang(); }
+if(qp.has('fps')){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99;font:13px monospace;background:#fff;padding:6px 10px;border-radius:6px';
+  document.body.appendChild(d);
+  let frames=0; const t0=performance.now();
+  const tick=()=>{ frames++;
+    if(performance.now()-t0<3000) requestAnimationFrame(tick);
+    else { const i=renderer.info.render;
+      const vis=2*camera.position.distanceTo(camTarget)*Math.tan(camera.fov*Math.PI/360);
+      d.textContent='FPS '+(frames/((performance.now()-t0)/1000)).toFixed(1)
+        +'  calls '+i.calls+'  tris '+(i.triangles/1000).toFixed(0)+'k'
+        +'  dist '+camera.position.distanceTo(camTarget).toFixed(0)
+        +'  visH '+vis.toFixed(1)+' ('+(vis/CFG.cell).toFixed(1)+' cells)'
+        +'  stairs '+fdir.size+'/'+(GI1-GI0+1)*(GK1-GK0+1)
+        +'  places '+PLACES.length+'  route '+routeLen.toFixed(0)
+        +'  bad '+badFeet(route)+'/'+crowd.reduce((t,w)=>t+(w?badFeet(w.feet):0),0)
+        +'  loose '+looseSteps()+'  ends '+stairEnds()
+        +'  crowd '+crowd.filter(Boolean).length+'/'+crowd.length
+        +'  hidden '+(sheHidden?'yes':'no')
+        +'  her '+herScreen()
+        +'  mode '+mode+' zoom '+zoom.toFixed(2); }
+  };
+  requestAnimationFrame(tick);
+}
+if(qp.has('qa')){
+  try{ openQA(); }
+  catch(e){ qaOpen=false;
+    document.getElementById('qaBody').innerHTML='<pre style="white-space:pre-wrap;font-size:12px">ERR: '+e.message+'\n\n'+e.stack+'</pre>';
+    document.getElementById('qa').classList.add('on'); }
+}
+if(qp.has('explore')){
+  beginExplore();
+  const n=Math.min(+(qp.get('stop')||0), STOPS.length-1);
+  if(n>0){ stopIdx=n+1; curD=STOPS[n].d; targetD=null; }
+  hiker.position.copy(route[0]); for(let i=0;i<rcum.length-1&&rcum[i]<curD;i++);
+  let ix=1; while(ix<rcum.length-1&&rcum[ix]<curD) ix++;
+  const segd=rcum[ix]-rcum[ix-1];
+  hiker.position.lerpVectors(route[ix-1],route[ix], segd>0? (curD-rcum[ix-1])/segd : 0);
+  camTarget.copy(hiker.position); camTarget.y+=1.2;
+  if(qp.has('card')) openCard(+qp.get('card'));
+}
+if(qp.has('zoom')){ zoom=zoomTarget=+qp.get('zoom'); }
+</script>
+</body>
+</html>

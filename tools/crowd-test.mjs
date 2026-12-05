@@ -42,8 +42,15 @@ if (PHONE) {
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await b.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 }
-await b.goto('http://127.0.0.1:8177/index.html');
-await b.wait(3500);
+await b.goto('http://127.0.0.1:8177/world/index.html');
+await b.wait(1200);
+/* the world moved under /world/; the old address is the overview page now */
+if (!(await b.eval('!!window.__test'))) {
+  await b.goto('http://127.0.0.1:8177/index.html');
+  await b.wait(3500);
+} else {
+  await b.wait(2300);
+}
 
 const label = PHONE ? 'phone 390x844 dpr3 cpu x4' : 'desktop 1440x900';
 const report = await b.eval(`(async()=>{
@@ -60,7 +67,10 @@ const report = await b.eval(`(async()=>{
   const prev=new Map();
   const skate=[], reach=[], badReach=[], kneeBack=[], badBone=[], kneeBend=[], swingSpeed=[], thighErr=[], shinErr=[], badKnee=[], badFoot=0, footN=0;
   const speedOf=T.crowd.map(w=>w.speed);
-  for(let f=0;f<240;f++){
+  /* Long enough to cover several turns at the end of a route: the legs
+     only break after a walker has turned round and started walking back,
+     and a four-second window never saw that happen. */
+  for(let f=0;f<2400;f++){
     T.crowdTick(dt);
     const J=T.crowdJoints();
     for(let i=0;i<J.length;i++){
@@ -113,19 +123,20 @@ const report = await b.eval(`(async()=>{
       }
     }
   }
+  const mx=a=>{let m=-Infinity;for(let i=0;i<a.length;i++) if(a[i]>m) m=a[i];return m;};
   const q=(a,p)=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*p))]||0;};
   const med=q(skate,0.5), p95=q(skate,0.95);
   out.skate={n:skate.length, median:+med.toFixed(4), p95:+p95.toFixed(4),
     pass: med<0.03 && p95<0.10};
-  out.gait={kneeBendMedian:+q(kneeBend,0.5).toFixed(1),kneeBendMax:+Math.max(...kneeBend).toFixed(1),
+  out.gait={kneeBendMedian:+q(kneeBend,0.5).toFixed(1),kneeBendMax:+mx(kneeBend).toFixed(1),
     kneeBendP95:+q(kneeBend,0.95).toFixed(1),
     swingFootSpeedMedian:+q(swingSpeed,0.5).toFixed(2),swingFootSpeedP95:+q(swingSpeed,0.95).toFixed(2)};
-  out.legs={badBone:badBone.slice(0,5),nBadBone:badBone.length,kneeBack:kneeBack.slice(0,4),nKneeBack:kneeBack.length,badReach:badReach.slice(0,6),nBad:badReach.length,reachMax:+Math.max(...reach).toFixed(4),
-    reachPass:Math.max(...reach)<=0.999,
-    thighErr:+(Math.max(...thighErr)||0).toFixed(4),
-    shinErr:+(Math.max(...shinErr)||0).toFixed(4),
-    thighPass:Math.max(...thighErr)<0.005, shinPass:Math.max(...shinErr)<0.005,
-    kneeBendMax:+(Math.max(...badKnee)||0).toFixed(3)};
+  out.legs={badBone:badBone.slice(0,5),nBadBone:badBone.length,kneeBack:kneeBack.slice(0,4),nKneeBack:kneeBack.length,badReach:badReach.slice(0,6),nBad:badReach.length,reachMax:+mx(reach).toFixed(4),
+    reachPass:mx(reach)<=0.999,
+    thighErr:+(mx(thighErr)||0).toFixed(4),
+    shinErr:+(mx(shinErr)||0).toFixed(4),
+    thighPass:mx(thighErr)<0.005, shinPass:mx(shinErr)<0.005,
+    kneeBendMax:+(mx(badKnee)||0).toFixed(3)};
 
   /* ---------- 2. nobody standing inside a wall ---------- */
   const J=T.crowdJoints();
@@ -137,7 +148,32 @@ const report = await b.eval(`(async()=>{
       if(T.badFeet([{x:f[0],y:f[1],z:f[2]}])) inside++;
     }
   }
-  out.geometry={feetChecked:checked, feetInside:inside, pass:inside===0};
+  /* the head and the body as well: the feet can be on the ground while
+     the chest is inside a block that stands beside the path */
+  const S=T.S;
+  const topOf=(x,z)=>T.surfaceAt(x,z);
+  let bodyIn=0, bodyChecked=0;
+  const bodyBad=[];
+  for(let i=0;i<T.crowd.length;i++){
+    const j=J[i];
+    if(!j.hips) continue;
+    const hip=j.hips[0];
+    const head=[hip[0], hip[1]+0.35*j.H, hip[2]];
+    const chest=[hip[0], hip[1]+0.13*j.H, hip[2]];
+    bodyChecked++;
+    for(const p of [head,chest]){
+      const t=topOf(p[0],p[2]);
+      if(t>p[1]+0.02){
+        bodyIn++;
+        if(bodyBad.length<6) bodyBad.push({i,head:head.map(x=>+x.toFixed(2)),
+          chest:chest.map(x=>+x.toFixed(2)),top:+t.toFixed(2)});
+        break;
+      }
+    }
+  }
+  out.geometry={feetChecked:checked, feetInside:inside,
+    bodyChecked, bodyInside:bodyIn, bodyBad,
+    pass:inside===0&&bodyIn===0};
 
   /* ---------- 2a. how many people are actually in view ---------- */
   const cam=T.camera; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -169,6 +205,7 @@ const report = await b.eval(`(async()=>{
     maxInView:visBlocks.size*window.CFG.crowdPerBlock};
 
   /* ---------- 2b. the stops and the turns ---------- */
+  for(const w of T.crowd) if(w) w.stopped=false;   /* they may stop again */
   const seenStop=new Set(), seenTurn=new Set(), seenPause=new Set();
   const stateTime={walk:0,stop:0,turn:0,pause:0};
   for(let f=0;f<4000;f++){
@@ -258,8 +295,13 @@ const strip = await b.eval(`(async()=>{
     const keep=T.crowd.indexOf(w);
     for(const m of bodies){
       const a=m.instanceMatrix.array;
+      /* the body parts of walker n are at instance n, but the limbs are
+         at 2n and 2n+1: keeping "the instance n" for a limb mesh keeps
+         the wrong leg, and films the walker with no legs at all */
+      const two=(m.geometry.type==='CapsuleGeometry'&&m.geometry.parameters.radius===0.05);
       for(let i=0;i<m.count;i++){
-        if(i===keep) continue;
+        const mine=two?(i===keep*2||i===keep*2+1):(i===keep);
+        if(mine) continue;
         a.fill(0,i*16,i*16+16);
       }
       m.instanceMatrix.needsUpdate=true;
@@ -295,18 +337,21 @@ const strip = await b.eval(`(async()=>{
     const front=[fx,fz];
     const cands=[];
     const add=(dx,dz,d,h)=>cands.push([dx,dz,d,h]);
-    /* the side first: on the level it shows the walk best */
-    for(const d of [4.4,5.2,6]) for(const h of [0.8,1.1]){
+    /* the side first: on the level it shows the walk best.  The camera
+       stands far enough back that the whole figure -- hat to feet -- is
+       in the picture: any closer and the hat is cut off at the top, and
+       a filmstrip of a headless torso says nothing about the walk. */
+    for(const d of [4.9,5.7,6.5]) for(const h of [0.9,1.2]){
       add(side[0],side[1],d,h); add(-side[0],-side[1],d,h);
     }
-    for(const d of [4.4,5.2]) for(const a of [0.6,-0.6,1.1,-1.1]){
+    for(const d of [4.9,5.7]) for(const a of [0.6,-0.6,1.1,-1.1]){
       const ca=Math.cos(a), sa=Math.sin(a);
-      add(side[0]*ca-side[1]*sa, side[1]*ca+side[0]*sa, d, 0.85);
+      add(side[0]*ca-side[1]*sa, side[1]*ca+side[0]*sa, d, 0.95);
     }
-    for(const d of [4.4,5.2]) for(const h of [0.8,1.1]){
+    for(const d of [4.9,5.7]) for(const h of [0.9,1.2]){
       add(front[0],front[1],d,h); add(-front[0],-front[1],d,h);
     }
-    const ty0=hips.y;
+    const ty0=feet.y+0.62*w.H;      /* the middle of the figure */
     for(const [dx,dz,d,h] of cands){
       const tx=feet.x+dx*d, tz=feet.z+dz*d, ty=feet.y+h;
       if(T.surfaceAt(tx,tz)>ty-0.25) continue;        /* inside a wall */
