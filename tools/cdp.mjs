@@ -68,8 +68,20 @@ export async function launch(opts = {}) {
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'eval threw');
       return r.result.value;
     },
-    async shot(path) {
-      const r = await send('Page.captureScreenshot', { format: 'png' });
+    async shot(path, opts = {}) {
+      const params = { format: 'png' };
+      if (opts.full) {
+        const m = await send('Page.getLayoutMetrics');
+        const size = m.cssContentSize;
+        params.captureBeyondViewport = true;
+        params.clip = {
+          x: 0, y: 0,
+          width: Math.ceil(size.width),
+          height: Math.ceil(opts.maxHeight ? Math.min(size.height, opts.maxHeight) : size.height),
+          scale: 1,
+        };
+      }
+      const r = await send('Page.captureScreenshot', params);
       writeFileSync(path, Buffer.from(r.data, 'base64'));
       return path;
     },
