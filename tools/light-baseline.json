@@ -1,0 +1,10 @@
+{
+ "meanLuminance": 177.77,
+ "frameMedianMs": 307.6,
+ "frameMeanMs": 307.29,
+ "throttledFrameMedianMs": 334.9,
+ "throttledFrameMeanMs": 332.63,
+ "jsMsPerFrame": 2.169443121477474,
+ "worldHash": "7fe88ab0",
+ "note": "measured by tools/light-bench.mjs on a 1440x900 headless chrome, interface hidden, cpu throttled 4x for the throttled numbers"
+}

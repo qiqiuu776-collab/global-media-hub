@@ -12,6 +12,7 @@ __pycache__/
 *.pyc
 
 # scratch work and reference material — not part of the project
+ref/
 _scratch/
 
 # local screenshots

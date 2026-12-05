@@ -26,7 +26,7 @@ await new Promise(r => server.listen(8180, '127.0.0.1', r));
 
 const b = await launch({ headless: true });
 await b.goto('http://127.0.0.1:8180/world/index.html');
-await b.wait(2600);
+await b.wait(4500);
 if(!(await b.eval('!!window.__test'))) await b.goto('http://127.0.0.1:8180/index.html');
 await b.wait(2500);
 const out = await b.eval(`(()=>{const T=window.__test; return JSON.stringify((()=>{${expr}})(),null,1)})()`);
