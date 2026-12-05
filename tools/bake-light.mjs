@@ -64,6 +64,12 @@ await b.close();
 server.close();
 const W = JSON.parse(data);
 
+/* the light is cached: if the city has not moved, the light that is
+   already baked is left alone */
+const stamp=join(ROOT,'data','light.hash');
+let lastHash=null;
+try{ lastHash=(await readFile(stamp,'utf8')).trim(); }catch{}
+
 /* the hash of the city, the same one the page prints */
 function hashBlocks(blocks) {
   let h = 0x811c9dc5 >>> 0;
@@ -79,6 +85,9 @@ if (hashBlocks(W.blocks) !== W.hash) {
   process.exit(1);
 }
 console.log('the city:', W.blocks.length, 'blocks, hash', W.hash, 'grid hash', W.gridHash);
+if (lastHash === W.hash && !process.env.FORCE) {
+  try { await stat(OUT); console.log('the city has not moved: the light that is baked is left alone'); await b.close(); server.close(); process.exit(0); } catch {}
+}
 console.log('the surface:', W.verts.length / 3, 'points,', W.gold.length, 'gold boxes');
 
 /* ---- the grid of the city, rebuilt from the blocks ----------------- */
@@ -268,5 +277,6 @@ const out=new Uint8Array(n*3);
 console.log('');
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, Buffer.from(out));
+await writeFile(stamp, W.hash);
 console.log('baked', n, 'points in', ((Date.now() - t0) / 1000).toFixed(1), 's ->', OUT,
   (out.length / 1024).toFixed(0), 'KB');
