@@ -259,9 +259,10 @@ const CFG = {
   treads: 8,          // steps in one cube of staircase
   flights: 34,        // flights to cut into the ground
   flightMin: 5, flightMax: 12,
-  walkers: 160,      /* how many people are in the city; the lane holds fewer */
-  crowdW: 18, crowdVA: 45, crowdVB: 28,   /* the lane the lens sees: across, ahead, behind */
-  crowdPerBlock: 8,     /* how many walkers a 4x4 block of the city holds */
+  walkers: 220,      /* how many people are in the city; the lane holds fewer */
+  crowdW: 40, crowdVA: 45, crowdVB: 28,   /* the lane the lens sees: across, ahead, behind */
+  crowdBand: 16,       /* the middle of the lane: the band the lens looks down */
+  crowdPerBlock: 16,     /* how many walkers a 4x4 block of the city holds */
   crowdStairShare: 0.35,/* the share of the crowd that is on the stairs */
   walkSpeed: 8.0,
   fov: 9,           // long lens → near-isometric, like the reference
@@ -1007,6 +1008,15 @@ const Q=RISER;                        /* the grid the blocks are cut on */
 const FACE_TOP=[1.000,0.920,0.850];   /* the top of a block: cream */
 const FACE_SIDE=[1.000,0.775,0.690];  /* the sides: salmon */
 const FACE_UNDER=[0.800,0.550,0.500]; /* the underside: deep rose */
+/* The three colours above are authored in sRGB. three.js reads a vertex
+   colour as linear light, so they are converted once, here — writing the
+   sRGB numbers straight into the attribute would make every surface come
+   out brighter and greyer than it was authored. The same conversion is in
+   tools/bake-light.mjs, which needs the same albedo for the bounce. */
+function sRGBToLinear(c){ return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }
+const FACE_TOP_L=FACE_TOP.map(sRGBToLinear);
+const FACE_SIDE_L=FACE_SIDE.map(sRGBToLinear);
+const FACE_UNDER_L=FACE_UNDER.map(sRGBToLinear);
 
 function buildCity(){
   /* the grid the blocks stand on */
@@ -1110,7 +1120,7 @@ function buildCity(){
     const u=s>0?uu:vv, v=s>0?vv:uu;
     const m=(axis===1)?u:1;
     const k=(m===u)?v:u;
-    const face=(axis===1)?(s>0?FACE_TOP:FACE_UNDER):FACE_SIDE;
+    const face=(axis===1)?(s>0?FACE_TOP_L:FACE_UNDER_L):FACE_SIDE_L;
     const u0=(u===k)?p.k0:p.m0, u1=(u===k)?p.k1:p.m1;
     const v0=(v===k)?p.k0:p.m0, v1=(v===k)?p.k1:p.m1;
     const sub=(axis===1)?subH:subV;
@@ -1290,19 +1300,29 @@ const FIG_H=1.30;                 /* the figure's height, world units */
    at all.  Now: the torso sits on the hips, the head is clear above it,
    the arms and legs are outside it, and the hat is a hat. */
 const PART=2.0;                  /* the protagonist's parts are drawn at twice their size */
-const P_TORSO=0.62, P_HEAD=0.66, P_HAT=0.58, P_PACK=0.55, P_SHADOW=0.42;
-const CROWD_TOP=[PAL.top,PAL.deep,PAL.pant,PAL.pack,PAL.gold];
-const CROWD_PACK=[PAL.pack,PAL.deep,PAL.gold,PAL.glowHot,PAL.top];
+const P_TORSO=0.86, P_HEAD=0.66, P_HAT=0.58, P_PACK=0.55, P_SHADOW=0.42;
+/* The clothes the walkers wear.  Every walker is the protagonist -- the
+   same straw hat, the same pack, the same purple trousers and white
+   sleeves -- so the colours here are the protagonist's own, plus a few
+   muted outdoor colours of the same register: a charcoal jacket, a
+   khaki one, an olive one, a tan one.  The gold is the colour of the
+   next stop and is not worn by anybody. */
+const CROWD_TOP=[PAL.top,0x4A453F,0x6B6656,0x5A5F55,0x7A6252];
+const CROWD_PACK=[PAL.pack,0xA9604C,0x8A7052,0x6B6154,0xC0785C];
 const torsoGeo=new THREE.CapsuleGeometry(0.10,0.26,4,8);
 const headGeo=new THREE.SphereGeometry(0.105,8,6);
 const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,12);
+const crownGeo=new THREE.CylinderGeometry(0.135,0.15,0.11,12);
 const packGeo=new THREE.BoxGeometry(0.26,0.30,0.13);
+const flapGeo=new THREE.BoxGeometry(0.27,0.08,0.145);
 const limbGeo=new THREE.CapsuleGeometry(0.05,0.9,3,6);
 const mkMat=c=>new THREE.MeshLambertMaterial({color:c});
 const mHat=new THREE.InstancedMesh(hatGeo,mkMat(PAL.hat),N);
+const mCrown=new THREE.InstancedMesh(crownGeo,mkMat(PAL.hat),N);
 const mHead=new THREE.InstancedMesh(headGeo,mkMat(PAL.skin),N);
 const mTorso=new THREE.InstancedMesh(torsoGeo,mkMat(0xffffff),N);
 const mPack=new THREE.InstancedMesh(packGeo,mkMat(0xffffff),N);
+const mFlap=new THREE.InstancedMesh(flapGeo,mkMat(0xEDE1CC),N);
 const mThigh=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
 const mShin=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
 const mUpper=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
@@ -1312,7 +1332,7 @@ mShadow.renderOrder=3;
 /* the walkers take the tone of the ground they are standing on: every
    part of every walker gets an instance colour, so the light of the
    city can be mixed into it without touching the materials */
-const CROWD_PARTS=[mHat,mHead,mTorso,mPack,mThigh,mShin,mUpper,mFore];
+const CROWD_PARTS=[mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore];
 const CROWD_BASE=new Map();
 for(const m of CROWD_PARTS){
   if(!m.instanceColor){
@@ -1320,8 +1340,17 @@ for(const m of CROWD_PARTS){
   }
   CROWD_BASE.set(m,Array.from(m.instanceColor.array));
 }
+/* The base colours above are read when the light of the ground is mixed
+   into a walker, and they are read at that moment -- not now.  The
+   colours of the clothes are set when the walkers are made, further
+   down; read too early, every walker was left with the white that the
+   buffers are filled with, and the crowd walked about in white shirts
+   with white backpacks instead of the hiker's own. */
+const captureCrowdBase=()=>{
+  for(const m of CROWD_PARTS) CROWD_BASE.set(m,Array.from(m.instanceColor.array));
+};
 const crowdToneCell=new Array(N).fill('');
-for(const m of [mHat,mHead,mTorso,mPack,mThigh,mShin,mUpper,mFore,mShadow]){
+for(const m of [mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mShadow]){
   m.castShadow=false; m.receiveShadow=false; scene.add(m);
 }
 const crowd=[];   // filled in once the routes exist (see below)
@@ -1329,7 +1358,7 @@ const crowd=[];   // filled in once the routes exist (see below)
   const far=new THREE.Vector3(0,-9999,0);
   const one=new THREE.Vector3(1,1,1);
   for(let n=0;n<N;n++){
-    for(const [m,idx] of [[mHat,n],[mHead,n],[mTorso,n],[mPack,n],
+    for(const [m,idx] of [[mHat,n],[mCrown,n],[mHead,n],[mTorso,n],[mPack,n],[mFlap,n],
       [mThigh,n*2],[mThigh,n*2+1],[mShin,n*2],[mShin,n*2+1],
       [mUpper,n*2],[mUpper,n*2+1],[mFore,n*2],[mFore,n*2+1]]){
       m4.compose(far,q.identity(),one); m.setMatrixAt(idx,m4);
@@ -1763,6 +1792,10 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
   }
   /* --- the cells already spoken for, and how many walkers each 4x4
      block of the city holds ------------------------------------------ */
+  /* One walker to a cell.  A cell is five units across, so the lines
+     the walkers walk are at least a cell apart from one another, and
+     nobody is ever in anybody's way: the crowd can be as many as the
+     ground allows without two of them ever standing in one place. */
   const used=new Set();
   const blocks=new Map();
   const bkey=(i,k)=>((i>>2)*4096+(k>>2));
@@ -1819,7 +1852,23 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
        the ones the lens looks at for the longest */
     e.st.sort((a,b)=>a.off-b.off);
     e.fl.sort((a,b)=>a.off-b.off);
+    /* how near the middle of the lane this block lies */
+    let c=1e9;
+    for(const q of e.st) c=Math.min(c,q.off);
+    for(const q of e.fl) c=Math.min(c,q.off);
+    e.centre=c;
   }
+  /* The blocks are filled in two rounds: first the ones near the middle
+     of the lane, then the ones out at the edges.  The lens looks down
+     the diagonal of the city, so the middle of the lane is the band it
+     sees; filling that band first is what puts people in the picture.
+     The edges are filled afterwards, so the far reaches of the city
+     are not left bare. */
+  const near=[],far=[];
+  for(const [bk,e] of lane) (e.centre<=CFG.crowdBand?near:far).push([bk,e]);
+  near.sort((a,b)=>a[1].along-b[1].along);
+  far.sort((a,b)=>a[1].along-b[1].along);
+  const laneTiers=[near,far];
   /* a walker on the level: a short stretch of street, one step apart */
   const tryFlat=(cand)=>{
     const p=cand.p;
@@ -1869,27 +1918,37 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     WHY.noOpts=0; WHY.noPath=0; WHY.noFit=0; WHY.ok=0;
     const routes=[];
     let stairs=0;
-    for(const [,e] of lane){
-      /* the share of the stairs this block gets */
-      const q=Math.min(e.st.length, CAP, Math.round(stairTotal*e.st.length/SC));
-      for(let t=0;t<q;t++){
-        if(e.si>=e.st.length) break;
-        const got=tryStair(e.st[e.si++]);
-        if(!got) break;
-        routes.push(got); stairs++;
+    /* the stairs, in the order of the tiers: the band the lens sees
+       first, then the edges of the city */
+    for(const tier of laneTiers){
+      for(const [,e] of tier){
+        /* the share of the stairs this block gets */
+        const q=Math.min(e.st.length, CAP, Math.round(stairTotal*e.st.length/SC));
+        for(let t=0;t<q;t++){
+          if(e.si>=e.st.length) break;
+          if(routes.length>=N) break;
+          const got=tryStair(e.st[e.si++]);
+          if(!got) break;
+          routes.push(got); stairs++;
+        }
       }
     }
-    for(let pass=0;pass<CAP;pass++){
-      let moved=false;
-      for(let n=0;n<lane.length;n++){
-        if(routes.length>=N) break;
-        const [bk,e]=lane[(n+pass)%lane.length];
-        if(e.fi>=e.fl.length) continue;
-        if((blocks.get(bk)||0)>=CAP) continue;
-        const got=tryFlat(e.fl[e.fi++]);
-        if(got){ routes.push(got); moved=true; }
+    /* and then the level: every block of the band gets a walker before
+       any block of the band gets a second one, and the same again for
+       the edges of the city */
+    for(const tier of laneTiers){
+      for(let pass=0;pass<CAP;pass++){
+        let moved=false;
+        for(let n=0;n<tier.length;n++){
+          if(routes.length>=N) break;
+          const [bk,e]=tier[(n+pass)%tier.length];
+          if(e.fi>=e.fl.length) continue;
+          if((blocks.get(bk)||0)>=CAP) continue;
+          const got=tryFlat(e.fl[e.fi++]);
+          if(got){ routes.push(got); moved=true; }
+        }
+        if(!moved) break;
       }
-      if(!moved) break;
     }
     return {routes,stairs,flats:routes.length-stairs};
   };
@@ -1957,7 +2016,9 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
   }
   mTorso.instanceColor.needsUpdate=true;
   mPack.instanceColor.needsUpdate=true;
-  /* no two routes may share a cell */
+  /* the clothes are on now, so the base colours can be read */
+  captureCrowdBase();
+  /* no two routes may walk the same line */
   const seen=new Map(); let shared=0;
   for(let i=0;i<crowd.length;i++) for(const c of crowd[i].cells){
     const k=c[0]+','+c[1];
@@ -2584,66 +2645,43 @@ function updateCrowd(et,dt){
        above the body can reach both of them; a person leans into a
        stair, and so does this.  Solved the other way round -- the hips
        straight above the body, the legs reaching for the feet -- the
-       hips sink to the level of the feet and the legs fold flat. */
+       hips sink to the level of the feet and the legs fold flat.
+
+       The heights used are the heights of the GROUND each foot is
+       over, not the height of the foot itself.  A foot in the air is
+       not holding the body up.  When the feet were measured at their
+       own height, the line between them tipped towards the vertical
+       every time they passed each other, and the hips -- which are put
+       on the line perpendicular to it -- were thrown half a body-length
+       forward or backward and dropped towards the feet.  That is what
+       made the crowd hop, twice a second, and what left the arms
+       hanging in the air away from the body.  Measured on the ground,
+       the line between the feet only tips when the ground itself
+       tips, and the hips move the way a person's hips move. */
     const reach=0.97*w.legLen;
     const hipOff=0.085*w.H;
     /* A little short of the reach, because the hips are put a little to
        one side of the line of the feet (the yaw of the hips), and because
        the foot that is in the air is higher than the ground it left. */
-    const reachS=0.97*w.legLen;
-    const R2=Math.sqrt(Math.max(0,reachS*reachS-hipOff*hipOff));
-    /* The foot that is in the air is higher than the ground it left, and
-       the hips have to reach it where it is -- otherwise the swinging leg
-       is folded and the standing one has to make up for it.  On a flight
-       of steps, though, the line between the feet is steep, and leaning
-       into it would put the walker on their side; there the hips are
-       solved for the ground instead, and the body leans with the steps. */
+    const R2=Math.sqrt(Math.max(0,reach*reach-hipOff*hipOff));
     const lift0=w.leg[0].swing?0.08*w.H*Math.sin(Math.PI*w.leg[0].u):0;
     const lift1=w.leg[1].swing?0.08*w.H*Math.sin(Math.PI*w.leg[1].u):0;
     const g0y=cFoot[0].y-lift0, g1y=cFoot[1].y-lift1;
-    let hx=bx, hy=0, hz=bz, have=false;
-    const sphere=(y0,y1)=>{
-      let ax=cFoot[1].x-cFoot[0].x, ay=y1-y0, az=cFoot[1].z-cFoot[0].z;
+    let hx=(cFoot[0].x+cFoot[1].x)*0.5, hz=(cFoot[0].z+cFoot[1].z)*0.5;
+    let hy=(g0y+g1y)*0.5+R2;
+    {
+      /* the point where two reach-spheres meet, on the side that is up */
+      let ax=cFoot[1].x-cFoot[0].x, ay=g1y-g0y, az=cFoot[1].z-cFoot[0].z;
       const dd=Math.hypot(ax,ay,az);
-      if(dd>=2*R2) return null;
-      let px=0, py=1, pz=0;
       if(dd>1e-6){
         const il=1/dd; ax*=il; ay*=il; az*=il;
-        px=-ax*ay; py=1-ay*ay; pz=-az*ay;
+        let px=-ax*ay, py=1-ay*ay, pz=-az*ay;
         const pl=Math.hypot(px,py,pz);
         if(pl>1e-6){ px/=pl; py/=pl; pz/=pl; }
         else { px=0; py=1; pz=0; }
+        const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
+        hx+=px*t; hy=(g0y+g1y)*0.5+py*t; hz+=pz*t;
       }
-      const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
-      return {x:(cFoot[0].x+cFoot[1].x)*0.5+px*t, y:(y0+y1)*0.5+py*t, px0:px*t, pz0:pz*t,
-              z:(cFoot[0].z+cFoot[1].z)*0.5+pz*t, py:py};
-    };
-    {
-      const s1=sphere(cFoot[0].y,cFoot[1].y);
-      if(s1&&s1.py>0.45){ hx=s1.x; hy=s1.y; hz=s1.z; have=true; }
-      else{
-        /* The line between the feet is almost vertical -- the foot in the
-           air is passing straight over the other one -- so there is no
-           line to lean into: the hips go straight up from the lower
-           foot, and the leg that is passing is the one that bends. */
-        const s0=sphere(g0y,g1y);
-        if(s0){ hx=s0.x; hy=s0.y; hz=s0.z; have=true; }
-        else{
-          hx=(cFoot[0].x+cFoot[1].x)*0.5; hz=(cFoot[0].z+cFoot[1].z)*0.5;
-          hy=Math.min(g0y,g1y)+R2; have=true;
-        }
-      }
-    }
-    if(!have){
-      /* the feet are further apart than the legs can span: the hips go
-         as high as the nearer foot allows */
-      let hi=1e9;
-      for(let L=0;L<2;L++){
-        const dx=cFoot[L].x-bx, dz=cFoot[L].z-bz;
-        const h=cFoot[L].y+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
-        if(h<hi) hi=h;
-      }
-      hy=hi;
     }
     hy-=0.02*w.H*(0.5+0.5*Math.cos(Math.PI*w.acc[0]));   /* the bob */
 
@@ -2667,11 +2705,14 @@ function updateCrowd(et,dt){
     }
 
     /* ---------- the arms ---------- */
-    const shY=hy+0.30*w.H, shOff=0.085*w.H;
+    const shY=hy+0.315*w.H, shOff=0.085*w.H;
     const lag=rate*0.1;                      /* the forearm lags a tenth of a second */
     for(let L=0;L<2;L++){
       const sgn=L?-1:1;
-      cSh[L].set(bx+sx*sgn*shOff,shY,bz+sz*sgn*shOff);
+      /* the shoulders hang off the hips, not off the point on the route
+         the body happens to be at: when the two were not the same the
+         arms were left floating beside the walker */
+      cSh[L].set(hx+sx*sgn*shOff,shY,hz+sz*sgn*shOff);
       let ang, elb;
       if(w.handUp&&L===1){ ang=-1.15; elb=1.25; }        /* a hand up, looking at it */
       else{
@@ -2700,17 +2741,24 @@ function updateCrowd(et,dt){
     cS.set(P_TORSO*w.hf,P_TORSO*w.hf,P_TORSO*w.hf);
     cB.set(hx,hy+0.13*w.H,hz); m4.compose(cB,cQB,cS); mTorso.setMatrixAt(n,m4);
     cS2.set(P_HEAD*w.hf,P_HEAD*w.hf,P_HEAD*w.hf);
-    cB.set(hx,hy+0.35*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
+    cB.set(hx,hy+0.375*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
     cS3.set(P_HAT*w.hf,P_HAT*w.hf,P_HAT*w.hf);
-    cB.set(hx,hy+0.415*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+    cB.set(hx,hy+0.44*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+    /* the crown of the hat: the brim alone is a disc, and a crowd of
+       discs is not a crowd of hikers */
+    cB.set(hx,hy+0.472*w.H,hz); m4.compose(cB,cQB,cS3); mCrown.setMatrixAt(n,m4);
     cS.set(P_PACK*w.hf,P_PACK*w.hf,P_PACK*w.hf);
-    cB.set(hx-w.facing.x*0.085*w.H,hy+0.12*w.H,hz-w.facing.z*0.085*w.H);
+    const pbx=hx-w.facing.x*0.085*w.H, pbz=hz-w.facing.z*0.085*w.H;
+    cB.set(pbx,hy+0.135*w.H,pbz);
     m4.compose(cB,cQB,cS); mPack.setMatrixAt(n,m4);
+    /* the flap over the top of the pack, the way the protagonist's is */
+    cB.set(pbx,hy+0.215*w.H,pbz); m4.compose(cB,cQB,cS); mFlap.setMatrixAt(n,m4);
     if(w.headTurn){                              /* the head turns while they stand */
       cQ2.setFromAxisAngle(cUp,w.headTurn*0.7*Math.sin(w.stateT*1.1));
       cQB.multiply(cQ2);
-      cB.set(hx,hy+0.35*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
-      cB.set(hx,hy+0.415*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+      cB.set(hx,hy+0.375*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
+      cB.set(hx,hy+0.44*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+      cB.set(hx,hy+0.472*w.H,hz); m4.compose(cB,cQB,cS3); mCrown.setMatrixAt(n,m4);
     }
     /* the shadow on the ground under them */
     cB.set(hx,surfaceAt(hx,hz)+0.03,hz);
@@ -2760,7 +2808,8 @@ function updateCrowd(et,dt){
       }
     }
   }
-  mHat.instanceMatrix.needsUpdate=true; mHead.instanceMatrix.needsUpdate=true;
+  mHat.instanceMatrix.needsUpdate=true; mCrown.instanceMatrix.needsUpdate=true;
+  mHead.instanceMatrix.needsUpdate=true; mFlap.instanceMatrix.needsUpdate=true;
   mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
   mThigh.instanceMatrix.needsUpdate=true; mShin.instanceMatrix.needsUpdate=true;
   mUpper.instanceMatrix.needsUpdate=true; mFore.instanceMatrix.needsUpdate=true;
