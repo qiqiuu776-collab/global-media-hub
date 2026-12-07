@@ -212,7 +212,39 @@
     #qa .bar{padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
     #qa .wrap{padding:0 18px calc(70px + env(safe-area-inset-bottom))}
     #qa h1{margin-top:34px}
+    #letter{padding:12px}
+    .letter-head{padding:20px 54px 14px 18px}
+    .letter-body{padding:16px 18px 24px}
+    .letter-body p{font-size:14.5px;line-height:1.9;margin:0 0 16px}
   }
+
+  /* ================================================================== */
+  /* THE LETTER FROM THE SUMMIT.  A letter is not a stop: it has no   */
+  /* card, and it does not sit on the right-hand side of the screen.  */
+  /* It is the whole screen, with the summit still standing behind it. */
+  /* ================================================================== */
+  #letter{position:fixed;inset:0;z-index:30;display:none;place-items:center;
+    padding:24px;background:rgba(72,44,50,.34);opacity:0;
+    transition:opacity .40s ease}
+  #letter.on{display:grid;opacity:1}
+  .letter-box{width:min(660px,100%);max-height:min(86vh,86dvh);
+    display:flex;flex-direction:column;background:#fff;border-radius:18px;overflow:hidden;
+    box-shadow:0 26px 70px rgba(90,50,58,.30);
+    transform:translateY(12px);transition:transform .40s cubic-bezier(.2,.7,.3,1)}
+  #letter.on .letter-box{transform:none}
+  .letter-head{position:relative;padding:28px 62px 18px 30px;border-bottom:1px solid var(--rule)}
+  .letter-head h2{font-family:var(--serif);font-weight:400;font-size:clamp(20px,3vw,27px);
+    margin:0;color:#46363C;letter-spacing:-.01em;line-height:1.25}
+  .letter-x{position:absolute;top:20px;right:18px;width:32px;height:32px;border-radius:50%;
+    display:grid;place-items:center;font-size:17px;line-height:1;color:#8A757C;background:#F8F1EE;
+    transition:background .16s ease}
+  .letter-x:hover{background:#F1E5E1;color:var(--ink)}
+  /* the letter scrolls on its own; the page behind it never moves */
+  .letter-body{padding:24px 30px 30px;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch}
+  .letter-body p{font-family:var(--serif);font-size:15.5px;line-height:1.95;color:#4E4048;
+    margin:0 0 18px}
+  .letter-body p:last-child{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -232,6 +264,16 @@
 <div id="hint"></div>
 <div class="veil" id="scrim"></div>
 <div id="card"></div>
+
+<div id="letter" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+  <div class="letter-box">
+    <div class="letter-head">
+      <h2 id="letterTitle">A Letter from the Summit</h2>
+      <button class="letter-x" id="letterX" aria-label="Close">&times;</button>
+    </div>
+    <div class="letter-body" id="letterBody"></div>
+  </div>
+</div>
 
 <div id="qa">
   <div class="bar">
@@ -342,6 +384,7 @@ en: {
   me:"You",
   backScene:"Back to the scene", backSceneShort:"Back",
   sceneTag:"Scene 1 · The Architecture World", sceneTagShort:"Scene 1",
+  summit:"The Summit",
   lead:"English major, digging into how information, markets and people connect across borders.",
   sub:"Shanghai Ocean University · Inha University · Class of 2028",
   stops:[
@@ -450,6 +493,7 @@ zh: {
   me:"你",
   backScene:"回到场景", backSceneShort:"返回",
   sceneTag:"场景一 · 建筑世界", sceneTagShort:"场景一",
+  summit:"山顶",
   lead:"英语专业，把零散的信息挖成有用的知识。",
   sub:"上海海洋大学 · 仁荷大学交换 · 2028 届",
   stops:[
@@ -831,17 +875,23 @@ function topAt(i,k){
 }
 /* The same thing in a flat array. The camera has to look at a few
    thousand columns every frame, and asking a Map with a string key that
-   many times is slow enough to show. */
-const TW=GI1-GI0+3, TH=GK1-GK0+3;
+   many times is slow enough to show.
+   The array reaches further than the city does: the final ascent stands
+   beyond the western edge of the city, and a block the camera does not
+   know about is a block it cannot look around. */
+const TO_I0=GI0-16, TO_I1=GI1+16, TO_K0=GK0-16, TO_K1=GK1+16;
+const TW=TO_I1-TO_I0+1, TH=TO_K1-TO_K0+1;
 const TOP=new Float32Array(TW*TH);
-{
-  for(let i=GI0-1;i<=GI1+1;i++) for(let k=GK0-1;k<=GK1+1;k++){
+function refreshTop(){
+  TOP.fill(0);
+  for(let i=TO_I0+1;i<=TO_I1-1;i++) for(let k=TO_K0+1;k<=TO_K1-1;k++){
     const h=heightAt(i,k);
-    TOP[(i-GI0+1)*TH+(k-GK0+1)] = h ? h+(fdir.has(K(i,k))?1:0) : 0;
+    if(h) TOP[(i-TO_I0)*TH+(k-TO_K0)] = h+(fdir.has(K(i,k))?1:0);
   }
 }
+refreshTop();
 function topFast(i,k){
-  const x=i-GI0+1, y=k-GK0+1;
+  const x=i-TO_I0, y=k-TO_K0;
   if(x<0||y<0||x>=TW||y>=TH) return 0;
   return TOP[x*TH+y];
 }
@@ -1668,11 +1718,224 @@ const route=[], rcum=[];
   const cum=measure(route);
   for(const c of cum) rcum.push(c);
 })();
-const routeLen=rcum.length? rcum[rcum.length-1] : 1;
+/* the walk she has made so far. The ascent is added to the END of it, so
+   the journey so far stays exactly the journey it was. */
+const routeLen0=rcum.length? rcum[rcum.length-1] : 1;
+const routeEnd=route[route.length-1].clone();
+const routeEndD=rcum[rcum.length-1];
+const routeEndIdx=route.length-1;
 /* she stands on her way from the very first screen, so that "where am I"
    has an answer before anything is clicked */
 hiker.position.copy(route[0]);
 camTarget.set(route[0].x, route[0].y+1.2, route[0].z);
+
+/* ====================================================================== */
+/* THE FINAL ASCENT                                                        */
+/*                                                                       */
+/* The walk so far ends on the highest terrace she can reach, at the    */
+/* western edge of the city. Past that edge the ground stops, and there */
+/* is nothing there but the rose floor of the world. So the ascent      */
+/* stands there: a stair cut up the flank of a tower, a plateau on top  */
+/* of it, and a balloon moored on the plateau.                          */
+/*                                                                       */
+/* It is built after the route and added to the end of it, so the walk   */
+/* she has already made is exactly the walk she made before: the city   */
+/* is untouched, and the Interests terrace is where it was.              */
+/* ====================================================================== */
+const ASCENT_STEPS=6;      /* the flight: one cube up for every cell  */
+const ASCENT_PLATEAU=3;    /* the plateau at the top, in cells        */
+const ASCENT_HALO=3;       /* how far the ground falls from the flight */
+
+/* A new piece of the world, drawn as one small mesh of its own. The
+   city is a single merged mesh whose light was baked before the ascent
+   existed, so the ascent carries its own colours: the same three faces
+   of the same three colours, and the same warm shadow. */
+function ascentMesh(blocks){
+  const pos=[],nor=[],col=[],idx=[];
+  const FACES=[
+    {n:[0,0,1],  c:FACE_SIDE_L,  q:[4,5,6,7]},
+    {n:[0,0,-1], c:FACE_SIDE_L,  q:[1,0,3,2]},
+    {n:[1,0,0],  c:FACE_SIDE_L,  q:[5,1,2,6]},
+    {n:[-1,0,0], c:FACE_SIDE_L,  q:[0,4,7,3]},
+    {n:[0,1,0],  c:FACE_TOP_L,   q:[7,6,2,3]},
+    {n:[0,-1,0], c:FACE_UNDER_L, q:[0,1,5,4]}
+  ];
+  for(const b of blocks){
+    const hx=b.sx/2, hy=b.sy/2, hz=b.sz/2;
+    const C=[
+      [b.x-hx,b.y-hy,b.z-hz],[b.x+hx,b.y-hy,b.z-hz],
+      [b.x+hx,b.y+hy,b.z-hz],[b.x-hx,b.y+hy,b.z-hz],
+      [b.x-hx,b.y-hy,b.z+hz],[b.x+hx,b.y-hy,b.z+hz],
+      [b.x+hx,b.y+hy,b.z+hz],[b.x-hx,b.y+hy,b.z+hz]
+    ];
+    for(const f of FACES){
+      const base=pos.length/3;
+      for(const q of f.q){
+        pos.push(C[q][0],C[q][1],C[q][2]);
+        nor.push(f.n[0],f.n[1],f.n[2]);
+        col.push(f.c[0]*b.v*b.sh.r, f.c[1]*b.v*b.sh.g, f.c[2]*b.v*b.sh.b);
+      }
+      idx.push(base,base+1,base+2, base,base+2,base+3);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3));
+  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(col),3));
+  g.setIndex(idx);
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true}));
+}
+
+const SUMMIT=(function(){
+  const ci=Math.floor(routeEnd.x/S), ck=Math.floor(routeEnd.z/S);
+  const baseH=heightAt(ci,ck);            /* the terrace the walk ended on */
+  const L=ASCENT_STEPS, P=ASCENT_PLATEAU;
+  /* the way she was walking when the walk ended: the ascent carries on
+     in that direction if the ground will let it */
+  const a=route[Math.max(0,routeEndIdx-4)], b=routeEnd;
+  const hx=b.x-a.x, hz=b.z-a.z;
+  const head=(Math.abs(hx)>Math.abs(hz))?[Math.sign(hx),0]:[0,Math.sign(hz)];
+  /* which way the ascent can go. A column may only be raised, never
+     lowered, and it may not be raised over ground that is already
+     higher, or over a staircase that is already there. */
+  let best=null;
+  for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){
+    let ok=true, clear=0;
+    for(let n=1;n<=L+P;n++){
+      const i=ci+d[0]*n, k=ck+d[1]*n;
+      if(i<=TO_I0+1||i>=TO_I1-1||k<=TO_K0+1||k>=TO_K1-1){ ok=false; break; }
+      const h=heightAt(i,k);
+      if(h>baseH+Math.min(n,L)-1){ ok=false; break; }   /* the ground is higher */
+      if(fdir.has(K(i,k))){ ok=false; break; }          /* an old stair is here */
+      if(h===0) clear++;                                /* open ground: a clear stage */
+    }
+    if(!ok) continue;
+    const align=(d[0]===head[0]&&d[1]===head[1])?6:(d[0]===-head[0]&&d[1]===-head[1])?-4:0;
+    const s=align+clear;
+    if(!best||s>best.s) best={d,s};
+  }
+  if(!best) return null;
+  const d=best.d, pr=[-d[1],d[0]];
+  /* the columns of the ascent. The flight is one cell wide, like every
+     flight in the city; and the ground falls away from it a step at a
+     time, so the ascent is a hill with a stair cut up it rather than a
+     wall with a stair on it. */
+  const cells=[], stairs=[];
+  for(let n=1;n<=L;n++){
+    const i=ci+d[0]*n, k=ck+d[1]*n;
+    const h=baseH+n-1;
+    cells.push({i,k,h,stair:d}); stairs.push({i,k,h});
+    for(let q=1;q<=ASCENT_HALO;q++){
+      const hh=h-q;
+      if(hh<1) break;
+      for(let sg=-1;sg<=1;sg+=2){
+        const fi=i+pr[0]*q*sg, fk=k+pr[1]*q*sg;
+        if(heightAt(fi,fk)>hh) continue;
+        if(fdir.has(K(fi,fk))) continue;
+        cells.push({i:fi,k:fk,h:hh,stair:null});
+      }
+    }
+  }
+  /* the plateau on top: flat where she arrives, falling away from it */
+  for(let n=L+1;n<=L+P;n++){
+    for(let q=-ASCENT_HALO;q<=ASCENT_HALO;q++){
+      const hh=baseH+L-Math.max(0,Math.abs(q)-1);
+      if(hh<1) continue;
+      cells.push({i:ci+d[0]*n+pr[0]*q, k:ck+d[1]*n+pr[1]*q, h:hh, stair:null});
+    }
+  }
+  /* the blocks. The light of every block is read before the ascent joins
+     the city, so the tower does not shadow itself. */
+  const blocks=[];
+  for(const c of cells){
+    const from=heightAt(c.i,c.k);
+    for(let l=from;l<c.h;l++){
+      const ao=0.82+0.18*(l/Math.max(1,c.h-1));
+      const v=ao*(0.97+0.03*vnoise(c.i*3+l,c.k*3,2));
+      blocks.push({x:c.i*S+S/2, y:l*S+S/2, z:c.k*S+S/2, sx:S, sy:S, sz:S,
+                   v, sh:sunShade(c.i,c.k,l)});
+    }
+    if(c.stair){
+      for(let t=0;t<CFG.treads;t++){
+        const th=S/CFG.treads, topY=c.h*S+(t+1)*th, off=(t+0.5)*TREADW;
+        const v=0.97+0.03*vnoise(c.i*3+t,c.k*3,2);
+        let x,z,sx,sz;
+        if(c.stair[0]>0){ x=c.i*S+off;       z=c.k*S+S/2; sx=TREADW; sz=S; }
+        else if(c.stair[0]<0){ x=c.i*S+S-off; z=c.k*S+S/2; sx=TREADW; sz=S; }
+        else if(c.stair[1]>0){ x=c.i*S+S/2;   z=c.k*S+off; sx=S; sz=TREADW; }
+        else { x=c.i*S+S/2; z=c.k*S+S-off; sx=S; sz=TREADW; }
+        blocks.push({x, y:topY-th/2, z, sx, sy:th, sz, v, sh:sunShade(c.i,c.k,c.h)});
+      }
+    }
+  }
+  /* and now the ascent joins the city */
+  for(const c of cells){
+    if(c.h>heightAt(c.i,c.k)) H.set(K(c.i,c.k),c.h);
+    if(c.stair) fdir.set(K(c.i,c.k),c.stair);
+  }
+  refreshTop();
+  scene.add(ascentMesh(blocks));
+  /* her feet: the step off the terrace, every tread of the flight, and
+     the plateau up to the middle of it */
+  const feet=[];
+  const bx=(d[0]>0)?(ci+1)*S:(d[0]<0)?ci*S:ci*S+S/2;
+  const bz=(d[1]>0)?(ck+1)*S:(d[1]<0)?ck*S:ck*S+S/2;
+  feet.push(new THREE.Vector3(bx, baseH*S, bz));
+  for(const c of stairs){
+    const tr=treadsOf(c.i,c.k);
+    for(const t of tr) feet.push(t.clone());
+  }
+  const midN=L+1+((P-1)>>1);
+  for(let n=L+1;n<=midN;n++){
+    feet.push(new THREE.Vector3((ci+d[0]*n)*S+S/2, (baseH+L)*S, (ck+d[1]*n)*S+S/2));
+  }
+  const arrival=new THREE.Vector3((ci+d[0]*midN)*S+S/2, (baseH+L)*S, (ck+d[1]*midN)*S+S/2);
+  /* the balloon is moored a cell to one side of where she stands, so that
+     she arrives beside it and not underneath it */
+  const mox=arrival.x+pr[0]*S, moz=arrival.z+pr[1]*S;
+  return {arrival, dir:d, ci, ck, baseH, L, P, blocks, feet, mox, moz};
+})();
+/* the ascent is part of her way now: the route ends on the summit */
+if(SUMMIT) for(const p of SUMMIT.feet) route.push(p);
+rcum.length=0;
+for(const c of measure(route)) rcum.push(c);
+const routeLen=rcum.length? rcum[rcum.length-1] : 1;
+
+/* ---- the balloon on the summit ----
+   One balloon, moored on the plateau: it breathes, and it stays where
+   it was put. The light around it is a soft halo rather than a lamp —
+   the world is lit flatly, and a lamp here would light the whole city. */
+const balloon=new THREE.Group();
+const tether=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1,5),
+  new THREE.MeshBasicMaterial({color:0x8A6A63}));
+const balloonDir=new THREE.Vector3();
+const UPV=new THREE.Vector3(0,1,0);
+scene.add(tether);
+if(SUMMIT){
+  const bg=new THREE.SphereGeometry(2.2,18,14);
+  const pa=bg.attributes.position, cols=new Float32Array(pa.count*3);
+  const warm=new THREE.Color().setRGB(1.00,0.55,0.32,THREE.SRGBColorSpace);
+  const bright=new THREE.Color().setRGB(1.00,0.88,0.62,THREE.SRGBColorSpace);
+  const c1=new THREE.Color();
+  for(let i=0;i<pa.count;i++){
+    const t=(pa.getY(i)/2.2+1)/2;
+    c1.lerpColors(warm,bright,t);
+    cols[i*3]=c1.r; cols[i*3+1]=c1.g; cols[i*3+2]=c1.b;
+  }
+  bg.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  const body=new THREE.Mesh(bg,new THREE.MeshBasicMaterial({vertexColors:true}));
+  body.scale.set(1,1.18,1);
+  balloon.add(body);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(3.3,16,12),
+    new THREE.MeshBasicMaterial({color:0xFFC46A,transparent:true,opacity:.085,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));
+  balloon.add(halo);
+  const basket=new THREE.Mesh(new THREE.BoxGeometry(.9,.62,.9),
+    new THREE.MeshBasicMaterial({color:0xC08376}));
+  basket.position.y=-2.9;
+  balloon.add(basket);
+  scene.add(balloon);
+}
 
 /* ---- the crowd: the line of plants a walker puts their feet on ---------
    On the level, one plant every step; on a staircase, one on every tread,
@@ -2036,15 +2299,15 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
 const STOPS=[];
 {
   const open=[];
-  for(let i=2;i<route.length-2;i++){
+  for(let i=2;i<routeEndIdx-1;i++){
     const p=route[i];
     if(Math.abs(p.y-surfaceAt(p.x,p.z))>0.02) continue;   // a flat top, not a tread
     open.push(i);
   }
-  /* the first four sit on open ground along the way; the last one is the
-     summit — the very end of the route, the highest ground she reaches */
+  /* the first four sit on open ground along the way; the fifth is the
+     terrace the walk ended on, and the sixth is the summit above it */
   for(let s=0;s<4;s++){
-    const want=routeLen*(0.10+0.72*s/3);
+    const want=routeLen0*(0.10+0.72*s/3);
     let pick=open.length? open[0] : 0, bd=1e9;
     for(const i of open){
       const dd=Math.abs(rcum[i]-want);
@@ -2052,7 +2315,12 @@ const STOPS=[];
     }
     STOPS.push({v:route[pick], d:rcum[pick], hot:s});
   }
-  STOPS.push({v:route[route.length-1], d:rcum[rcum.length-1], hot:4});
+  STOPS.push({v:routeEnd, d:routeEndD, hot:4});
+  /* the summit has no card: a letter is waiting there. Its marker is the
+     block the balloon is moored to, a cell to one side of where she
+     stands — so she arrives beside the balloon, not under it. */
+  if(SUMMIT) STOPS.push({v:SUMMIT.arrival, d:rcum[rcum.length-1], hot:null,
+    mark:new THREE.Vector3(SUMMIT.mox, SUMMIT.arrival.y, SUMMIT.moz)});
 }
 
 /* --- the way itself is not drawn. A line of dots down the whole route was
@@ -2070,7 +2338,8 @@ for(let s=0;s<STOPS.length;s++){
     new THREE.MeshBasicMaterial({color:0xE2A46A}));
   base.position.y=S*0.07;
   g2.add(cube); g2.add(base);
-  g2.position.set(STOPS[s].v.x, STOPS[s].v.y, STOPS[s].v.z);
+  const mv=STOPS[s].mark||STOPS[s].v;
+  g2.position.set(mv.x, mv.y, mv.z);
   g2.renderOrder=3; scene.add(g2);
   stopMarks.push(g2);
 }
@@ -2107,13 +2376,22 @@ meTag.className='spot me';
 meTag.innerHTML='<span class="dot"></span><span class="lbl"></span>';
 meAnchor.appendChild(meTag); anchorsEl.appendChild(meAnchor);
 
+/* the summit is not one of the five stops — it is where the letter waits
+   — but it still needs a name on the map */
+const summitAnchor=makeAnchor();
+const summitSpot=document.createElement('div');
+summitSpot.className='spot hidden';
+summitSpot.innerHTML='<span class="dot"></span><span class="lbl"></span>';
+summitAnchor.appendChild(summitSpot); anchorsEl.appendChild(summitAnchor);
+
 /* The width of every floating label, measured once per language. The labels
    are kept inside the screen by their own width, and reading that width
    every frame would cost a layout pass. */
-let spotW=[], meW=90;
+let spotW=[], meW=90, summitW=80;
 function measureLabels(){
   spotW=spotEls.map(e=>e.offsetWidth);
   meW=meTag.offsetWidth||90;
+  summitW=summitSpot.offsetWidth||80;
 }
 
 const ringMat=new THREE.MeshBasicMaterial({color:PAL.gold,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false});
@@ -2144,6 +2422,7 @@ function applyLang(){
   document.getElementById('lbl-back').textContent=(NARROW?t.backSceneShort:t.backScene);
   document.getElementById('lbl-back2').textContent=t.backScene;
   spotEls.forEach((e,i)=>e.querySelector('.lbl').textContent=t.stops[i].label);
+  summitSpot.querySelector('.lbl').textContent=t.summit;
   meTag.querySelector('.lbl').textContent=t.me;
   document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
   setHint(hintText());
@@ -2200,6 +2479,9 @@ function renderQA(){
   document.getElementById('qaBody').innerHTML=html;
 }
 let openIdx=null;
+/* the name of a stop on the map. The summit has no card, so it has no
+   name in the list of stops either — it has one of its own. */
+function stopLabel(st){ return st.hot!==null ? T().stops[st.hot].label : T().summit; }
 function openCard(i){
   const sp=T().stops[i]; openIdx=i;
   const card=document.getElementById('card');
@@ -2213,7 +2495,7 @@ function openCard(i){
   if(mode==='walk'){
     const n=STOPS.findIndex(s=>s.hot===i);
     if(n>-1 && n+1<STOPS.length){
-      const nl=T().stops[STOPS[n+1].hot].label;
+      const nl=stopLabel(STOPS[n+1]);
       html+='<div class="next"><button class="nx" data-nx="1"><span>'+nl+'</span><b>&#8594;</b></button></div>';
     } else if(n===STOPS.length-1){
       html+='<div class="next"><button class="nx" data-home="1"><span>'+T().backScene+'</span><b>&#8634;</b></button></div>';
@@ -2237,6 +2519,48 @@ function openCard(i){
 }
 function closeCard(){openIdx=null;document.getElementById('scrim').classList.remove('on');
   document.getElementById('card').classList.remove('on');}
+
+/* ====================================================================== */
+/* THE LETTER FROM THE SUMMIT                                              */
+/*                                                                       */
+/* The letter is the author's own text. It is set here character for    */
+/* character as it was written — not translated, not tidied, not cut.   */
+/* It is put into the page as text, never as markup, so that what is    */
+/* read on the screen is exactly what was written.                       */
+/* ====================================================================== */
+const LETTER=[
+  "感谢您愿意花宝贵时间来了解我。在2026年（这一年也没剩几天了），个人网站简介做成全文字的和有耐心看完这么一堆文字介绍的人并不常见了，毕竟简介的文字无法具有小说的虚幻性，也很难写成文学性拉满的诗歌，散文或文言文（当然我也没这个功力），除了您个人的好奇心驱动手指不划出这个页面之外，我想象不到有什么别的理由能将您留住，直到看到这段文字。",
+  "剖析和总结自己的过程并不愉快。不知道什么时候开始自己习惯面对有关自身的问题就条件反射开始逃避，我戴上耳机，点开已经循环过无数遍的专辑，手放在键盘上，却半天不知道该从哪里开始介绍自己。我求助于AI，问他们：我们都已经聊了这么久的天了，我没有每天给自己的父母发信息，在你这可是满勤，你应该够了解我了吧，总结一下我吧！他们自然是把我展现给他们的好都写出来了，但那只是理想中的我，或者是我渴望着，成为的人。所以我又点开那张专辑，这次选择了拿起纸笔，开始想我这21年的人生，究竟有什么值得呈现给想要了解我的观众的。",
+  "在您刚刚走过的这小段”纪念碑谷“的路上，肯定不是四平八稳的走完的。你穿过了在阶梯上正行走的人群，向上走到另一阶梯，即使视觉上没有路，你也走过来了。但在去到下一标记点路程中踌躇、犹豫，几个回合之后到了下一点。你又向上爬，但总有一种想靠着什么建筑物走的心理，不知道你是为了找点什么建筑物能给你提供荫凉还是庇佑。继续探索，继续爬升，在探索完教育经历、实习经历、个人项目之后，你还能在一个21岁的普通人身上看到点什么呢。",
+  "21岁，多年轻啊，不管这个年纪之前浪费多少时间，走了多少弯路，钻了多少牛角尖，依旧还有机会改写并写的漂亮。所以这并不是一个完美的网站，正如现在仍有很多缺陷的我。不过现在，我有勇气和决心把这些缺陷展示出来，并且会在一天天的实践中修正、打磨、抛光、淬炼。",
+  "再次感谢您走到了这里，我会在您的见证下超越自身极限，打造属于我的完美碑谷。",
+];
+let letterOpen=false, letterSeen=false;
+function fillLetter(){
+  const body=document.getElementById('letterBody');
+  if(body.childElementCount===LETTER.length) return;
+  body.textContent='';
+  for(const p of LETTER){
+    const el=document.createElement('p');
+    el.textContent=p;
+    body.appendChild(el);
+  }
+}
+function openLetter(){
+  if(letterSeen) return;          /* it opens once; she stays at the summit */
+  fillLetter();
+  letterOpen=true; letterSeen=true;
+  document.getElementById('letter').classList.add('on');
+  document.getElementById('letterX').focus();
+}
+function closeLetter(){
+  letterOpen=false;
+  document.getElementById('letter').classList.remove('on');
+}
+document.getElementById('letterX').addEventListener('click',closeLetter);
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&letterOpen){ e.preventDefault(); closeLetter(); }
+});
 let qaOpen=false;
 function openQA(){
   if(mode==='walk') return;          // only from the gate, never from the scene
@@ -2257,8 +2581,9 @@ function setGateGone(gone){
 }
 
 function beginExplore(){
-  closeQA(); closeCard();          /* start from a clean page, every time */
+  closeQA(); closeCard(); closeLetter();   /* start from a clean page, every time */
   mode='walk'; stopIdx=0; curD=0; targetD=null; followTarget=null;
+  letterSeen=false;              /* the letter is read once in a walk; a new walk is a new walk */
   hiker.position.copy(route[0]); zoomTarget=CFG.zoomWalk;
   setGateGone(true);
   document.getElementById('btn-home').style.display='flex';
@@ -2282,6 +2607,7 @@ function backToGate(){
 function advance(){
   if(mode!=='walk'||targetD!==null||followTarget) return;
   if(openIdx!==null) return;              // a card is open — close it first
+  if(letterOpen) return;                  // the letter is open — read it first
   if(stopIdx>=STOPS.length) return;
   targetD=STOPS[stopIdx].d;               // walk to the next stop along the way
 }
@@ -2867,15 +3193,17 @@ function animate(){
     /* she reached the next landmark — the experience card opens by itself.
        The card is the one for whichever stop she actually arrived at, not
        just "the next one in the count": the journey can also be stepped
-       through out of order from the spot labels or the card buttons. */
+       through out of order from the spot labels or the card buttons.
+       The summit has no card: a letter is waiting there. */
     if(arrived && openIdx===null){
       let n=0, bd=1e9;
       for(let s=0;s<STOPS.length;s++){
         const dd=Math.abs(STOPS[s].d-curD);
         if(dd<bd){ bd=dd; n=s; }
       }
-      openCard(STOPS[n].hot);
       stopIdx=Math.max(stopIdx, n+1);
+      if(STOPS[n].hot===null) openLetter();
+      else openCard(STOPS[n].hot);
     }
     /* the end of the walk: say so, instead of pretending another tap will
        take her somewhere */
@@ -2902,6 +3230,22 @@ function animate(){
   heroMark.visible=true;
   heroMark.position.set(hiker.position.x, hiker.position.y+(NARROW?5.4:4.1)+Math.sin(et*2.0)*0.16, hiker.position.z);
   heroMark.rotation.y=et*1.4;
+
+  /* the balloon breathes on its mooring. It never wanders: the line
+     below it is always tied to the same block of the plateau. */
+  if(SUMMIT){
+    const bob=Math.sin(et*0.85)*0.34;
+    balloon.position.set(SUMMIT.mox, SUMMIT.arrival.y+7.2+bob, SUMMIT.moz);
+    balloon.rotation.y=et*0.22;
+    const ax=SUMMIT.mox, ay=SUMMIT.arrival.y+0.25, az=SUMMIT.moz;
+    const bx=balloon.position.x, by=balloon.position.y-2.9, bz=balloon.position.z;
+    balloonDir.set(bx-ax,by-ay,bz-az);
+    const len=Math.max(0.001,balloonDir.length());
+    tether.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);
+    tether.scale.set(1,len,1);
+    balloonDir.multiplyScalar(1/len);
+    tether.quaternion.setFromUnitVectors(UPV,balloonDir);
+  }
 
   /* The crowd is the most expensive thing on the page: every one of them
      is a skeleton solved from scratch, every frame, on the phone as much
@@ -3077,6 +3421,12 @@ function animate(){
   for(const st of STOPS){ if(st.hot!==null){
     const k=st.hot; t3.copy(st.v); t3.y+=6.5; proj(t3,spotAnchors[k],spotW[k]);
   }}
+  /* and the summit, which has a name of its own */
+  {
+    const show=(mode==='walk')&&(!NARROW||stopIdx>=STOPS.length-1);
+    summitSpot.classList.toggle('hidden',!show);
+    if(show&&SUMMIT){ t3.copy(SUMMIT.arrival); t3.y+=12.5; proj(t3,summitAnchor,summitW); }
+  }
 
   window.__jsTime=((window.__jsTime||0)+(performance.now()-_t0))/(window.__jsN=(window.__jsN||0)+1);
   renderer.render(scene,camera);
@@ -3088,20 +3438,24 @@ animate();
 
 /* debug hooks */
 window.__dbg=()=>({mode,stopIdx,openIdx,curD:Math.round(curD),targetD:targetD===null?null:Math.round(targetD),
-  routeLen:Math.round(routeLen),zoom:Number(zoom.toFixed(2)),walkingNow,
+  routeLen:Math.round(routeLen),routeLen0:Math.round(routeLen0),zoom:Number(zoom.toFixed(2)),walkingNow,
   her:[Math.round(hiker.position.x),Math.round(hiker.position.y),Math.round(hiker.position.z)],
   herScreen:herScreen(),stopDists:STOPS.map(s=>Math.round(s.d)),stops:STOPS.length,
   stopHeights:STOPS.map(s=>Math.round(s.v.y)),
   loose:looseSteps(),stairEnds:stairEnds(),stairs:fdir.size,places:PLACES.length,
   camAz:Math.round(camAz*180/Math.PI),camLift:Math.round(camLift),sheHidden,lastBlocker,
   crowdAlive:crowd.filter(Boolean).length,crowdN:crowd.length,
+  letterOpen,letterSeen,
+  summit:SUMMIT?{arrival:[Math.round(SUMMIT.arrival.x),Math.round(SUMMIT.arrival.y),Math.round(SUMMIT.arrival.z)],
+    dir:SUMMIT.dir,blocks:SUMMIT.blocks.length}:null,
   onStairs:crowd.filter(w=>w&&w.stair).length});
 const qp=new URLSearchParams(location.search);
 window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
 window.__openCard=(i)=>openCard(i);
 window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
   warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt,
-  badFeet, blockedTo, K, routeLen,
+  badFeet, blockedTo, K, routeLen, routeLen0, SUMMIT, LETTER, balloon,
+  openLetter, closeLetter,
   renderer, scene, camTarget, frameUnits, blend, panOffset, get narrow(){return NARROW;},
   get gate(){return gate;},
   /* the crowd, for the tests: a step of the walk, and the joints it
