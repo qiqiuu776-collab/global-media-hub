@@ -302,7 +302,11 @@ const CFG = {
   flights: 34,        // flights to cut into the ground
   flightMin: 5, flightMax: 12,
   walkers: 220,      /* how many people are in the city; the lane holds fewer */
-  crowdW: 40, crowdVA: 45, crowdVB: 28,   /* the lane the lens sees: across, ahead, behind */
+  crowdW: 60, crowdVA: 84, crowdVB: 46,   /* the lane the lens sees: across, ahead, behind.
+                                             widened from 40 and lengthened (45/28 to
+                                             70/40) for the staged routes: a walk of four
+                                             places and its own cells needs more ground
+                                             than a pacing of one edge did */
   crowdBand: 16,       /* the middle of the lane: the band the lens looks down */
   crowdPerBlock: 16,     /* how many walkers a 4x4 block of the city holds */
   crowdStairShare: 0.35,/* the share of the crowd that is on the stairs */
@@ -2213,7 +2217,8 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     const cum=measure(feet); const len=cum[cum.length-1];
     if(len<2) return null;
     claim(cells); WHY.ok++;
-    return {feet,cum,len,cells,stair};
+    const stairX=cells.reduce((n2,c)=>n2+(fdir.has(K(c[0],c[1]))?1:0),0);
+    return {feet,cum,len,cells,stair,places:path.length,stairX};
   };
   /* --- the blocks of the lane, each with its candidates --------------
      The crowd is dealt out block by block, along her way: every block
@@ -2254,30 +2259,167 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
   near.sort((a,b)=>a[1].along-b[1].along);
   far.sort((a,b)=>a[1].along-b[1].along);
   const laneTiers=[near,far];
-  /* a walker on the level: a short stretch of street, one step apart */
-  const tryFlat=(cand)=>{
-    const p=cand.p;
+  /* --- the routes -----------------------------------------------------
+     Every route is a walk over the PLACES graph, along its own real
+     edges — no coordinate is invented anywhere.  Three kinds of walk:
+       a local stroll of four to five places on the level;
+       an architectural traversal of six to nine;
+       a stair exploration — up one staircase, across the landing, and
+       down another where the ground offers one.
+     No route steps straight back to the place it has just left, and no
+     route is shorter than four places. */
+  const stairOfPlace=new Map();
+  for(const c of stairCands){ stairOfPlace.set(c.low.id,c); stairOfPlace.set(c.high.id,c); }
+  const flatNb=p=>{
     const nb=[];
-    for(const e of p.edges){
-      if(e.to.kind!=='flat') continue;
-      if(e.to.i===p.i && e.to.k===p.k) continue;
-      nb.push(e.to);
+    for(const e of p.edges) if(e.how==='level'&&e.to.kind==='flat') nb.push(e.to);
+    return nb;
+  };
+  /* a self-avoiding walk of places: never straight back to the place
+     just left, and at a junction the draw picks which way.  A stroll may
+     cross a staircase to reach the terrace beyond it -- the way anyone
+     crosses this city -- but only a few, so the walk stays a walk about
+     the level rather than a climb. */
+  const placeWalk=(start,n,maxStair)=>{
+    const path=[start]; let prev=null, cur=start; let crossed=0;
+    for(let k=1;k<n;k++){
+      const nb=[];
+      for(const e of cur.edges){
+        if(e.to===prev) continue;
+        if(e.how==='stairs'){ if(crossed<maxStair) nb.push({p:e.to,st:true}); }
+        else nb.push({p:e.to,st:false});
+      }
+      if(!nb.length) break;
+      shuffle(nb);
+      const pick=nb.find(x=>!x.st)||nb[0];   /* a level step when there is one */
+      if(pick.st) crossed++;
+      path.push(pick.p); prev=cur; cur=pick.p;
     }
-    shuffle(nb);
-    for(const q of nb){
-      const got=makeRoute([p,q],false);
+    return path;
+  };
+  /* a walker on the level: most take a local stroll of four or five
+     places, and the rest a longer traversal of the architecture */
+  const tryFlat=(cand)=>{
+    /* two draws of the walk: the first often crosses ground another
+       walker has already claimed, and the second starts over */
+    for(let a=0;a<2;a++){
+      const r=rnd();
+      const n=r<0.78?4                      /* the floor: a four-place stroll */
+            :r<0.88?5                       /* a five-place stroll */
+            :6+Math.floor(rnd()*4);         /* a traversal: 6-9 */
+      const path=placeWalk(cand.p,n,n>=6?2:1);
+      if(path.length<4) break;              /* a dead end stays a dead end */
+      const got=makeRoute(path,false);
       if(got) return got;
     }
-    WHY.noOpts++;
-    return null;
+    WHY.noOpts++; return null;
   };
-  /* a walker on the stairs: up one flight of treads, or down it */
+  /* the stair cells of the lane, chained the way they are walked: the
+     bottom tread of one cell touches the top tread of the cell below it
+     in the same flight, so a run of cells is one continuous staircase */
+  const runOfCell=new Map();            /* cell key -> the run */
+  const stairRuns=[];
+  {
+    const byCell=new Map();
+    for(const c of stairCands) byCell.set(K(c.low.i,c.low.k),c);
+    for(const c of stairCands){
+      if(runOfCell.has(K(c.low.i,c.low.k))) continue;
+      const chain=[c]; runOfCell.set(K(c.low.i,c.low.k),chain);
+      let cur=c;
+      for(;;){
+        let nxt=null;
+        for(const e of cur.low.edges){
+          if(e.how!=='level'||e.to.kind==='flat') continue;
+          const c2=byCell.get(K(e.to.i,e.to.k));
+          if(!c2||runOfCell.has(K(c2.low.i,c2.low.k))) continue;
+          if(e.to===c2.high){ nxt=c2; break; }   /* the cell below this one */
+        }
+        if(!nxt) break;
+        chain.push(nxt); runOfCell.set(K(nxt.low.i,nxt.low.k),chain); cur=nxt;
+      }
+      stairRuns.push(chain);
+    }
+  }
+  /* a walk over a run: entered at one end, left at the other, with the
+     landings before and after it that the ground offers */
+  const runPath=(run,up,withLandings)=>{
+    const cells=up?[...run].reverse():run;
+    const path=[];
+    /* the landing before the entry: one or two flat places */
+    const entry=up?cells[0].low:cells[0].high;
+    if(withLandings){
+      let app=[];
+      const nb=flatNb(entry).filter(q=>q.kind==='flat');
+      shuffle(nb);
+      if(nb.length) app.push(nb[0]);
+      if(nb.length>1&&rnd()<0.5) app.push(nb[1]);
+      path.push(...app.reverse());
+    }
+    for(const c of cells){ path.push(up?c.low:c.high, up?c.high:c.low); }
+    if(withLandings){
+      const exit=up?cells[cells.length-1].high:cells[cells.length-1].low;
+      const nb=flatNb(exit).filter(q=>q.kind==='flat');
+      shuffle(nb);
+      if(nb.length) path.push(nb[0]);
+    }
+    return path;
+  };
+  /* a walker on the stairs: climbs a run of the flight — one cell or
+     several — from a landing to a landing, and where the ground offers
+     a second run across the landing, crosses over and comes down it.
+     A staircase walled in at both ends has no landing to leave from and
+     is walked up and back down; that is reported, not hidden. */
   const tryStair=(cand)=>{
-    const down=rnd()<0.45;
-    const foot=down?cand.high:cand.low;
-    const head=down?cand.low:cand.high;
-    const got=makeRoute([foot,head],true);
-    if(got){ got.down=down; return got; }
+    const run=runOfCell.get(K(cand.low.i,cand.low.k));
+    if(!run) return null;
+    const up=rnd()<0.5;
+    const nCells=Math.min(run.length,1+Math.floor(rnd()*2));   /* one or two cells */
+    let cells=up?run.slice(0,nCells):run.slice(-nCells);
+    if(rnd()<0.5) cells=[...cells].reverse();
+    const build=withLandings=>runPath(cells,up,withLandings);
+    /* where the ground offers a second run across the landing, the walk
+       crosses over and comes down it: up one staircase, across, down
+       another */
+    if(rnd()<0.15){
+      const path=build(true);
+      if(path.length>=5){
+        const last=path[path.length-1];
+        const ends=[];
+        for(const e of last.edges){
+          if(e.how!=='level'||e.to.kind==='flat') continue;
+          const r2=runOfCell.get(K(e.to.i,e.to.k));
+          if(!r2||r2===run) continue;
+          ends.push({s:e.to,r2});
+        }
+        shuffle(ends);
+        for(const {s,r2} of ends){
+          const cS=stairOfPlace.get(K(s.i,s.k));
+          const idx=r2.indexOf(cS);
+          if(idx<0) continue;
+          const up2=(s===r2[idx].low);
+          const c2s=up2?r2.slice(idx,idx+2):r2.slice(Math.max(0,idx-1),idx+1);
+          const p2=[...path];
+          for(const c of c2s){ p2.push(up2?c.low:c.high, up2?c.high:c.low); }
+          const exit2=up2?c2s[c2s.length-1].high:c2s[c2s.length-1].low;
+          const nb2=flatNb(exit2).filter(q=>q.kind==='flat'); shuffle(nb2);
+          if(nb2.length) p2.push(nb2[0]);
+          const got=makeRoute(p2,true);
+          if(got){ got.rich=true; got.runCells=cells.length+c2s.length; return got; }
+        }
+      }
+    }
+    /* then the run alone: with the landings the ground offers, and at
+       the last resort without them */
+    for(const l of [true,false]){
+      const path=build(l);
+      if(path.length<3) continue;
+      const got=makeRoute(path,true);
+      if(got){ got.runCells=cells.length; return got; }
+    }
+    /* the bare fallback: this one cell, up and back down it.  A walled-in
+       staircase leaves no other way, and it costs a place count. */
+    const got=makeRoute([cand.low,cand.high],true);
+    if(got){ got.bare=true; return got; }
     WHY.noFit++;
     return null;
   };
@@ -2313,7 +2455,8 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
           if(e.si>=e.st.length) break;
           if(routes.length>=N) break;
           const got=tryStair(e.st[e.si++]);
-          if(!got) break;
+          if(!got) continue;          /* one dead staircase leaves the
+                                         block's other staircases in play */
           routes.push(got); stairs++;
         }
       }
@@ -2371,6 +2514,7 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     for(let j=1;j<M;j++) gap=Math.max(gap,pl.pd[j]-pl.pd[j-1]);
     const w={
       feet:a.feet, cum:a.cum, len:a.len, cells:a.cells, stair:a.stair,
+      rich:a.rich||false, places:a.places, stairX:a.stairX||0,
       plants:pl.plants, pd:pl.pd, M, gap,
       /* The body may not walk further than three gaps short of the end
          of the route: the swing of a leg reaches two plants ahead of
@@ -2391,7 +2535,7 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
       pack:CROWD_PACK[Math.floor(rnd()*CROWD_PACK.length)],
       /* three in ten of the walkers stop for a while -- but only those on
          the level: a flight of treads has nowhere flat to stand on */
-      wantStop:!a.stair&&((levelN++*7)%10)<3, stopped:false,
+      wantStop:!a.stairX&&((levelN++*7)%10)<3, stopped:false,
       stopDur:4+rnd()*6, headTurn:0, handUp:false,
       last:null
     };
