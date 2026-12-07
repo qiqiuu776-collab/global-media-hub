@@ -371,6 +371,35 @@ const PAL = {
 };
 
 /* ====================================================================== */
+/* ONE CHARACTER                                                            */
+/*                                                                        */
+/* The protagonist and the crowd are the same person at two sizes, so    */
+/* her dimensions are written down once, here, and everything else is   */
+/* built from them: the hat, the pack, the sleeves, the legs, the poles */
+/* a walker carries.  The numbers are her own -- they were read off    */
+/* the model in makeHiker() below and put here so that the model and   */
+/* the crowd cannot drift apart.                                         */
+/* ====================================================================== */
+const HIKER={
+  height:1.092,            /* from the sole to the top of the hat */
+  scale:1.95,              /* the size she is drawn at in the world */
+  hipY:0.42, ankleY:0.0,
+  torsoR:0.125, torsoL:0.22, torsoY:0.55,
+  headR:0.105, headY:0.83, hairR:0.107, hairY:0.84,
+  hatR0:0.20, hatR1:0.21, hatT:0.045, hatY:0.895,
+  crownR0:0.135, crownR1:0.15, crownT:0.11, crownY:0.965,
+  armX:0.135, armY:0.64, armR:0.05, armL:0.14, armY2:-0.11,
+  foreR:0.047, foreL:0.11, foreY:-0.26, handR:0.052, handY:-0.37,
+  legX:0.11, thighR:0.07, thighL:0.32, thighY:-0.20,
+  bootR:0.072, bootY:-0.42, bootZ:0.015,
+  packW:0.26, packH:0.33, packD:0.13, packY:0.575, packZ:-0.15,
+  flapW:0.26, flapH:0.08, flapD:0.14, flapY:0.67, flapZ:-0.16,
+  poleR:0.014, poleL:0.66, poleX:0.175, poleY:-0.06, poleZ:0.03
+};
+/* the size of a walker, in the protagonist's own units */
+const FIG_H=1.75;           /* the height of a walker, in world units */
+
+/* ====================================================================== */
 const PHOTO='';
 
 const CONTENT = {
@@ -867,6 +896,22 @@ for(let i=GI0;i<=GI1;i++) for(let k=GK0;k<=GK1;k++){
   if(!d) continue;
   fdir.set(K(i,k), d);
 }
+/* The extent of the staircase each stair belongs to: the top of it and
+   the foot of it, in world height. A flight of steps is one surface, and
+   the steps at its foot stand in the shade of the ones above them; the
+   stairs that are a single cell are a flight of one. */
+const stairGroup=new Map();
+{
+  for(const f of flights){
+    let hi=-1e9, lo=1e9;
+    for(const c of f.cells){
+      const h=heightAt(c[0],c[1]);
+      if(h>hi) hi=h; if(h<lo) lo=h;
+    }
+    const topY=(hi+1)*S, botY=lo*S;
+    for(const c of f.cells) stairGroup.set(K(c[0],c[1]),[topY,botY]);
+  }
+}
 /* the top of a cell: the flat one, or the head of the stair in it */
 function topAt(i,k){
   const h=heightAt(i,k);
@@ -1022,14 +1067,22 @@ for(let i=GI0;i<=GI1;i++){
     }
     /* and the staircase standing on it, if this column carries one:
        a flight of treads climbing from the low edge to the high edge, so
-       the drop of one cube is walked down, not jumped */
+       the drop of one cube is walked down, not jumped.
+       The treads of one flight are shaded as one surface: each step a
+       little deeper in the shade of the ones above it, so that the flight
+       is a staircase rather than a row of separate bright strips. */
     const dir=fdir.get(K(i,k));
     if(dir){
+      const grp=stairGroup.get(K(i,k));
+      const gTop=grp?grp[0]:(h+1)*S, gBot=grp?grp[1]:h*S;
       for(let t=0;t<CFG.treads;t++){
         const th=S/CFG.treads;
         const topY=h*S+(t+1)*th;
         const off=(t+0.5)*TREADW;
-        const v=0.97+0.03*vnoise(i*3+t,k*3,2);
+        /* how deep in the flight this tread sits: 0 at the head, 1 at the
+           foot. The shade deepens with it. */
+        const depth=Math.max(0,Math.min(1,(gTop-topY)/Math.max(1e-6,gTop-gBot)));
+        const v=1-0.06*depth;
         if(dir[0]>0)      push(cx+off, topY-th/2, cz,        TREADW, th, S, v, 'tread', i,k,h);
         else if(dir[0]<0) push(cx+S-off, topY-th/2, cz,     TREADW, th, S, v, 'tread', i,k,h);
         else if(dir[1]>0) push(cx, topY-th/2, cz+off,        S, th, TREADW, v, 'tread', i,k,h);
@@ -1058,6 +1111,15 @@ const Q=RISER;                        /* the grid the blocks are cut on */
 const FACE_TOP=[1.000,0.920,0.850];   /* the top of a block: cream */
 const FACE_SIDE=[1.000,0.775,0.690];  /* the sides: salmon */
 const FACE_UNDER=[0.800,0.550,0.500]; /* the underside: deep rose */
+/* A staircase is the same clay as the rest of the city, read at a
+   different angle: a tread is walked on and has been walked on, and a
+   riser stands up towards the light. So the treads are a shade deeper
+   than the floor they come out of, and the risers a shade lighter than
+   the walls they are cut into — the same hue, a different exposure. The
+   steps read as steps, and the flight reads as one surface instead of a
+   row of bright strips laid over the city. */
+const FACE_TREAD_TOP=[1.000,0.902,0.828];
+const FACE_TREAD_RISER=[1.000,0.838,0.748];
 /* The three colours above are authored in sRGB. three.js reads a vertex
    colour as linear light, so they are converted once, here — writing the
    sRGB numbers straight into the attribute would make every surface come
@@ -1067,6 +1129,8 @@ function sRGBToLinear(c){ return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055
 const FACE_TOP_L=FACE_TOP.map(sRGBToLinear);
 const FACE_SIDE_L=FACE_SIDE.map(sRGBToLinear);
 const FACE_UNDER_L=FACE_UNDER.map(sRGBToLinear);
+const FACE_TREAD_TOP_L=FACE_TREAD_TOP.map(sRGBToLinear);
+const FACE_TREAD_RISER_L=FACE_TREAD_RISER.map(sRGBToLinear);
 
 function buildCity(){
   /* the grid the blocks stand on */
@@ -1189,9 +1253,27 @@ function buildCity(){
       const bn=(gg[0]>=0&&gg[0]<GX&&gg[1]>=0&&gg[1]<GY&&gg[2]>=0&&gg[2]<GZ)
         ? occ[idxOf(gg[0],gg[1],gg[2])] : -1;
       const t=bn>=0?cubes[bn].v:1;
+      /* the colour of this face. A tread is the same clay as the rest of
+         the city, read a little differently: its top is a shade deeper
+         than the floor it comes out of, and its riser a shade lighter
+         than the wall it is cut into. */
+      let fc=face;
+      if(bn>=0&&cubes[bn].kind==='tread')
+        fc=(axis===1)?(s>0?FACE_TREAD_TOP_L:FACE_UNDER_L):FACE_TREAD_RISER_L;
+      /* and the foot of a riser is in the shade of the step it stands on:
+         the contact between a step and the one below it is what makes a
+         staircase read as a staircase rather than as a ramp of stripes */
+      let fk=1;
+      if(bn>=0&&cubes[bn].kind==='tread'&&axis!==1){
+        /* on a vertical face m is the vertical axis, so the piece's m0..m1
+           is its height */
+        const y0=p.m0, y1=p.m1;
+        const f=(y1>y0)?Math.max(0,Math.min(1,(q[1]-y0)/(y1-y0))):1;
+        fk=0.90+0.10*f;
+      }
       pos.push(q[0],q[1],q[2]);
       nor.push(axis===0?s:0, axis===1?s:0, axis===2?s:0);
-      alb.push(face[0]*t,face[1]*t,face[2]*t);
+      alb.push(fc[0]*t*fk,fc[1]*t*fk,fc[2]*t*fk);
       cell.push(bn>=0?cubes[bn].i:0, bn>=0?cubes[bn].k:0);
       blk.push(bn);
     }
@@ -1338,7 +1420,6 @@ const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWri
    pendulum on a body that moves by itself. The unit capsule is one unit
    long; the instance scale gives it its length. */
 const N=CFG.walkers;             /* the same number of people on a phone */
-const FIG_H=1.30;                 /* the figure's height, world units */
 /* The body parts are drawn to fit the skeleton, not the other way round.
    The geometry is the same as the protagonist's local parts (a torso of
    0.46, a head of 0.21, a hat of 0.42 across), and each one is scaled and
@@ -1350,7 +1431,6 @@ const FIG_H=1.30;                 /* the figure's height, world units */
    at all.  Now: the torso sits on the hips, the head is clear above it,
    the arms and legs are outside it, and the hat is a hat. */
 const PART=2.0;                  /* the protagonist's parts are drawn at twice their size */
-const P_TORSO=0.86, P_HEAD=0.66, P_HAT=0.58, P_PACK=0.55, P_SHADOW=0.42;
 /* The clothes the walkers wear.  Every walker is the protagonist -- the
    same straw hat, the same pack, the same purple trousers and white
    sleeves -- so the colours here are the protagonist's own, plus a few
@@ -1359,12 +1439,18 @@ const P_TORSO=0.86, P_HEAD=0.66, P_HAT=0.58, P_PACK=0.55, P_SHADOW=0.42;
    next stop and is not worn by anybody. */
 const CROWD_TOP=[PAL.top,0x4A453F,0x6B6656,0x5A5F55,0x7A6252];
 const CROWD_PACK=[PAL.pack,0xA9604C,0x8A7052,0x6B6154,0xC0785C];
-const torsoGeo=new THREE.CapsuleGeometry(0.10,0.26,4,8);
-const headGeo=new THREE.SphereGeometry(0.105,8,6);
-const hatGeo=new THREE.CylinderGeometry(0.20,0.21,0.09,12);
-const crownGeo=new THREE.CylinderGeometry(0.135,0.15,0.11,12);
-const packGeo=new THREE.BoxGeometry(0.26,0.30,0.13);
-const flapGeo=new THREE.BoxGeometry(0.27,0.08,0.145);
+/* The parts of a walker are the protagonist's own parts: the same
+   torso, the same head, the same hat, the same pack, the same poles.
+   Every one of them is scaled by a single number -- how big this
+   walker is -- so that a walker and she are the same person at two
+   sizes, and not two different animals that happen to both wear hats. */
+const torsoGeo=new THREE.CapsuleGeometry(HIKER.torsoR,HIKER.torsoL,4,8);
+const headGeo=new THREE.SphereGeometry(HIKER.headR,8,6);
+const hatGeo=new THREE.CylinderGeometry(HIKER.hatR0,HIKER.hatR1,HIKER.hatT,12);
+const crownGeo=new THREE.CylinderGeometry(HIKER.crownR0,HIKER.crownR1,HIKER.crownT,12);
+const packGeo=new THREE.BoxGeometry(HIKER.packW,HIKER.packH,HIKER.packD);
+const flapGeo=new THREE.BoxGeometry(HIKER.flapW,HIKER.flapH,HIKER.flapD);
+const poleGeo=new THREE.CylinderGeometry(HIKER.poleR,HIKER.poleR,HIKER.poleL,5);
 const limbGeo=new THREE.CapsuleGeometry(0.05,0.9,3,6);
 const mkMat=c=>new THREE.MeshLambertMaterial({color:c});
 const mHat=new THREE.InstancedMesh(hatGeo,mkMat(PAL.hat),N);
@@ -1373,16 +1459,20 @@ const mHead=new THREE.InstancedMesh(headGeo,mkMat(PAL.skin),N);
 const mTorso=new THREE.InstancedMesh(torsoGeo,mkMat(0xffffff),N);
 const mPack=new THREE.InstancedMesh(packGeo,mkMat(0xffffff),N);
 const mFlap=new THREE.InstancedMesh(flapGeo,mkMat(0xEDE1CC),N);
+/* the upper arm is the colour of the jacket and the forearm the colour of
+   the sleeve, as the protagonist's are */
+const mUpper=new THREE.InstancedMesh(limbGeo,mkMat(0xffffff),N*2);
+const mFore=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
 const mThigh=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
 const mShin=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
-const mUpper=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
-const mFore=new THREE.InstancedMesh(limbGeo,mkMat(PAL.sleeve),N*2);
+/* the poles a walker carries, one in each hand */
+const mPole=new THREE.InstancedMesh(poleGeo,mkMat(PAL.pole),N*2);
 const mShadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05,1.05),blobMat,N);
 mShadow.renderOrder=3;
 /* the walkers take the tone of the ground they are standing on: every
    part of every walker gets an instance colour, so the light of the
    city can be mixed into it without touching the materials */
-const CROWD_PARTS=[mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore];
+const CROWD_PARTS=[mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mPole];
 const CROWD_BASE=new Map();
 for(const m of CROWD_PARTS){
   if(!m.instanceColor){
@@ -1400,7 +1490,7 @@ const captureCrowdBase=()=>{
   for(const m of CROWD_PARTS) CROWD_BASE.set(m,Array.from(m.instanceColor.array));
 };
 const crowdToneCell=new Array(N).fill('');
-for(const m of [mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mShadow]){
+for(const m of [mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mPole,mShadow]){
   m.castShadow=false; m.receiveShadow=false; scene.add(m);
 }
 const crowd=[];   // filled in once the routes exist (see below)
@@ -1410,7 +1500,8 @@ const crowd=[];   // filled in once the routes exist (see below)
   for(let n=0;n<N;n++){
     for(const [m,idx] of [[mHat,n],[mCrown,n],[mHead,n],[mTorso,n],[mPack,n],[mFlap,n],
       [mThigh,n*2],[mThigh,n*2+1],[mShin,n*2],[mShin,n*2+1],
-      [mUpper,n*2],[mUpper,n*2+1],[mFore,n*2],[mFore,n*2+1]]){
+      [mUpper,n*2],[mUpper,n*2+1],[mFore,n*2],[mFore,n*2+1],
+      [mPole,n*2],[mPole,n*2+1]]){
       m4.compose(far,q.identity(),one); m.setMatrixAt(idx,m4);
     }
   }
@@ -1418,6 +1509,8 @@ const crowd=[];   // filled in once the routes exist (see below)
 
 /* ====================================================================== */
 /* THE PROTAGONIST — same design, bigger                                  */
+/* She is built from the numbers in HIKER, so that the crowd and she    */
+/* cannot be two different people.                                       */
 function makeHiker(){
   const g=new THREE.Group();
   const M={ hat:mkMat(PAL.hat), pack:mkMat(PAL.pack), top:mkMat(PAL.top),
@@ -1428,38 +1521,39 @@ function makeHiker(){
   const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,3,8);
   const legs=[];
   for(const s of [-1,1]){
-    const leg=new THREE.Group(); leg.position.set(s*0.11,0.42,0);
-    mk(leg,cap(0.07,0.32),M.pant,0,-0.20,0);
-    mk(leg,new THREE.SphereGeometry(0.072,7,5),M.pole,0,-0.42,0.015);
+    const leg=new THREE.Group(); leg.position.set(s*HIKER.legX,HIKER.hipY,0);
+    mk(leg,cap(HIKER.thighR,HIKER.thighL),M.pant,0,HIKER.thighY,0);
+    mk(leg,new THREE.SphereGeometry(HIKER.bootR,7,5),M.pole,0,HIKER.bootY,HIKER.bootZ);
     g.add(leg); legs.push(leg);
   }
   const hips=new THREE.Group();
-  mk(hips,cap(0.125,0.22),M.top,0,0.55,0);
-  const head=mk(hips,new THREE.SphereGeometry(0.105,10,8),M.skin,0,0.83,0);
-  const hair=mk(hips,new THREE.SphereGeometry(0.107,10,8),M.hair,0,0.84,-0.02); hair.scale.set(1,0.92,1);
-  mk(hips,new THREE.CylinderGeometry(0.20,0.21,0.045,14),M.hat,0,0.895,0);
-  mk(hips,new THREE.CylinderGeometry(0.135,0.15,0.11,14),M.hat,0,0.965,0);
+  mk(hips,cap(HIKER.torsoR,HIKER.torsoL),M.top,0,HIKER.torsoY,0);
+  const head=mk(hips,new THREE.SphereGeometry(HIKER.headR,10,8),M.skin,0,HIKER.headY,0);
+  const hair=mk(hips,new THREE.SphereGeometry(HIKER.hairR,10,8),M.hair,0,HIKER.hairY,-0.02); hair.scale.set(1,0.92,1);
+  mk(hips,new THREE.CylinderGeometry(HIKER.hatR0,HIKER.hatR1,HIKER.hatT,14),M.hat,0,HIKER.hatY,0);
+  mk(hips,new THREE.CylinderGeometry(HIKER.crownR0,HIKER.crownR1,HIKER.crownT,14),M.hat,0,HIKER.crownY,0);
   const arms=[];
   for(const s of [-1,1]){
-    const arm=new THREE.Group(); arm.position.set(s*0.135,0.64,0);
-    mk(arm,cap(0.05,0.14),M.top,0,-0.11,0);
-    mk(arm,cap(0.047,0.11),M.slv,0,-0.26,0);
-    mk(arm,new THREE.SphereGeometry(0.052,7,5),M.skin,0,-0.37,0);
+    const arm=new THREE.Group(); arm.position.set(s*HIKER.armX,HIKER.armY,0);
+    mk(arm,cap(HIKER.armR,HIKER.armL),M.top,0,HIKER.armY2,0);
+    mk(arm,cap(HIKER.foreR,HIKER.foreL),M.slv,0,HIKER.foreY,0);
+    mk(arm,new THREE.SphereGeometry(HIKER.handR,7,5),M.skin,0,HIKER.handY,0);
     hips.add(arm); arms.push(arm);
   }
   for(const s of [-1,1]){
-    const pole=mk(hips,new THREE.CylinderGeometry(0.014,0.014,0.66,5),M.pole,s*0.175,-0.06,0.03);
+    const pole=mk(hips,new THREE.CylinderGeometry(HIKER.poleR,HIKER.poleR,HIKER.poleL,5),M.pole,
+                  s*HIKER.poleX,HIKER.poleY,HIKER.poleZ);
     pole.rotation.z=s*0.10; pole.rotation.x=0.16;
   }
-  mk(hips,new THREE.BoxGeometry(0.26,0.33,0.13),M.pack,0,0.575,-0.15);
-  mk(hips,new THREE.BoxGeometry(0.26,0.08,0.14),mkMat(0xEDE1CC),0,0.67,-0.16);
-  for(const s of [-1,1]) mk(hips,new THREE.BoxGeometry(0.035,0.33,0.15),M.pack,s*0.085,0.58,-0.02);
+  mk(hips,new THREE.BoxGeometry(HIKER.packW,HIKER.packH,HIKER.packD),M.pack,0,HIKER.packY,HIKER.packZ);
+  mk(hips,new THREE.BoxGeometry(HIKER.flapW,HIKER.flapH,HIKER.flapD),mkMat(0xEDE1CC),0,HIKER.flapY,HIKER.flapZ);
+  for(const s of [-1,1]) mk(hips,new THREE.BoxGeometry(0.035,HIKER.packH,0.15),M.pack,s*0.085,0.58,-0.02);
   g.add(hips);
   g.userData={legs,arms,hips,head};
   return g;
 }
 const hiker=makeHiker();
-hiker.scale.setScalar(1.95);
+hiker.scale.setScalar(HIKER.scale);
 scene.add(hiker);
 
 /* a marker so the player can always find herself in the crowd — a deep
@@ -1760,6 +1854,16 @@ function ascentMesh(blocks){
     {n:[0,1,0],  c:FACE_TOP_L,   q:[7,6,2,3]},
     {n:[0,-1,0], c:FACE_UNDER_L, q:[0,1,5,4]}
   ];
+  /* a tread of the ascent is a tread of the city: the same clay, read
+     the same way */
+  const TREAD_FACES=[
+    {n:[0,0,1],  c:FACE_TREAD_RISER_L, q:[4,5,6,7]},
+    {n:[0,0,-1], c:FACE_TREAD_RISER_L, q:[1,0,3,2]},
+    {n:[1,0,0],  c:FACE_TREAD_RISER_L, q:[5,1,2,6]},
+    {n:[-1,0,0], c:FACE_TREAD_RISER_L, q:[0,4,7,3]},
+    {n:[0,1,0],  c:FACE_TREAD_TOP_L,   q:[7,6,2,3]},
+    {n:[0,-1,0], c:FACE_UNDER_L,       q:[0,1,5,4]}
+  ];
   for(const b of blocks){
     const hx=b.sx/2, hy=b.sy/2, hz=b.sz/2;
     const C=[
@@ -1768,7 +1872,8 @@ function ascentMesh(blocks){
       [b.x-hx,b.y-hy,b.z+hz],[b.x+hx,b.y-hy,b.z+hz],
       [b.x+hx,b.y+hy,b.z+hz],[b.x-hx,b.y+hy,b.z+hz]
     ];
-    for(const f of FACES){
+    const faces=b.kind==='tread'?TREAD_FACES:FACES;
+    for(const f of faces){
       const base=pos.length/3;
       for(const q of f.q){
         pos.push(C[q][0],C[q][1],C[q][2]);
@@ -1853,18 +1958,24 @@ const SUMMIT=(function(){
       const ao=0.82+0.18*(l/Math.max(1,c.h-1));
       const v=ao*(0.97+0.03*vnoise(c.i*3+l,c.k*3,2));
       blocks.push({x:c.i*S+S/2, y:l*S+S/2, z:c.k*S+S/2, sx:S, sy:S, sz:S,
-                   v, sh:sunShade(c.i,c.k,l)});
+                   v, sh:sunShade(c.i,c.k,l), kind:'cube'});
     }
     if(c.stair){
+      /* the flight of the ascent is shaded as one surface, like every
+         other flight in the city: the deeper the tread, the deeper the
+         shade */
+      const gTop=(baseH+L)*S, gBot=baseH*S;
       for(let t=0;t<CFG.treads;t++){
         const th=S/CFG.treads, topY=c.h*S+(t+1)*th, off=(t+0.5)*TREADW;
-        const v=0.97+0.03*vnoise(c.i*3+t,c.k*3,2);
+        const depth=Math.max(0,Math.min(1,(gTop-topY)/Math.max(1e-6,gTop-gBot)));
+        const v=1-0.06*depth;
         let x,z,sx,sz;
         if(c.stair[0]>0){ x=c.i*S+off;       z=c.k*S+S/2; sx=TREADW; sz=S; }
         else if(c.stair[0]<0){ x=c.i*S+S-off; z=c.k*S+S/2; sx=TREADW; sz=S; }
         else if(c.stair[1]>0){ x=c.i*S+S/2;   z=c.k*S+off; sx=S; sz=TREADW; }
         else { x=c.i*S+S/2; z=c.k*S+S-off; sx=S; sz=TREADW; }
-        blocks.push({x, y:topY-th/2, z, sx, sy:th, sz, v, sh:sunShade(c.i,c.k,c.h)});
+        blocks.push({x, y:topY-th/2, z, sx, sy:th, sz, v,
+                     sh:sunShade(c.i,c.k,c.h), kind:'tread'});
       }
     }
   }
@@ -2274,10 +2385,15 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
       last:null
     };
     crowd.push(w);
-    col.setHex(w.top);   mTorso.setColorAt(crowd.length-1,col);
-    col.setHex(w.pack);  mPack.setColorAt(crowd.length-1,col);
+    const ci=crowd.length-1;
+    col.setHex(w.top);   mTorso.setColorAt(ci,col);
+    /* the upper arm is the colour of the jacket, as the protagonist's is */
+    mUpper.setColorAt(ci*2,col);
+    mUpper.setColorAt(ci*2+1,col);
+    col.setHex(w.pack);  mPack.setColorAt(ci,col);
   }
   mTorso.instanceColor.needsUpdate=true;
+  mUpper.instanceColor.needsUpdate=true;
   mPack.instanceColor.needsUpdate=true;
   /* the clothes are on now, so the base colours can be read */
   captureCrowdBase();
@@ -2751,6 +2867,7 @@ const cA=new THREE.Vector3(), cB=new THREE.Vector3(), cC=new THREE.Vector3();
 const cD=new THREE.Vector3(), cE=new THREE.Vector3(), cF=new THREE.Vector3();
 const cG=new THREE.Vector3(), cX=new THREE.Vector3(), cZ=new THREE.Vector3();
 const cQ=new THREE.Quaternion(), cQ2=new THREE.Quaternion(), cQB=new THREE.Quaternion();
+const cQ3=new THREE.Quaternion();
 const cM=new THREE.Matrix4(), cS=new THREE.Vector3();
 const cS2=new THREE.Vector3(), cS3=new THREE.Vector3();
 const cFoot=[new THREE.Vector3(),new THREE.Vector3()];
@@ -3023,15 +3140,19 @@ function updateCrowd(et,dt){
     cHip[1].set(hx-sx*hipOff,hy,hz-sz*hipOff);
 
     /* ---------- the legs, solved ---------- */
+    /* the sizes of the limbs are the protagonist's own, at this walker's
+       size: the same thigh, the same shin, the same arms */
+    const S=w.H/HIKER.height;             /* this walker's size */
+    const legR=HIKER.thighR*S;
     for(let L=0;L<2;L++){
       cAnkle[L].copy(cFoot[L]);
       solveLeg(cHip[L],cAnkle[L],w.thigh,w.shin,w.facing,cKnee[L]);
-      limb(mThigh,n*2+L,cHip[L],cKnee[L],0.058*w.hf);
-      limb(mShin ,n*2+L,cKnee[L],cAnkle[L],0.050*w.hf);
+      limb(mThigh,n*2+L,cHip[L],cKnee[L],legR);
+      limb(mShin ,n*2+L,cKnee[L],cAnkle[L],legR);
     }
 
     /* ---------- the arms ---------- */
-    const shY=hy+0.315*w.H, shOff=0.085*w.H;
+    const shY=hy+(HIKER.armY-HIKER.hipY)*S, shOff=HIKER.armX*S;
     const lag=rate*0.1;                      /* the forearm lags a tenth of a second */
     for(let L=0;L<2;L++){
       const sgn=L?-1:1;
@@ -3042,56 +3163,75 @@ function updateCrowd(et,dt){
       let ang, elb;
       if(w.handUp&&L===1){ ang=-1.15; elb=1.25; }        /* a hand up, looking at it */
       else{
-        ang=-0.42*w.armSwing*legSwing(w.acc[L]);          /* opposite to the leg */
+        /* the arm swings against the leg on the same side: a walker
+           whose arms marched with their own legs looked mechanical */
+        ang=-0.42*w.armSwing*legSwing(w.acc[1-L]);       /* opposite to the leg */
         elb=(25+10*Math.sin(w.acc[L]*6.28))*Math.PI/180;
       }
-      const angL=w.handUp&&L===1 ? ang : -0.42*w.armSwing*legSwing(w.acc[L]-lag);
+      const angL=w.handUp&&L===1 ? ang : -0.42*w.armSwing*legSwing(w.acc[1-L]-lag);
       cQ2.setFromAxisAngle(cG,angL);
       cA.copy(cLean).applyQuaternion(cQ2);
-      cEl[L].copy(cSh[L]).addScaledVector(cA,0.16*w.H);
+      cEl[L].copy(cSh[L]).addScaledVector(cA,(HIKER.armL+HIKER.armR*2)*S);
       cQ2.setFromAxisAngle(cG,angL+elb);
       cA.copy(cLean).applyQuaternion(cQ2);
-      cHand[L].copy(cEl[L]).addScaledVector(cA,0.15*w.H);
-      limb(mUpper,n*2+L,cSh[L],cEl[L],0.055*w.hf);
-      limb(mFore ,n*2+L,cEl[L],cHand[L],0.05*w.hf);
+      cHand[L].copy(cEl[L]).addScaledVector(cA,(HIKER.foreL+HIKER.foreR*2)*S);
+      limb(mUpper,n*2+L,cSh[L],cEl[L],HIKER.armR*S);
+      limb(mFore ,n*2+L,cEl[L],cHand[L],HIKER.foreR*S);
     }
 
     /* ---------- the body parts ----------
-       Every part is scaled and hung where the skeleton put the joint it
-       belongs to: the torso stands on the hips, the head clears it, the
-       hat sits on the head, and the pack rides behind.  Drawn any other
-       way the parts swallow the legs and the walk cannot be seen. */
+       Every part is the protagonist's own part, at this walker's size,
+       and hung where the skeleton put the joint it belongs to: the torso
+       stands on the hips, the head clears it, the hat sits on the head,
+       and the pack rides behind.  Drawn any other way the parts swallow
+       the legs and the walk cannot be seen. */
     cQB.setFromAxisAngle(cUp,yaw);
     cQ2.setFromAxisAngle(cG,-0.052);            /* three degrees forward */
     cQB.multiply(cQ2);
-    cS.set(P_TORSO*w.hf,P_TORSO*w.hf,P_TORSO*w.hf);
-    cB.set(hx,hy+0.13*w.H,hz); m4.compose(cB,cQB,cS); mTorso.setMatrixAt(n,m4);
-    cS2.set(P_HEAD*w.hf,P_HEAD*w.hf,P_HEAD*w.hf);
-    cB.set(hx,hy+0.375*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
-    cS3.set(P_HAT*w.hf,P_HAT*w.hf,P_HAT*w.hf);
-    cB.set(hx,hy+0.44*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
+    /* the shoulders turn against the hips, as a person's do: the hips
+       turn with the leg that is swinging, the chest with the other */
+    cQ2.setFromAxisAngle(cUp,-hipYaw*0.45);
+    cQB.multiply(cQ2);
+    cS.set(S,S,S);
+    cB.set(hx,hy+(HIKER.torsoY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mTorso.setMatrixAt(n,m4);
+    cB.set(hx,hy+(HIKER.headY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mHead.setMatrixAt(n,m4);
+    cB.set(hx,hy+(HIKER.hatY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mHat.setMatrixAt(n,m4);
     /* the crown of the hat: the brim alone is a disc, and a crowd of
        discs is not a crowd of hikers */
-    cB.set(hx,hy+0.472*w.H,hz); m4.compose(cB,cQB,cS3); mCrown.setMatrixAt(n,m4);
-    cS.set(P_PACK*w.hf,P_PACK*w.hf,P_PACK*w.hf);
-    const pbx=hx-w.facing.x*0.085*w.H, pbz=hz-w.facing.z*0.085*w.H;
-    cB.set(pbx,hy+0.135*w.H,pbz);
+    cB.set(hx,hy+(HIKER.crownY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mCrown.setMatrixAt(n,m4);
+    const pbx=hx+w.facing.x*HIKER.packZ*S, pbz=hz+w.facing.z*HIKER.packZ*S;
+    cB.set(pbx,hy+(HIKER.packY-HIKER.hipY)*S,pbz);
     m4.compose(cB,cQB,cS); mPack.setMatrixAt(n,m4);
     /* the flap over the top of the pack, the way the protagonist's is */
-    cB.set(pbx,hy+0.215*w.H,pbz); m4.compose(cB,cQB,cS); mFlap.setMatrixAt(n,m4);
+    cB.set(hx+w.facing.x*HIKER.flapZ*S,hy+(HIKER.flapY-HIKER.hipY)*S,hz+w.facing.z*HIKER.flapZ*S);
+    m4.compose(cB,cQB,cS); mFlap.setMatrixAt(n,m4);
+    /* the poles, in each hand, as the protagonist's are */
+    for(let L=0;L<2;L++){
+      const sgn=L?-1:1;
+      cA.set(w.facing.x,0,w.facing.z);
+      cQ3.setFromAxisAngle(cA,sgn*0.10);        /* and a little to the side */
+      cQ2.setFromAxisAngle(cG,0.16);            /* leaning forward */
+      cQ2.premultiply(cQ3);
+      cQ2.premultiply(cQB);
+      cS.set(S,S,S);
+      cB.set(hx+sx*sgn*HIKER.poleX*S+w.facing.x*HIKER.poleZ*S,
+             hy+(HIKER.poleY-HIKER.hipY)*S,
+             hz+sz*sgn*HIKER.poleX*S+w.facing.z*HIKER.poleZ*S);
+      m4.compose(cB,cQ2,cS); mPole.setMatrixAt(n*2+L,m4);
+    }
     if(w.headTurn){                              /* the head turns while they stand */
       cQ2.setFromAxisAngle(cUp,w.headTurn*0.7*Math.sin(w.stateT*1.1));
       cQB.multiply(cQ2);
-      cB.set(hx,hy+0.375*w.H,hz); m4.compose(cB,cQB,cS2); mHead.setMatrixAt(n,m4);
-      cB.set(hx,hy+0.44*w.H,hz); m4.compose(cB,cQB,cS3); mHat.setMatrixAt(n,m4);
-      cB.set(hx,hy+0.472*w.H,hz); m4.compose(cB,cQB,cS3); mCrown.setMatrixAt(n,m4);
+      cB.set(hx,hy+(HIKER.headY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mHead.setMatrixAt(n,m4);
+      cB.set(hx,hy+(HIKER.hatY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mHat.setMatrixAt(n,m4);
+      cB.set(hx,hy+(HIKER.crownY-HIKER.hipY)*S,hz); m4.compose(cB,cQB,cS); mCrown.setMatrixAt(n,m4);
     }
     /* the shadow on the ground under them */
     cB.set(hx,surfaceAt(hx,hz)+0.03,hz);
     cE.set(sx,0,sz); cA.set(w.facing.x,0,w.facing.z);
     tmpMtx.makeBasis(cE,cA,cUp);
     cQ2.setFromRotationMatrix(tmpMtx);
-    cS.set(P_SHADOW*w.hf,P_SHADOW*w.hf,P_SHADOW*w.hf);
+    cS.set(0.34*S,0.34*S,0.34*S);   /* the shadow is the footprint of this walker */
     m4.compose(cB,cQ2,cS); mShadow.setMatrixAt(n,m4);
 
     /* where this walker is now, for the tests to look at.  The vectors
@@ -3139,6 +3279,7 @@ function updateCrowd(et,dt){
   mTorso.instanceMatrix.needsUpdate=true; mPack.instanceMatrix.needsUpdate=true;
   mThigh.instanceMatrix.needsUpdate=true; mShin.instanceMatrix.needsUpdate=true;
   mUpper.instanceMatrix.needsUpdate=true; mFore.instanceMatrix.needsUpdate=true;
+  mPole.instanceMatrix.needsUpdate=true;
   mShadow.instanceMatrix.needsUpdate=true;
 }
 
