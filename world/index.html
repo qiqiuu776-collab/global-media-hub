@@ -1434,11 +1434,22 @@ const PART=2.0;                  /* the protagonist's parts are drawn at twice t
 /* The clothes the walkers wear.  Every walker is the protagonist -- the
    same straw hat, the same pack, the same purple trousers and white
    sleeves -- so the colours here are the protagonist's own, plus a few
-   muted outdoor colours of the same register: a charcoal jacket, a
-   khaki one, an olive one, a tan one.  The gold is the colour of the
-   next stop and is not worn by anybody. */
-const CROWD_TOP=[PAL.top,0x4A453F,0x6B6656,0x5A5F55,0x7A6252];
-const CROWD_PACK=[PAL.pack,0xA9604C,0x8A7052,0x6B6154,0xC0785C];
+   muted outdoor colours of the same register: a warm taupe, a khaki one,
+   an olive one, a tan one, and a muted plum that echoes the ring about
+   her.  Her own near-black is kept, but rare -- a crowd of near-black
+   jackets read as a crowd of holes in the picture, so the draw is
+   weighted and the black comes to fewer than one walker in ten.  The
+   packs are all of the red family, hers, differing only in how deep the
+   red runs.  The gold is the colour of the next stop and is not worn by
+   anybody. */
+const CROWD_TOP=[PAL.top,0x5E564C,0x6B6656,0x5A5F55,0x7A6252,0x6E5A64];
+const CROWD_TOP_W=[8,16,24,24,18,10];
+const CROWD_PACK=[PAL.pack,0xB8403A,0xE26E5B,0xC44B42,0xDB6048];
+/* one draw of the wheel, so the walkers after this one keep their own
+   random numbers and the routes do not move */
+const pickTop=()=>{ let r=rnd()*100;
+  for(let i=0;i<CROWD_TOP.length;i++){ r-=CROWD_TOP_W[i]; if(r<0) return CROWD_TOP[i]; }
+  return CROWD_TOP[CROWD_TOP.length-1]; };
 /* The parts of a walker are the protagonist's own parts: the same
    torso, the same head, the same hat, the same pack, the same poles.
    Every one of them is scaled by a single number -- how big this
@@ -2376,7 +2387,7 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
       facing:new THREE.Vector3(0,0,1), turnFrom:new THREE.Vector3(), turnTo:new THREE.Vector3(),
       state:'walk', stateT:0, pauseFor:0.5+rnd(),
       armSwing:0.7+rnd()*0.6,
-      top:CROWD_TOP[Math.floor(rnd()*CROWD_TOP.length)],
+      top:pickTop(),
       pack:CROWD_PACK[Math.floor(rnd()*CROWD_PACK.length)],
       /* three in ten of the walkers stop for a while -- but only those on
          the level: a flight of treads has nowhere flat to stand on */
@@ -3261,8 +3272,12 @@ function updateCrowd(et,dt){
       if(crowdToneCell[n]!==key){
         crowdToneCell[n]=key;
         const t=cellTone.get(key);
-        const r=t?1+(t[0]-1)*0.6:1, g=t?1+(t[1]-1)*0.6:1, b=t?1+(t[2]-1)*0.6:1;
         for(const m of CROWD_PARTS){
+          /* the jacket is damped less than the rest: a dark jacket stood
+             in a shaded cell used to be pushed all the way down to black,
+             and the palette it was drawn from stopped mattering */
+          const damp=(m===mTorso||m===mUpper)?0.3:0.6;
+          const r=t?1+(t[0]-1)*damp:1, g=t?1+(t[1]-1)*damp:1, b=t?1+(t[2]-1)*damp:1;
           const base=CROWD_BASE.get(m), arr=m.instanceColor.array;
           const two=(m.count===N*2);
           const ids=two?[n*2,n*2+1]:[n];
