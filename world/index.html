@@ -302,11 +302,12 @@ const CFG = {
   flights: 34,        // flights to cut into the ground
   flightMin: 5, flightMax: 12,
   walkers: 220,      /* how many people are in the city; the lane holds fewer */
-  crowdW: 60, crowdVA: 84, crowdVB: 46,   /* the lane the lens sees: across, ahead, behind.
-                                             widened from 40 and lengthened (45/28 to
-                                             70/40) for the staged routes: a walk of four
-                                             places and its own cells needs more ground
-                                             than a pacing of one edge did */
+  crowdW: 120, crowdVA: 84, crowdVB: 46,  /* the crowd's ground: widened from 40 and
+                                             lengthened (45/28 to 84/46) until it covers
+                                             the whole city. The band the lens sees is
+                                             still filled first (the deal's near tier),
+                                             the rest of the city after it, so no
+                                             quarter is left empty */
   crowdBand: 16,       /* the middle of the lane: the band the lens looks down */
   crowdPerBlock: 16,     /* how many walkers a 4x4 block of the city holds */
   crowdStairShare: 0.35,/* the share of the crowd that is on the stairs */
@@ -1482,12 +1483,14 @@ const mThigh=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
 const mShin=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pant),N*2);
 /* the poles a walker carries, one in each hand */
 const mPole=new THREE.InstancedMesh(poleGeo,mkMat(PAL.pole),N*2);
+/* the feet: a short capsule from heel to toe, pitched by the step */
+const mFoot=new THREE.InstancedMesh(limbGeo,mkMat(PAL.pole),N*2);
 const mShadow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05,1.05),blobMat,N);
 mShadow.renderOrder=3;
 /* the walkers take the tone of the ground they are standing on: every
    part of every walker gets an instance colour, so the light of the
    city can be mixed into it without touching the materials */
-const CROWD_PARTS=[mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mPole];
+const CROWD_PARTS=[mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mPole,mFoot];
 const CROWD_BASE=new Map();
 for(const m of CROWD_PARTS){
   if(!m.instanceColor){
@@ -1505,7 +1508,7 @@ const captureCrowdBase=()=>{
   for(const m of CROWD_PARTS) CROWD_BASE.set(m,Array.from(m.instanceColor.array));
 };
 const crowdToneCell=new Array(N).fill('');
-for(const m of [mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mPole,mShadow]){
+for(const m of [mHat,mCrown,mHead,mTorso,mPack,mFlap,mThigh,mShin,mUpper,mFore,mPole,mFoot,mShadow]){
   m.castShadow=false; m.receiveShadow=false; scene.add(m);
 }
 const crowd=[];   // filled in once the routes exist (see below)
@@ -1516,7 +1519,7 @@ const crowd=[];   // filled in once the routes exist (see below)
     for(const [m,idx] of [[mHat,n],[mCrown,n],[mHead,n],[mTorso,n],[mPack,n],[mFlap,n],
       [mThigh,n*2],[mThigh,n*2+1],[mShin,n*2],[mShin,n*2+1],
       [mUpper,n*2],[mUpper,n*2+1],[mFore,n*2],[mFore,n*2+1],
-      [mPole,n*2],[mPole,n*2+1]]){
+      [mPole,n*2],[mPole,n*2+1],[mFoot,n*2],[mFoot,n*2+1]]){
       m4.compose(far,q.identity(),one); m.setMatrixAt(idx,m4);
     }
   }
@@ -2081,12 +2084,12 @@ function crowdFeet(path){
       else for(let t=tr.length-2;t>=1;t--) pts.push(tr[t].clone());
     }else{
       const m=touchMid(prev.rect,p.rect);
-      /* the edge they share is crossed in the order it is walked: at the
-         level they came from, then at the level they are going to.  The
-         two are the same point, so the order is the whole of it -- put
-         them the wrong way round and a descent drops onto the step and
-         climbs back up it, a spur of length with no ground under it,
-         and the foot ends up out of reach of the hip. */
+      /* the shared edge is crossed at ONE point, at the level of the
+         place being entered: a foot on the boundary rides surfaceAt,
+         and the step itself is diagonal, not vertical.  Two points at
+         the same x,z -- one at each level -- made a vertical pair of
+         plants, and a stance straddling it put the hips further from
+         the low foot than the leg could reach. */
       pts.push(new THREE.Vector3(m.x,prev.y,m.z));
       if(Math.abs(p.y-prev.y)>1e-6) pts.push(new THREE.Vector3(m.x,p.y,m.z));
     }
@@ -2218,7 +2221,7 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     if(len<2) return null;
     claim(cells); WHY.ok++;
     const stairX=cells.reduce((n2,c)=>n2+(fdir.has(K(c[0],c[1]))?1:0),0);
-    return {feet,cum,len,cells,stair,places:path.length,stairX};
+    return {feet,cum,len,cells,stair,places:path.length,stairX,path};
   };
   /* --- the blocks of the lane, each with its candidates --------------
      The crowd is dealt out block by block, along her way: every block
@@ -2279,21 +2282,31 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
      just left, and at a junction the draw picks which way.  A stroll may
      cross a staircase to reach the terrace beyond it -- the way anyone
      crosses this city -- but only a few, so the walk stays a walk about
-     the level rather than a climb. */
+     the level rather than a climb.  A crossing is ATOMIC: onto the
+     staircase's near end, over every tread, off at the far end.  A walk
+     that entered at one end and left at the other without climbing
+     would walk straight through the treads, and the treads are solid. */
   const placeWalk=(start,n,maxStair)=>{
     const path=[start]; let prev=null, cur=start; let crossed=0;
     for(let k=1;k<n;k++){
       const nb=[];
       for(const e of cur.edges){
-        if(e.to===prev) continue;
-        if(e.how==='stairs'){ if(crossed<maxStair) nb.push({p:e.to,st:true}); }
-        else nb.push({p:e.to,st:false});
+        if(e.to===prev||e.how==='stairs') continue;
+        if(e.to.kind!=='flat'){
+          if(crossed>=maxStair) continue;
+          const other=stairOfPlace.get(K(e.to.i,e.to.k));
+          if(!other) continue;
+          const mate=(e.to===other.low)?other.high:other.low;
+          if(mate===prev||mate===cur) continue;
+          nb.push({p:e.to,st:true,mate});
+        }else nb.push({p:e.to,st:false,mate:null});
       }
       if(!nb.length) break;
       shuffle(nb);
       const pick=nb.find(x=>!x.st)||nb[0];   /* a level step when there is one */
-      if(pick.st) crossed++;
-      path.push(pick.p); prev=cur; cur=pick.p;
+      if(pick.st){ crossed++; path.push(pick.p,pick.mate); }
+      else path.push(pick.p);
+      prev=cur; cur=path[path.length-1];
     }
     return path;
   };
@@ -2364,65 +2377,24 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     }
     return path;
   };
-  /* a walker on the stairs: climbs a run of the flight — one cell or
-     several — from a landing to a landing, and where the ground offers
-     a second run across the landing, crosses over and comes down it.
-     A staircase walled in at both ends has no landing to leave from and
-     is walked up and back down; that is reported, not hidden. */
+  /* a walker on the stairs: up one staircase, or down it, from a
+     landing to a landing where the ground offers one.  The multi-cell
+     runs were tried and rolled back: their plants include pairs a whole
+     cube apart, and the hips could not always reach both. */
   const tryStair=(cand)=>{
-    const run=runOfCell.get(K(cand.low.i,cand.low.k));
-    if(!run) return null;
-    const up=rnd()<0.5;
-    const nCells=Math.min(run.length,1+Math.floor(rnd()*2));   /* one or two cells */
-    let cells=up?run.slice(0,nCells):run.slice(-nCells);
-    if(rnd()<0.5) cells=[...cells].reverse();
-    const build=withLandings=>runPath(cells,up,withLandings);
-    /* where the ground offers a second run across the landing, the walk
-       crosses over and comes down it: up one staircase, across, down
-       another */
-    if(rnd()<0.15){
-      const path=build(true);
-      if(path.length>=5){
-        const last=path[path.length-1];
-        const ends=[];
-        for(const e of last.edges){
-          if(e.how!=='level'||e.to.kind==='flat') continue;
-          const r2=runOfCell.get(K(e.to.i,e.to.k));
-          if(!r2||r2===run) continue;
-          ends.push({s:e.to,r2});
-        }
-        shuffle(ends);
-        for(const {s,r2} of ends){
-          const cS=stairOfPlace.get(K(s.i,s.k));
-          const idx=r2.indexOf(cS);
-          if(idx<0) continue;
-          const up2=(s===r2[idx].low);
-          const c2s=up2?r2.slice(idx,idx+2):r2.slice(Math.max(0,idx-1),idx+1);
-          const p2=[...path];
-          for(const c of c2s){ p2.push(up2?c.low:c.high, up2?c.high:c.low); }
-          const exit2=up2?c2s[c2s.length-1].high:c2s[c2s.length-1].low;
-          const nb2=flatNb(exit2).filter(q=>q.kind==='flat'); shuffle(nb2);
-          if(nb2.length) p2.push(nb2[0]);
-          const got=makeRoute(p2,true);
-          if(got){ got.rich=true; got.runCells=cells.length+c2s.length; return got; }
-        }
-      }
-    }
-    /* then the run alone: with the landings the ground offers, and at
-       the last resort without them */
-    for(const l of [true,false]){
-      const path=build(l);
-      if(path.length<3) continue;
-      const got=makeRoute(path,true);
-      if(got){ got.runCells=cells.length; return got; }
-    }
-    /* the bare fallback: this one cell, up and back down it.  A walled-in
-       staircase leaves no other way, and it costs a place count. */
-    const got=makeRoute([cand.low,cand.high],true);
-    if(got){ got.bare=true; return got; }
+    const down=rnd()<0.45;
+    const foot=down?cand.high:cand.low;
+    const head=down?cand.low:cand.high;
+    const path=[foot,head];
+    /* the landing it sets out from, where there is one */
+    const nb=flatNb(foot).filter(q=>q!==head&&q.kind==='flat');
+    if(nb.length){ shuffle(nb); path.unshift(nb[0]); }
+    const got=makeRoute(path,true);
+    if(got) return got;
     WHY.noFit++;
     return null;
   };
+
   /* --- the deal -------------------------------------------------------
      The stairs go first, and each block is given a share of them in
      proportion to how much of it is staircase: a block that is all
@@ -2514,7 +2486,7 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     for(let j=1;j<M;j++) gap=Math.max(gap,pl.pd[j]-pl.pd[j-1]);
     const w={
       feet:a.feet, cum:a.cum, len:a.len, cells:a.cells, stair:a.stair,
-      rich:a.rich||false, places:a.places, stairX:a.stairX||0,
+      rich:a.rich||false, places:a.places, stairX:a.stairX||0, path:a.path,
       plants:pl.plants, pd:pl.pd, M, gap,
       /* The body may not walk further than three gaps short of the end
          of the route: the swing of a leg reaches two plants ahead of
@@ -2522,10 +2494,12 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
          land -- the foot stops where it is, the feet fall behind the
          body, and the legs stretch out of reach. */
       uMax:Math.max(0,a.len-3*gap),         /* where the turn happens */
-      speed:0.5+rnd()*0.55,                 /* a stroll, not a march */
+      speed:0.72+rnd()*0.5,                 /* a brisk stroll, not a march */
       hf, H, legLen, thigh:0.55*legLen, shin:0.45*legLen, SL,
       dir:1, u:(pl.pd[0]+pl.pd[1])*0.5,      /* the travel distance */
-      acc:[0.5,0],                           /* the two legs' cycle phases */
+      acc:[0.5,0],                           /* the two legs' cycle phases, half a
+                                                cycle apart; their speeds differ, so
+                                                the phases drift apart on their own */
       leg:[{plant:0,from:0,to:2,swing:true,u:0},
            {plant:1,from:1,to:3,swing:false,u:0}],
       facing:new THREE.Vector3(0,0,1), turnFrom:new THREE.Vector3(), turnTo:new THREE.Vector3(),
@@ -3021,6 +2995,7 @@ const cUp=new THREE.Vector3(0,1,0);
 const cA=new THREE.Vector3(), cB=new THREE.Vector3(), cC=new THREE.Vector3();
 const cD=new THREE.Vector3(), cE=new THREE.Vector3(), cF=new THREE.Vector3();
 const cG=new THREE.Vector3(), cX=new THREE.Vector3(), cZ=new THREE.Vector3();
+const cHe=new THREE.Vector3(), cTo=new THREE.Vector3();
 const cQ=new THREE.Quaternion(), cQ2=new THREE.Quaternion(), cQB=new THREE.Quaternion();
 const cQ3=new THREE.Quaternion();
 const cM=new THREE.Matrix4(), cS=new THREE.Vector3();
@@ -3258,13 +3233,34 @@ function updateCrowd(et,dt){
        tips, and the hips move the way a person's hips move. */
     const reach=0.97*w.legLen;
     const hipOff=0.085*w.H;
+    /* how high each planted ankle rides over its contact: flat of the
+       foot under it, higher at the heel strike and the toe off.  Only on
+       the level: a staircase's plants include pairs a whole cube apart,
+       and lifting the ankle there pushed the stride out of the leg's
+       reach -- the stair walkers keep the plain boot instead. */
+    const S0=w.H/HIKER.height;
+    const flatW=(w.stairX===0);
+    const ankleUp=[0,0];
+    for(let L=0;L<2;L++){
+      if(w.leg[L].swing||!flatW){ ankleUp[L]=0; continue; }
+      const st=w.acc[L]%1;
+      ankleUp[L]=0.075*S0;
+      if(st<0.10) ankleUp[L]+=(0.035*S0)*(1-st/0.10);
+      else if(st>0.36) ankleUp[L]+=(0.05*S0)*((st-0.36)/0.14);
+    }
     /* A little short of the reach, because the hips are put a little to
        one side of the line of the feet (the yaw of the hips), and because
        the foot that is in the air is higher than the ground it left. */
     const R2=Math.sqrt(Math.max(0,reach*reach-hipOff*hipOff));
+    /* the support heights are the CONTACTS -- the soles on the ground.
+       The ankle rides above the sole, but the leg ends there and the
+       knee takes the difference; the body itself is held by the feet.
+       A foot in the air holds nothing, and counts at the ground it is
+       over. */
     const lift0=w.leg[0].swing?0.08*w.H*Math.sin(Math.PI*w.leg[0].u):0;
     const lift1=w.leg[1].swing?0.08*w.H*Math.sin(Math.PI*w.leg[1].u):0;
-    const g0y=cFoot[0].y-lift0, g1y=cFoot[1].y-lift1;
+    const g0y=cFoot[0].y-lift0+(flatW&&!w.leg[0].swing?ankleUp[0]:0);
+    const g1y=cFoot[1].y-lift1+(flatW&&!w.leg[1].swing?ankleUp[1]:0);
     let hx=(cFoot[0].x+cFoot[1].x)*0.5, hz=(cFoot[0].z+cFoot[1].z)*0.5;
     let hy=(g0y+g1y)*0.5+R2;
     {
@@ -3297,13 +3293,53 @@ function updateCrowd(et,dt){
     /* ---------- the legs, solved ---------- */
     /* the sizes of the limbs are the protagonist's own, at this walker's
        size: the same thigh, the same shin, the same arms */
-    const S=w.H/HIKER.height;             /* this walker's size */
+    const S=S0;                           /* this walker's size */
     const legR=HIKER.thighR*S;
+    const fR=0.05*S;                      /* the foot's own thickness */
     for(let L=0;L<2;L++){
       cAnkle[L].copy(cFoot[L]);
+      cAnkle[L].y+=ankleUp[L];            /* the ankle rides over the contact */
       solveLeg(cHip[L],cAnkle[L],w.thigh,w.shin,w.facing,cKnee[L]);
       limb(mThigh,n*2+L,cHip[L],cKnee[L],legR);
       limb(mShin ,n*2+L,cKnee[L],cAnkle[L],legR);
+      /* and the foot itself: heel to toe, pitched by the same phase --
+         heel down first, flat under the ankle, toe down last.  On a
+         staircase the boot stays flat: the pitched pose is tuned to the
+         level, and the stair plants are a different geometry. */
+      const fx=w.facing.x, fz=w.facing.z;
+      if(flatW){
+        const gy=surfaceAt(cFoot[L].x,cFoot[L].z);
+        if(w.leg[L].swing){
+          /* in the air: it trails the step, toes drooping a little */
+          cHe.set(cFoot[L].x-fx*0.05*w.H, cFoot[L].y+fR*0.6, cFoot[L].z-fz*0.05*w.H);
+          cTo.set(cFoot[L].x+fx*0.09*w.H,
+                  cFoot[L].y+fR*0.6-(0.03+0.03*Math.sin(Math.PI*w.leg[L].u))*w.H,
+                  cFoot[L].z+fz*0.09*w.H);
+        }else{
+          const st=w.acc[L]%1;
+          if(st<0.10){
+            /* heel strike: the heel is the contact, the toes are up */
+            const t=st/0.10;
+            cHe.set(cFoot[L].x-fx*0.02*w.H, gy+fR*0.8, cFoot[L].z-fz*0.02*w.H);
+            cTo.set(cFoot[L].x+fx*0.11*w.H, gy+fR*0.8+0.055*w.H*(1-t),
+                    cFoot[L].z+fz*0.11*w.H);
+          }else if(st>0.36){
+            /* toe off: the toe is the contact, the heel has risen */
+            const t=(st-0.36)/0.14;
+            cHe.set(cFoot[L].x-fx*(0.06+0.04*t)*w.H, gy+fR*0.8+0.07*w.H*t,
+                    cFoot[L].z-fz*(0.06+0.04*t)*w.H);
+            cTo.set(cFoot[L].x+fx*0.03*w.H, gy+fR*0.8, cFoot[L].z+fz*0.03*w.H);
+          }else{
+            /* flat under the ankle */
+            cHe.set(cFoot[L].x-fx*0.055*w.H, gy+fR*0.8, cFoot[L].z-fz*0.055*w.H);
+            cTo.set(cFoot[L].x+fx*0.09*w.H, gy+fR*0.8, cFoot[L].z+fz*0.09*w.H);
+          }
+        }
+      }else{
+        cHe.set(cFoot[L].x-fx*0.055*w.H, cFoot[L].y+fR*0.8, cFoot[L].z-fz*0.055*w.H);
+        cTo.set(cFoot[L].x+fx*0.09*w.H, cFoot[L].y+fR*0.8, cFoot[L].z+fz*0.09*w.H);
+      }
+      limb(mFoot,n*2+L,cHe,cTo,0.052*S);
     }
 
     /* ---------- the arms ---------- */
@@ -3439,6 +3475,7 @@ function updateCrowd(et,dt){
   mThigh.instanceMatrix.needsUpdate=true; mShin.instanceMatrix.needsUpdate=true;
   mUpper.instanceMatrix.needsUpdate=true; mFore.instanceMatrix.needsUpdate=true;
   mPole.instanceMatrix.needsUpdate=true;
+  mFoot.instanceMatrix.needsUpdate=true;
   mShadow.instanceMatrix.needsUpdate=true;
 }
 
