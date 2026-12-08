@@ -212,11 +212,36 @@
     #qa .bar{padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
     #qa .wrap{padding:0 18px calc(70px + env(safe-area-inset-bottom))}
     #qa h1{margin-top:34px}
+    .end-scroll{padding:calc(16px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+    .end-article{padding:26px 20px 24px;border-radius:16px}
+    .end-article p{font-size:15.5px;line-height:1.85;margin:0 0 16px}
     #letter{padding:12px}
     .letter-head{padding:20px 54px 14px 18px}
     .letter-body{padding:16px 18px 24px}
     .letter-body p{font-size:14.5px;line-height:1.9;margin:0 0 16px}
   }
+
+  /* ================================================================== */
+  /* THE ENDING: the balloon is let go, and the whole letter is here.   */
+  /* ================================================================== */
+  #ending{position:fixed;inset:0;z-index:29;overflow:hidden;
+    background:linear-gradient(180deg,#F7E4DC 0%,#EFD3C9 62%,#E8C3B6 100%);
+    opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 1.1s}
+  #ending.on{opacity:1;visibility:visible}
+  .end-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:calc(54px + env(safe-area-inset-top)) 24px calc(54px + env(safe-area-inset-bottom))}
+  .end-article{max-width:660px;margin:0 auto;background:rgba(255,253,251,.97);
+    border-radius:20px;padding:46px 48px 42px;box-shadow:0 24px 64px rgba(120,70,75,.24)}
+  .end-title{font-family:var(--serif);font-weight:400;font-size:clamp(24px,3.4vw,32px);
+    margin:0 0 32px;color:#46363C;letter-spacing:-.01em;line-height:1.2}
+  .end-article p{font-family:var(--serif);font-size:16.5px;line-height:1.95;color:#4E4048;
+    margin:0 0 20px}
+  .end-article p:last-of-type{margin-bottom:0}
+  .end-back{margin-top:36px;border:0;border-radius:999px;background:#5A3A46;color:#FCF6EF;
+    padding:12px 23px;font:13px var(--sans);letter-spacing:.04em;cursor:pointer;
+    transition:background .16s ease}
+  .end-back:hover{background:#4A2E38}
 
   /* ================================================================== */
   /* THE LETTER FROM THE SUMMIT.  A letter is not a stop: it has no   */
@@ -272,6 +297,16 @@
       <button class="letter-x" id="letterX" aria-label="Close">&times;</button>
     </div>
     <div class="letter-body" id="letterBody"></div>
+  </div>
+</div>
+
+<div id="ending" aria-hidden="true">
+  <div class="end-scroll">
+    <article class="end-article">
+      <h2 class="end-title">A Letter from the Summit</h2>
+      <div id="endBody"></div>
+      <button class="end-back" id="endBack">Back to the Scene</button>
+    </article>
   </div>
 </div>
 
@@ -363,6 +398,10 @@ document.body.appendChild(safeProbe);
 let safeB=0;
 function measureSafe(){safeB=parseFloat(getComputedStyle(safeProbe).paddingBottom)||0;}
 measureSafe();
+
+/* where the balloon is moored on the summit; the release takes it from
+   there, and a new walk puts it back */
+let BALLOON_HOME=null;
 
 const PAL = {
   bg:      0xE7B7A8,
@@ -2064,6 +2103,7 @@ if(SUMMIT){
   basket.position.y=-2.9;
   balloon.add(basket);
   scene.add(balloon);
+  BALLOON_HOME={p:new THREE.Vector3(SUMMIT.mox,SUMMIT.arrival.y+7.2,SUMMIT.moz)};
 }
 
 /* ---- the crowd: the line of plants a walker puts their feet on ---------
@@ -2777,6 +2817,100 @@ const LETTER=[
   "21岁，多年轻啊，不管这个年纪之前浪费多少时间，走了多少弯路，钻了多少牛角尖，依旧还有机会改写并写的漂亮。所以这并不是一个完美的网站，正如现在仍有很多缺陷的我。不过现在，我有勇气和决心把这些缺陷展示出来，并且会在一天天的实践中修正、打磨、抛光、淬炼。",
   "再次感谢您走到了这里，我会在您的见证下超越自身极限，打造属于我的完美碑谷。",
 ];
+/* ====================================================================== */
+/* THE ENDING                                                              */
+/*                                                                       */
+/* The balloon at the summit is let go, and the whole letter is here in  */
+/* full -- the words the summit card only carries an extract of.  The    */
+/* release takes eight seconds: the balloon goes up, drifts a little to */
+/* one side, shrinks and fades, and leaves the picture by itself.  The   */
+/* lens does not follow it -- it stays with her.  A click skips the     */
+/* wait, and the letter is there.                                        */
+/* ====================================================================== */
+const ENDING_TEXT=[
+  "First of all, thanks for stopping by and taking the time to learn a little about me.",
+  "Well, it's 2026, and with only a few days left in the year, I doubt many people are still willing to sit through a long, all-text introduction on someone's personal website.",
+  "I mean, let's face it: an introduction isn't a novel. It can't take you on some fictional adventure, and it's certainly no masterpiece of poetry or prose. Not that I have the literary talent to pull that off, anyway.",
+  "So, apart from plain old curiosity, I really have no idea what's keeping you here instead of scrolling straight past this page. If you've made it this far, I guess curiosity has won.",
+  "Trying to make sense of myself and put it all into words isn't exactly a pleasant process.",
+  "At some point, I seem to have developed a habit of avoiding questions about myself. Whenever one comes up, I instinctively look for a way out. I put on my headphones, return to an album I've played more times than I can count, rest my hands on the keyboard, and find myself unable to write a single sentence.",
+  "Eventually, I turned to AI.",
+  "\"We've talked for so long. I don't even keep in touch with my parents every day, yet I've practically maintained a daily presence in your chat. Surely you know me well enough by now. Why don't you tell me who I am?\"",
+  "Naturally, it gave me a rather flattering portrait, gathering all the positive things it had learned about me. But the person in that portrait wasn't quite the person I am. It was perhaps the person I aspire to be, or the version of myself I have yet to grow into.",
+  "I returned to the same album once again. This time, though, I reached for a pen and paper.",
+  "And so I began to look back on the 21 years behind me, wondering what, among all the ordinary moments, choices, mistakes, and experiences, might be worth showing to someone who had come here hoping to know me.",
+  "Anyway, I bet your little walk through Monument Valley hasn't exactly been a walk in the park.",
+  "You didn't exactly walk along a nice, straight path. You made your way through a crowd of people walking up the stairs, climbed onto another set of steps, and somehow managed to get there even when, from where you stood, there didn't seem to be a path at all.",
+  "At the next checkpoint, you paused and hesitated. Went back and forth a few times before finally finding your way forward.",
+  "Then you started climbing again. But there was something interesting about the way you moved: you always seemed drawn to the buildings, as if you needed to keep something solid within reach. Perhaps you were looking for shade from the sun, or maybe just a little shelter along the way.",
+  "And so you kept exploring, kept climbing. You've looked through my education, my internships, and the personal projects I've worked on.",
+  "But after all that, what more is there to find in an ordinary 21-year-old like me?",
+  "Twenty-one. What a young age to be.",
+  "No matter how much time has slipped away, how many detours I've taken, or how many thoughts I've lost myself in, there's still room to begin again. There's still time to rewrite the story, and perhaps write it a little better this time.",
+  "This website is far from perfect, much like the person behind it. I still carry plenty of flaws and unfinished pieces. But now, I have found the courage to let them be seen, rather than hide them away. And with every passing day, through practice, experience, and a little persistence, I'll continue to correct, refine, polish, and temper myself.",
+  "Thank you, once again, for making it this far. I'll keep pushing beyond the limits I've set for myself, with you here to witness the journey, until I have built a Monument Valley that is truly my own — a place shaped by every mistake, every attempt, and every step forward."
+];
+const ENDING_SECONDS=8;
+const ending={on:false,t:0,letGo:false,shown:false};
+function fillEnding(){
+  const body=document.getElementById('endBody');
+  if(body.childElementCount===ENDING_TEXT.length) return;
+  body.textContent='';
+  for(const p of ENDING_TEXT){
+    const el=document.createElement('p');
+    el.textContent=p;
+    body.appendChild(el);
+  }
+}
+function atSummit(){
+  return !!(SUMMIT && hiker.position.distanceTo(SUMMIT.arrival)<16);
+}
+/* put the balloon back on its mooring: a second walk must find it there */
+function restoreBalloon(){
+  if(!BALLOON_HOME||!balloon) return;
+  balloon.position.copy(BALLOON_HOME.p);
+  balloon.scale.setScalar(1);
+  balloon.visible=true;
+  for(const m of balloon.children){
+    if(!m.material) continue;
+    m.material.transparent=(m===balloon.children[1]);
+    m.material.opacity=(m===balloon.children[1])?0.085:1;
+  }
+}
+function resetEnding(){
+  ending.on=false; ending.t=0; ending.letGo=false; ending.shown=false;
+  const e=document.getElementById('ending');
+  if(e){ e.classList.remove('on'); e.setAttribute('aria-hidden','true'); }
+  restoreBalloon();
+}
+function startEnding(){
+  if(ending.on||ending.shown||!SUMMIT) return;
+  ending.on=true; ending.t=0; ending.letGo=false;
+}
+function showEnding(){
+  if(ending.shown) return;
+  ending.shown=true; ending.on=false;
+  fillEnding();
+  const e=document.getElementById('ending');
+  e.classList.add('on');
+  e.setAttribute('aria-hidden','false');
+  e.querySelector('.end-scroll').scrollTop=0;
+}
+function endingTick(dt){
+  if(!ending.on) return;
+  ending.t=Math.min(1,ending.t+dt/ENDING_SECONDS);
+  const t=ending.t;
+  if(!ending.letGo&&t>0.03) ending.letGo=true;
+  const rise=26*t*t;
+  const drift=Math.sin(t*Math.PI)*6*t;
+  balloon.position.set(BALLOON_HOME.p.x+drift, BALLOON_HOME.p.y+rise, BALLOON_HOME.p.z+drift*0.6);
+  balloon.scale.setScalar(1-0.72*t);
+  const fade=t>0.65?1-(t-0.65)/0.35:1;
+  const body=balloon.children[0], halo=balloon.children[1];
+  if(body&&body.material){ body.material.transparent=true; body.material.opacity=fade; }
+  if(halo&&halo.material){ halo.material.transparent=true; halo.material.opacity=0.085*fade; }
+  if(t>=1){ showEnding(); }
+}
 let letterOpen=false, letterSeen=false;
 function fillLetter(){
   const body=document.getElementById('letterBody');
@@ -2796,10 +2930,17 @@ function openLetter(){
   document.getElementById('letterX').focus();
 }
 function closeLetter(){
+  const was=letterOpen;
   letterOpen=false;
   document.getElementById('letter').classList.remove('on');
+  /* the letter at the summit is closed: the balloon is let go */
+  if(was&&atSummit()&&!ending.shown) startEnding();
 }
 document.getElementById('letterX').addEventListener('click',closeLetter);
+document.getElementById('endBack').addEventListener('click',()=>{
+  resetEnding();
+  backToGate();
+});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&letterOpen){ e.preventDefault(); closeLetter(); }
 });
@@ -2826,6 +2967,7 @@ function beginExplore(){
   closeQA(); closeCard(); closeLetter();   /* start from a clean page, every time */
   mode='walk'; stopIdx=0; curD=0; targetD=null; followTarget=null;
   letterSeen=false;              /* the letter is read once in a walk; a new walk is a new walk */
+  resetEnding();                 /* and the balloon is back on its mooring */
   hiker.position.copy(route[0]); zoomTarget=CFG.zoomWalk;
   setGateGone(true);
   document.getElementById('btn-home').style.display='flex';
@@ -2925,6 +3067,7 @@ canvas.addEventListener('pointerup',e=>{
   if(pointers.size>0) return;
   dragging=false;
   if(moved>=6||pinched||mode!=='walk') return;
+  if(ending.on){ ending.t=1; showEnding(); return; }   /* skip the wait */
   const now=performance.now();
   if(now-lastTap<280) return;        // a double click is one intention
   lastTap=now;
@@ -3486,6 +3629,8 @@ function animate(){
   if(qaOpen) return;
   frameNo++;
   const dt=Math.min(clock.getDelta(),0.05);
+  /* the balloon goes up, and the letter comes out */
+  endingTick(dt);
   const et=clock.elapsedTime;
 
   /* ---- protagonist ---- */
@@ -3571,12 +3716,14 @@ function animate(){
 
   /* the balloon breathes on its mooring. It never wanders: the line
      below it is always tied to the same block of the plateau. */
-  if(SUMMIT){
+  if(SUMMIT&&!ending.on){
+    /* while the balloon is being let go, the release owns its position */
     const bob=Math.sin(et*0.85)*0.34;
     balloon.position.set(SUMMIT.mox, SUMMIT.arrival.y+7.2+bob, SUMMIT.moz);
     balloon.rotation.y=et*0.22;
     const ax=SUMMIT.mox, ay=SUMMIT.arrival.y+0.25, az=SUMMIT.moz;
     const bx=balloon.position.x, by=balloon.position.y-2.9, bz=balloon.position.z;
+    if(ending.on&&ending.letGo){ tether.visible=false; }
     balloonDir.set(bx-ax,by-ay,bz-az);
     const len=Math.max(0.001,balloonDir.length());
     tether.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);
