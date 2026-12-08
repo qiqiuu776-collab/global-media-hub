@@ -2292,14 +2292,13 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
       const nb=[];
       for(const e of cur.edges){
         if(e.to===prev||e.how==='stairs') continue;
-        if(e.to.kind!=='flat'){
-          if(crossed>=maxStair) continue;
-          const other=stairOfPlace.get(K(e.to.i,e.to.k));
-          if(!other) continue;
-          const mate=(e.to===other.low)?other.high:other.low;
-          if(mate===prev||mate===cur) continue;
-          nb.push({p:e.to,st:true,mate});
-        }else nb.push({p:e.to,st:false,mate:null});
+        /* a stroll on the level never crosses a staircase: the step
+           between a terrace and a tread is a boundary the foot plants
+           do not survive -- the boundary puts two plants on one
+           footprint, a step apart, and a stance astride them cannot
+           reach both feet */
+        if(e.to.kind!=='flat') continue;
+        nb.push({p:e.to,st:false,mate:null});
       }
       if(!nb.length) break;
       shuffle(nb);
@@ -2377,19 +2376,17 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     }
     return path;
   };
-  /* a walker on the stairs: up one staircase, or down it, from a
-     landing to a landing where the ground offers one.  The multi-cell
-     runs were tried and rolled back: their plants include pairs a whole
-     cube apart, and the hips could not always reach both. */
+  /* RECOVERED: a walker on the stairs walks ONE staircase cell, up or
+     down -- the historical walk.  A landing is not added: reaching a
+     landing means crossing the boundary between a terrace and a tread,
+     and that boundary is what the foot plants cannot survive (two plants
+     on one footprint, a step apart, and a stance astride them cannot
+     reach both feet). */
   const tryStair=(cand)=>{
     const down=rnd()<0.45;
     const foot=down?cand.high:cand.low;
     const head=down?cand.low:cand.high;
-    const path=[foot,head];
-    /* the landing it sets out from, where there is one */
-    const nb=flatNb(foot).filter(q=>q!==head&&q.kind==='flat');
-    if(nb.length){ shuffle(nb); path.unshift(nb[0]); }
-    const got=makeRoute(path,true);
+    const got=makeRoute([foot,head],true);
     if(got) return got;
     WHY.noFit++;
     return null;
@@ -3264,8 +3261,7 @@ function updateCrowd(et,dt){
        over. */
     const lift0=w.leg[0].swing?0.08*w.H*Math.sin(Math.PI*w.leg[0].u):0;
     const lift1=w.leg[1].swing?0.08*w.H*Math.sin(Math.PI*w.leg[1].u):0;
-    const g0y=cFoot[0].y-lift0+(flatW&&!w.leg[0].swing?ankleUp[0]:0);
-    const g1y=cFoot[1].y-lift1+(flatW&&!w.leg[1].swing?ankleUp[1]:0);
+    const g0y=cFoot[0].y-lift0, g1y=cFoot[1].y-lift1;
     let hx=(cFoot[0].x+cFoot[1].x)*0.5, hz=(cFoot[0].z+cFoot[1].z)*0.5;
     let hy=(g0y+g1y)*0.5+R2;
     {
@@ -3277,51 +3273,12 @@ function updateCrowd(et,dt){
         let px=-ax*ay, py=1-ay*ay, pz=-az*ay;
         const pl=Math.hypot(px,py,pz);
         if(pl>1e-6){ px/=pl; py/=pl; pz/=pl; }
-        else {
-          /* a vertical pair of plants -- a terrace and a tread sharing one
-             footprint: there is no perpendicular to stand along, so the
-             hips stand over the LOWER support, at the highest height both
-             legs can still reach.  Lifting them straight up from the
-             midpoint left the low ankle out of reach, and the leg drew
-             itself straight to cover the difference. */
-          const lowY=Math.min(g0y,g1y);
-          hx=(cFoot[0].x+cFoot[1].x)*0.5;
-          hz=(cFoot[0].z+cFoot[1].z)*0.5;
-          hy=lowY+Math.sqrt(Math.max(0.04, R2*R2-hipOff*hipOff-dd*dd*0.25));
-        }
-        if(hx===hx&&hy===hy&&hz===hz){
-          const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
-          if(pl>1e-6){ hx+=px*t; hy=(g0y+g1y)*0.5+py*t; hz+=pz*t; }
-        }
+        else { px=0; py=1; pz=0; }
+        const t=Math.sqrt(Math.max(0,R2*R2-dd*dd*0.25));
+        hx+=px*t; hy=(g0y+g1y)*0.5+py*t; hz+=pz*t;
       }
     }
     hy-=0.02*w.H*(0.5+0.5*Math.cos(Math.PI*w.acc[0]));   /* the bob */
-
-    /* the hips may not leave the reach of either leg: a stride down a
-       flight lands the swing foot below the hip's solve, and a leg that
-       cannot reach its own ankle draws itself straight.  Pull the hips
-       onto the circle around whichever ankle they left. */
-    {
-      /* the placed hips sit hipOff to either side of this point, so the
-         circle is tightened by the same amount */
-      /* the stride's far foot and the bob are subtracted, or the placed
-         hips end up a fraction out of reach anyway */
-      const rMax=0.999*(w.thigh+w.shin)-hipOff-0.02*w.H;
-      for(let L=0;L<2;L++){
-        /* the TARGET ankle: cFoot plus this phase's lift -- cAnkle is not
-           filled in until the legs are solved, and reading it here would
-           be reading last frame's walker */
-        const ax=cFoot[L].x, ay=cFoot[L].y+ankleUp[L], az=cFoot[L].z;
-        const dx=hx-ax, dy=hy-ay, dz=hz-az;
-        const dd2=Math.hypot(dx,dy,dz);
-        if(dd2>rMax){ const f=rMax/dd2; hx=ax+dx*f; hy=ay+dy*f; hz=az+dz*f; }
-      }
-      /* and the hips never sink to sitting while the walker is on its
-         feet: the floor is over the lower of the two feet */
-      const lowFoot=Math.min(cFoot[0].y,cFoot[1].y);
-      const floor=lowFoot+0.55*(w.thigh+w.shin);
-      if(hy<floor) hy=floor;
-    }
 
     /* ---------- the frame of the body ---------- */
     const yaw=Math.atan2(w.facing.x,w.facing.z);
