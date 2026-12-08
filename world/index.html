@@ -2292,13 +2292,14 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
       const nb=[];
       for(const e of cur.edges){
         if(e.to===prev||e.how==='stairs') continue;
-        /* a stroll on the level never crosses a staircase: the step
-           between a terrace and a tread is a boundary the foot plants
-           do not survive -- the boundary puts two plants on one
-           footprint, a step apart, and a stance astride them cannot
-           reach both feet */
-        if(e.to.kind!=='flat') continue;
-        nb.push({p:e.to,st:false,mate:null});
+        if(e.to.kind!=='flat'){
+          if(crossed>=maxStair) continue;
+          const other=stairOfPlace.get(K(e.to.i,e.to.k));
+          if(!other) continue;
+          const mate=(e.to===other.low)?other.high:other.low;
+          if(mate===prev||mate===cur) continue;
+          nb.push({p:e.to,st:true,mate});
+        }else nb.push({p:e.to,st:false,mate:null});
       }
       if(!nb.length) break;
       shuffle(nb);
@@ -2376,12 +2377,12 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
     }
     return path;
   };
-  /* RECOVERED: a walker on the stairs walks ONE staircase cell, up or
-     down -- the historical walk.  A landing is not added: reaching a
-     landing means crossing the boundary between a terrace and a tread,
-     and that boundary is what the foot plants cannot survive (two plants
-     on one footprint, a step apart, and a stance astride them cannot
-     reach both feet). */
+  /* RECOVERED CONSTRAINT: a walker on the stairs walks ONE staircase
+     cell, up or down -- the historical walk.  A landing is not added:
+     reaching a landing means crossing the boundary between a terrace and
+     a tread, and that boundary is what the foot plants cannot survive
+     (two plants on one footprint, a step apart, and a stance astride
+     them cannot reach both feet). */
   const tryStair=(cand)=>{
     const down=rnd()<0.45;
     const foot=down?cand.high:cand.low;
