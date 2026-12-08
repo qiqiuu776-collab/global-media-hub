@@ -2871,6 +2871,7 @@ function restoreBalloon(){
   balloon.position.copy(BALLOON_HOME.p);
   balloon.scale.setScalar(1);
   balloon.visible=true;
+  tether.visible=true;                 /* the line is moored again */
   for(const m of balloon.children){
     if(!m.material) continue;
     m.material.transparent=(m===balloon.children[1]);
