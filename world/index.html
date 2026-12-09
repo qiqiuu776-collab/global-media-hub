@@ -1368,6 +1368,81 @@ function paintCity(rgb){
   }
   attr.needsUpdate=true;
 }
+/* ---- the treads: the baked light is smoothed where it is painted ---- */
+/* A cast shadow edge in the bake lands in the MIDDLE of a tread (the
+   bake grid is one tread wide -- PROJECT_STATE §3.1.4): the tread reads
+   as half lit and half dark, and the flight as broken pieces.  The fix
+   is painted, not baked: light.bin stays exactly as it was baked, and
+   only the tread-top vertices take a smoothed light -- each tread reads
+   as one value, and each tread blends half with itself and a quarter
+   with the treads above and below it, so an edge becomes a penumbra
+   over two or three treads instead of a cut.  Everything else keeps the
+   baked bytes, bit for bit. */
+let paintedLight=null;   /* the bytes the city is painted with; null = the baked bytes */
+function buildTreadLight(bytes){
+  const t0=performance.now();
+  /* one tread = one tread-top PIECE of the merged mesh (the piece is the
+     rectangle the renderer actually draws, so a tread is exactly one
+     piece and every vertex of it gets one value).  A piece is a tread
+     when it is horizontal, faces up, and its plane is a riser multiple
+     that is not a whole cell -- the rule the stair audit already uses. */
+  const flightOf=new Map();
+  for(let fi=0;fi<flights.length;fi++) for(const c of flights[fi].cells) flightOf.set(K(c[0],c[1]),fi);
+  const runsT=new Map();                 /* flight index -> [{top, vs}] */
+  let treadTopVerts=0, orphans=0;
+  for(const p of city.pieces){
+    if(p.axis!==1||p.s!==1) continue;
+    if(Math.abs(p.plane/S-Math.round(p.plane/S))<1e-3) continue;   /* a platform top, not a tread */
+    const vs=[];
+    const nv1=p.nv+1;
+    for(let iu=0;iu<=p.nu;iu++) for(let iv=0;iv<=nv1-1;iv++) vs.push(p.base+iu*nv1+iv);
+    treadTopVerts+=vs.length;
+    const cx=(p.k0+p.k1)/2, cz=(p.m0+p.m1)/2;
+    const fi=flightOf.get(K(Math.round(cx/S),Math.round(cz/S)));
+    const key=fi===undefined?'f'+p.base:fi;
+    if(fi===undefined) orphans++;
+    let list=runsT.get(key);
+    if(!list){ list=[]; runsT.set(key,list); }
+    list.push({ top:p.plane, vs });
+  }
+  /* each tread takes its mean, then two passes of the blend along the
+     run: the edge falls across two or three treads, not one */
+  const out=new Uint8Array(bytes);       /* an independent copy; light.bin is not touched */
+  let treads=0, verts=0, worst=0;
+  for(const list of runsT.values()){
+    list.sort((a,b)=>a.top-b.top);
+    treads+=list.length;
+    const means=list.map(t=>{
+      let r=0,g=0,bl=0;
+      for(const v of t.vs){ r+=bytes[v*3]; g+=bytes[v*3+1]; bl+=bytes[v*3+2]; }
+      return [r/t.vs.length, g/t.vs.length, bl/t.vs.length];
+    });
+    let cur=means.map(m=>m.slice());
+    for(let pass=0;pass<2;pass++){
+      const nxt=cur.map(m=>m.slice());
+      for(let i=0;i<cur.length;i++){
+        const lo=cur[Math.max(0,i-1)], hi=cur[Math.min(cur.length-1,i+1)];
+        for(let ch=0;ch<3;ch++) nxt[i][ch]=0.5*cur[i][ch]+0.25*lo[ch]+0.25*hi[ch];
+      }
+      cur=nxt;
+    }
+    for(let i=0;i<list.length;i++){
+      const lum=a=>0.2126*a[0]+0.7152*a[1]+0.0722*a[2];
+      const step=Math.abs(lum(cur[i])-lum(means[i]))/Math.max(1,lum(means[i]));
+      if(step>worst) worst=step;
+      for(const v of list[i].vs){
+        out[v*3]=Math.max(0,Math.min(255,Math.round(cur[i][0])));
+        out[v*3+1]=Math.max(0,Math.min(255,Math.round(cur[i][1])));
+        out[v*3+2]=Math.max(0,Math.min(255,Math.round(cur[i][2])));
+        verts++;
+      }
+    }
+  }
+  console.log('the treads painted:',runsT.size,'flights,',treads,'treads,',verts,'of',
+    treadTopVerts,'tread-top vertices smoothed,',orphans,'treads without a flight,',
+    Math.round(performance.now()-t0),'ms, largest correction',(worst*100).toFixed(1)+'%');
+  return out;
+}
 /* the baked light: one colour per vertex, and the tone of every cell of
    the city, which the walkers stand in */
 let bakedLight=null;
@@ -1375,7 +1450,8 @@ const cellTone=new Map();
 function applyBakedLight(bytes){
   if(bytes.length!==city.pos.length/3*3) return false;   /* the city has changed */
   bakedLight=bytes;
-  paintCity(bytes);
+  paintedLight=buildTreadLight(bytes);
+  paintCity(paintedLight);
   /* the tone of each cell, from the vertices that stand in it */
   /* the tone of every cell, in a plain table: the cells are known, and a
      map for every vertex of the city is slow */
