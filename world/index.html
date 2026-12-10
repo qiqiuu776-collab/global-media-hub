@@ -3004,6 +3004,8 @@ function applyLang(){
   measureLabels();
   if(openIdx!==null) openCard(openIdx);
   if(qaOpen) renderQA();
+  /* the letter on screen follows the language of the page */
+  fillLetterText('letterBody'); fillLetterText('endBody');
 }
 /* One set of words, two places. The card in the world and the one-page
    version say the same thing, so the copy lives once and both read it. */
@@ -3142,22 +3144,45 @@ const ENDING_TEXT=[
   "This website is far from perfect, much like the person behind it. I still carry plenty of flaws and unfinished pieces. But now, I have found the courage to let them be seen, rather than hide them away. And with every passing day, through practice, experience, and a little persistence, I'll continue to correct, refine, polish, and temper myself.",
   "Thank you, once again, for making it this far. I'll keep pushing beyond the limits I've set for myself, with you here to witness the journey, until I have built a Monument Valley that is truly my own — a place shaped by every mistake, every attempt, and every step forward."
 ];
+/* The Chinese version of the same letter.  The page carries both
+   languages at once: one copy of the words for each language the visitor
+   has chosen, and the summit letter reads the one that belongs to the
+   language on screen -- the English pages show the English letter, the
+   Chinese pages show this one. */
+const ENDING_TEXT_ZH=[
+  "感谢您愿意花宝贵时间来了解我。",
+  "2026年（这一年也没剩几天了），个人网站简介做成全文字的和有耐心看完这么一堆文字介绍的人并不常见了，毕竟简介的文字无法具有小说的虚幻性，也很难写成文学性拉满的诗歌，散文或文言文（当然我也没这个功力），除了您个人的好奇心驱动手指不划出这个页面之外，我想象不到有什么别的理由能将您留住，直到看到这段文字。",
+  "剖析和总结自己的过程并不愉快。不知道什么时候开始自己习惯面对有关自身的问题就条件反射开始逃避，我戴上耳机，点开已经循环过无数遍的专辑，手放在键盘上，却半天不知道该从哪里开始介绍自己。我求助于AI，问他们：我们都已经聊了这么久的天了，我没有每天给自己的父母发信息，在你这可是满勤，你应该够了解我了吧，总结一下我吧！他们自然是把我展现给他们的好都写出来了，但那只是理想中的我，或者是我渴望着，成为的人。所以我又点开那张专辑，这次选择了拿起纸笔，开始想我这21年的人生，究竟有什么值得呈现给想要了解我的观众的。",
+  "在您刚刚走过的这小段”纪念碑谷“的路上，肯定不是四平八稳的走完的。你穿过了在阶梯上正行走的人群，向上走到另一阶梯，即使视觉上没有路，你也走过来了。但在去到下一标记点路程中踌躇、犹豫，几个回合之后到了下一点。你又向上爬，但总有一种想靠着什么建筑物走的心理，不知道你是为了找点什么建筑物能给你提供荫凉还是庇佑。继续探索，继续爬升，在探索完教育经历、实习经历、个人项目之后，你还能在一个21岁的普通人身上看到点什么呢。",
+  "21岁，多年轻啊，不管这个年纪之前浪费多少时间，走了多少弯路，钻了多少牛角尖，依旧还有机会改写并写的漂亮。所以这并不是一个完美的网站，正如现在仍有很多缺陷的我。不过现在，我有勇气和决心把这些缺陷展示出来，并且会在一天天的实践中修正、打磨、抛光、淬炼。",
+  "再次感谢您走到了这里，我会在您的见证下超越自身极限，打造属于我的完美碑谷。"
+];
 const ENDING_SECONDS=8;
 const ending={on:false,t:0,letGo:false,shown:false};
 /* One letter, one path.  The letter at the summit and the ending that
    follows it read the same array through the same function, so there is
    no opening that can show something else: this panel used to carry an
    older Chinese version of the letter, and the first opening showed
-   that while the second showed the letter the author wrote. */
+   that while the second showed the letter the author wrote.  The words
+   themselves are per language now -- ENDING_TEXT for the English pages,
+   ENDING_TEXT_ZH for the Chinese ones -- and the panel follows the
+   language the visitor has chosen. */
 function fillLetterText(id){
   const body=document.getElementById(id);
-  if(!body||body.childElementCount===ENDING_TEXT.length) return;
+  if(!body) return;
+  /* the letter of the language on screen: the English pages show the
+     English letter, the Chinese pages show the Chinese one.  The panel
+     remembers which language filled it, so a letter that is already on
+     screen is refilled when the visitor changes language. */
+  const text=(LANG==='zh')?ENDING_TEXT_ZH:ENDING_TEXT;
+  if(body.dataset.lang===LANG&&body.childElementCount===text.length) return;
   body.textContent='';
-  for(const p of ENDING_TEXT){
+  for(const p of text){
     const el=document.createElement('p');
     el.textContent=p;
     body.appendChild(el);
   }
+  body.dataset.lang=LANG;
 }
 function fillEnding(){ fillLetterText('endBody'); }
 function fillLetter(){ fillLetterText('letterBody'); }
@@ -4229,7 +4254,7 @@ window.__lb=()=>({blocker:lastBlocker,need:lastNeed});
 window.__openCard=(i)=>openCard(i);
 window.__test={PLACES,search,pathOf,feetOf,measure,rnd,comp,compSize,crowd,heightAt,fdir,flights,
   warp:(d)=>{curD=d;}, walkTo:(d)=>{targetD=d;}, stops:STOPS, camera, hiker, topAt, S, placesOf, fdir, route, surfaceAt,
-  badFeet, blockedTo, K, routeLen, routeLen0, SUMMIT, LETTER:ENDING_TEXT, balloon,
+  badFeet, blockedTo, K, routeLen, routeLen0, SUMMIT, LETTER:ENDING_TEXT, ENDING_TEXT_ZH, balloon,
   openLetter, closeLetter,
   renderer, scene, camTarget, frameUnits, blend, panOffset, get narrow(){return NARROW;},
   get gate(){return gate;},
