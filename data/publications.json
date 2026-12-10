@@ -1,0 +1,55 @@
+{
+  "generated_at": "2026-12-08T11:34:20+09:00",
+  "publications": [
+    {
+      "id": "09b50b2541f883ef",
+      "piece_id": "are-students-getting-their-moneys",
+      "platform_id": "substack",
+      "external_id": "227466728",
+      "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "format": "longform",
+      "language": "en",
+      "topic": "ai-economy",
+      "published_at": "2026-12-02T06:21:30.977Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-07T00:00:00+09:00",
+      "verified": 0
+    },
+    {
+      "id": "cbb256870f9c0279",
+      "piece_id": "are-students-getting-their-moneys",
+      "platform_id": "linkedin",
+      "external_id": "linkedin-pulse:students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf",
+      "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
+      "title": "Are students getting your money's worth from AI — or learning how to make money with it?",
+      "format": "longform",
+      "language": "en",
+      "topic": "ai-economy",
+      "published_at": "2026-12-02T06:36:31Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-07T00:00:00+09:00",
+      "verified": 0
+    },
+    {
+      "id": "9cc9af43833a0ff2",
+      "piece_id": "are-students-getting-their-moneys",
+      "platform_id": "x",
+      "external_id": "2128017233020645645",
+      "url": "https://x.com/qiqiuu77/status/2128017233020645645",
+      "title": "Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?",
+      "format": "short",
+      "language": "en",
+      "topic": "ai-economy",
+      "published_at": "2026-12-02T06:43:39Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-07T00:00:00+09:00",
+      "verified": 0
+    }
+  ],
+  "count": 3,
+  "last_collected_at": "2026-12-06T15:00:00+00:00",
+  "data_age_days": 1.48,
+  "stale": false,
+  "stale_threshold_hours": 720
+}

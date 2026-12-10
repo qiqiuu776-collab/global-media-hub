@@ -1,0 +1,156 @@
+{
+  "generated_at": "2026-12-09T17:56:06+09:00",
+  "pieces": [
+    {
+      "id": "are-students-getting-their-moneys",
+      "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+      "direction_id": "tech-ai",
+      "primary_language": "en",
+      "question": "Is paying for AI actually worth it as a student?",
+      "canonical_url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
+      "body_path": "content/source/student-ai-economy.md",
+      "status": "draft",
+      "created_at": "2026-12-07T00:00:00+09:00",
+      "approved_at": null,
+      "published_at": null,
+      "publications": [
+        {
+          "id": "09b50b2541f883ef",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "substack",
+          "external_id": "227466728",
+          "url": "https://yuelyndraliu.substack.com/p/are-students-getting-their-moneys",
+          "title": "Are students getting their money's worth, or simply paying for another monthly subscription?",
+          "format": "longform",
+          "language": "en",
+          "topic": "ai-economy",
+          "published_at": "2026-12-02T06:21:30.977Z",
+          "published_by": "manual",
+          "recorded_at": "2026-12-07T00:00:00+09:00",
+          "verified": 0
+        },
+        {
+          "id": "cbb256870f9c0279",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "linkedin",
+          "external_id": "linkedin-pulse:students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf",
+          "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
+          "title": "Are students getting your money's worth from AI — or learning how to make money with it?",
+          "format": "longform",
+          "language": "en",
+          "topic": "ai-economy",
+          "published_at": "2026-12-02T06:36:31Z",
+          "published_by": "manual",
+          "recorded_at": "2026-12-07T00:00:00+09:00",
+          "verified": 0
+        },
+        {
+          "id": "9cc9af43833a0ff2",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "x",
+          "external_id": "2128017233020645645",
+          "url": "https://x.com/qiqiuu77/status/2128017233020645645",
+          "title": "Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?",
+          "format": "short",
+          "language": "en",
+          "topic": "ai-economy",
+          "published_at": "2026-12-02T06:43:39Z",
+          "published_by": "manual",
+          "recorded_at": "2026-12-07T00:00:00+09:00",
+          "verified": 0
+        }
+      ],
+      "drafts": [
+        {
+          "id": "are-students-getting-their-moneys:linkedin",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "linkedin",
+          "status": "ready",
+          "body_path": "content/platforms/are-students-getting-their-moneys/linkedin.md",
+          "char_count": 952,
+          "limit_chars": 3000,
+          "constraint": "aim for 150–300 words; the first two lines carry the click",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "notes": "seeded by 006_drafts_seed.sql; front matter transcribed verbatim 2026-12-07"
+        },
+        {
+          "id": "are-students-getting-their-moneys:reddit",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "reddit",
+          "status": "ready",
+          "body_path": "content/platforms/are-students-getting-their-moneys/reddit.md",
+          "char_count": 227,
+          "limit_chars": 40000,
+          "constraint": "no link in the body; lead with a question, not a pitch",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "notes": "seeded by 006_drafts_seed.sql; front matter transcribed verbatim 2026-12-07"
+        },
+        {
+          "id": "are-students-getting-their-moneys:substack",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "substack",
+          "status": "ready",
+          "body_path": "content/platforms/are-students-getting-their-moneys/substack.md",
+          "char_count": 3421,
+          "limit_chars": 100000,
+          "constraint": "long-form; the argument carries the piece",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "notes": "seeded by 006_drafts_seed.sql; front matter transcribed verbatim 2026-12-07"
+        },
+        {
+          "id": "are-students-getting-their-moneys:threads",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "threads",
+          "status": "ready",
+          "body_path": "content/platforms/are-students-getting-their-moneys/threads.md",
+          "char_count": 227,
+          "limit_chars": 500,
+          "constraint": "500 characters, UTF-8 bytes counted by Meta — emoji cost more",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "notes": "seeded by 006_drafts_seed.sql; front matter transcribed verbatim 2026-12-07"
+        },
+        {
+          "id": "are-students-getting-their-moneys:x",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "x",
+          "status": "ready",
+          "body_path": "content/platforms/are-students-getting-their-moneys/x.md",
+          "char_count": 131,
+          "limit_chars": 280,
+          "constraint": "280 characters on the free tier; long posts are a paid feature, and every character is read on a phone",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "notes": "seeded by 006_drafts_seed.sql; front matter transcribed verbatim 2026-12-07"
+        },
+        {
+          "id": "are-students-getting-their-moneys:zhihu",
+          "piece_id": "are-students-getting-their-moneys",
+          "platform_id": "zhihu",
+          "status": "needs_input",
+          "body_path": "content/platforms/are-students-getting-their-moneys/zhihu.md",
+          "char_count": 2613,
+          "limit_chars": 100000,
+          "constraint": "800–1000 Chinese characters; rewrite, do not translate",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "notes": "seeded by 006_drafts_seed.sql; front matter transcribed verbatim 2026-12-07"
+        }
+      ],
+      "claims": []
+    }
+  ],
+  "counts": {
+    "pieces": 1,
+    "publications": 3,
+    "drafts": 6,
+    "claims": 0
+  },
+  "last_collected_at": "2026-12-06T15:00:00+00:00",
+  "data_age_days": 2.75,
+  "stale": false,
+  "stale_threshold_hours": 720
+}
