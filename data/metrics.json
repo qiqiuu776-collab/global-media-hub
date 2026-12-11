@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-03T16:21:29+09:00",
+  "generated_at": "2026-12-08T11:34:20+09:00",
   "platforms": [
-    "Substack",
+    "X",
     "LinkedIn",
-    "X"
+    "Substack"
   ],
   "posts": [
     {
@@ -167,5 +167,9 @@
       "clicks": null,
       "clicks_coverage": 0
     }
-  }
+  },
+  "last_collected_at": "2026-12-03T07:21:28+00:00",
+  "data_age_days": 4.8,
+  "stale": true,
+  "stale_threshold_hours": 24
 }

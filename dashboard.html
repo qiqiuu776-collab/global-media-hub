@@ -65,6 +65,16 @@
 
       <div class="kpis" id="kpis"></div>
 
+      <section class="panel" id="freshness-panel">
+        <header>
+          <h3>Data freshness</h3>
+          <span class="hint">how old the underlying data is — a fact, not a blocker</span>
+        </header>
+        <div class="body">
+          <div id="freshness-body"><span class="hint">loading&hellip;</span></div>
+        </div>
+      </section>
+
       <div class="dash-cols">
         <section class="panel">
           <header>
@@ -426,7 +436,9 @@
             The dashboard is generated, not live. It is a static page reading
             <code>site/data/*.json</code>, rebuilt by
             <code>python hub/export.py</code> after each collection run. The
-            timestamp above shows when the numbers were last refreshed.
+            timestamp above is the export's; the Data freshness panel states
+            how old the underlying data is — and says so when no collection
+            is recorded.
           </div>
         </div>
       </div>
@@ -459,13 +471,15 @@
 </div>
 
 <script src="assets/nav.js"></script>
+<script src="assets/dash-freshness.js"></script>
 <script>
 (function () {
   "use strict";
 
   var state = {
     metrics: null, audience: null, overview: null,
-    analysis: null, drafts: null, blueprint: null, filter: "all"
+    analysis: null, drafts: null, blueprint: null,
+    publications: null, library: null, filter: "all"
   };
 
   function el(tag, cls, text) {
@@ -520,9 +534,12 @@
     s.innerHTML = "";
     if (!t) { s.textContent = "No export found."; return; }
     s.appendChild(el("span", "dot"));
-    s.appendChild(document.createTextNode("Data as of "));
+    // generated_at is the EXPORT's timestamp — when the files were
+    // written — not when the data was collected. The freshness panel
+    // below carries the collection facts; this line must not claim them.
+    s.appendChild(document.createTextNode("Exported "));
     s.appendChild(el("b", null, t.replace("T", " ").replace(/[+-]\d\d:\d\d$/, "")));
-    s.appendChild(document.createTextNode(" · rebuilt by python hub/export.py"));
+    s.appendChild(document.createTextNode(" · how old the data is: see Data freshness below"));
   }
 
   /* ------------------------------------------------------------- KPIs */
@@ -1204,11 +1221,57 @@
     host.appendChild(list);
   }
 
+  /* --------------------------------------------------- data freshness
+     ADR-012: staleness is a first-class fact the projections carry, so
+     the reader sees how old the data is instead of trusting the export's
+     timestamp. The status word comes from the projection's own `stale`
+     field via DashFreshness — nothing is recalculated here, and a null
+     is never shown as a zero or as fresh. */
+
+  function freshnessSources() {
+    return [
+      { key: "metrics",      label: "Metrics",      payload: state.metrics },
+      { key: "overview",     label: "Overview",     payload: state.overview },
+      { key: "analysis",     label: "Analysis",     payload: state.analysis },
+      { key: "blueprint",    label: "Coverage",     payload: state.blueprint },
+      { key: "audience",     label: "Audience",     payload: state.audience },
+      { key: "publications", label: "Publications", payload: state.publications },
+      { key: "library",      label: "Library",      payload: state.library },
+      { key: "drafts",       label: "Draft queue",  payload: state.drafts }
+    ];
+  }
+
+  function renderFreshness(sources) {
+    var host = document.getElementById("freshness-body");
+    if (!host) return;
+    host.innerHTML = "";
+    var list = (sources || freshnessSources());
+    var grid = el("div", "fresh-grid");
+    list.forEach(function (src) {
+      var p = src.payload;
+      var st = window.DashFreshness.statusOf(p);
+      var row = el("div", "fresh-row fresh-" + st);
+      row.appendChild(el("span", "pname", src.label));
+      row.appendChild(el("span", "pill " + (st === "stale" ? "stale" :
+                            st === "fresh" ? "fresh" : "unknown"),
+                         window.DashFreshness.label(st)));
+      row.appendChild(el("span", "pmeta",
+                         window.DashFreshness.detailOf(p)));
+      grid.appendChild(row);
+    });
+    host.appendChild(grid);
+  }
+  // A seam for the checks: renderFreshness can be driven with synthetic
+  // payloads, so the unknown/stale/unavailable states are verified in the
+  // real page, not only as unit-tested functions.
+  window.__renderFreshness = renderFreshness;
+
   /* ------------------------------------------------------------- boot */
 
 
   function renderAll() {
     renderStamp();
+    renderFreshness();
     renderKpis();
     renderPlatformOverview();
     renderRecentContent();
@@ -1235,7 +1298,9 @@
     loadJson("audience.json"),
     loadOptional("analysis.json"),
     loadOptional("drafts.json"),
-    loadOptional("blueprint.json")
+    loadOptional("blueprint.json"),
+    loadOptional("publications.json"),
+    loadOptional("library.json")
   ]).then(function (res) {
     state.overview = res[0];
     state.metrics = res[1];
@@ -1243,6 +1308,8 @@
     state.analysis = res[3];
     state.drafts = res[4];
     state.blueprint = res[5];
+    state.publications = res[6];
+    state.library = res[7];
     renderAll();
   }).catch(function (err) {
     var host = document.getElementById("load-error");

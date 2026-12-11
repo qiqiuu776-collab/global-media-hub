@@ -1,215 +1,6 @@
 {
-  "generated_at": "2026-12-03T12:12:08+09:00",
+  "generated_at": "2026-12-08T11:34:20+09:00",
   "platforms": [
-    {
-      "id": "substack",
-      "name": "Substack",
-      "role": "Long-form English analysis and the writing archive",
-      "access": "partial_api",
-      "access_label": "Partial API",
-      "home": "https://yuelyndraliu.substack.com",
-      "summary": "The canonical version of every piece. The post list and public engagement are open endpoints; subscriber count, impressions and open rate sit behind a session cookie.",
-      "dimensions": [
-        {
-          "key": "subscribers",
-          "label": "Total subscribers (free + paid)",
-          "source": "Stats → Home → subscriber card",
-          "note": "needs a session cookie; the public endpoint refuses",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "paid_subscribers",
-          "label": "Paid subscribers",
-          "source": "Stats → Home",
-          "note": "only meaningful on a paid publication",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "net_growth_30d",
-          "label": "Net growth, 30 days",
-          "source": "Stats → Home → subscriber card",
-          "note": "new subs minus unsubscribes",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "open_rate",
-          "label": "Open rate",
-          "source": "Stats → Posts → email table",
-          "note": "Apple Mail Privacy Protection pre-loads images, so many opens are Apple servers rather than readers. Treat as a trend, not a measurement.",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "delivery_rate",
-          "label": "Delivery rate",
-          "source": "Stats → Posts → email table",
-          "note": "reported separately from open rate",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "impressions",
-          "label": "Impressions",
-          "source": "Stats → Posts",
-          "note": "needs a session cookie",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "paid_views",
-          "label": "Paid views",
-          "source": "Stats → Posts",
-          "note": "paywall views; zero on a free publication",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "reaction_count",
-          "label": "Likes / reactions",
-          "source": "public API",
-          "note": "",
-          "permanent": false,
-          "value": 0,
-          "state": "filled"
-        },
-        {
-          "key": "comment_count",
-          "label": "Comments",
-          "source": "public API",
-          "note": "the only reader-language signal Substack exposes, and only with a cookie",
-          "permanent": false,
-          "value": 0,
-          "state": "filled"
-        },
-        {
-          "key": "restack_count",
-          "label": "Restacks",
-          "source": "public API",
-          "note": "",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "traffic_sources",
-          "label": "Traffic sources",
-          "source": "Stats → Traffic",
-          "note": "search, social, network, direct — the attribution layer that says which platform a reader actually came from",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "subscriber_geography",
-          "label": "Subscriber geography",
-          "source": "not exposed by Substack",
-          "note": "country-level subscriber location is not in the native dashboard. Inferring it from email domains is a guess, and a guess would look like data in this panel.",
-          "permanent": true,
-          "state": "unavailable"
-        }
-      ],
-      "metrics_vocabulary": {
-        "Visitors": "unique people on any page",
-        "Views": "repeat views included",
-        "Engagement rate": "each engaging subscriber counted once",
-        "Restacks": "shares to other Substack publications",
-        "Free subs / Paid subs": "conversion attributed to that email"
-      },
-      "constraint": "No public write API. The official developer API exposes only public creator profile data, and the official MCP server is read-only and limited to Bestseller administrators. Publishing requires either a session cookie against undocumented internal endpoints — which carries account-takeover risk — or a human pasting the draft. This project does the latter.",
-      "vocab_note": "A further consequence: 60–80% of a post's reach is invisible if it is cross-posted to LinkedIn or X, because those platforms do not report back to Substack.",
-      "filled": 2,
-      "pending": 9,
-      "unavailable": 1
-    },
-    {
-      "id": "linkedin",
-      "name": "LinkedIn",
-      "role": "Professional distribution to international business readers",
-      "access": "public_read",
-      "access_label": "Public read",
-      "home": "https://www.linkedin.com",
-      "summary": "The platform where the official write permission is open and the official read permission is not. But a Pulse article is a web page, and the page carries schema.org metadata with the article's own comment and like counts. Those are read automatically. Feed-post analytics still come from the app, by hand.",
-      "dimensions": [
-        {
-          "key": "impressions",
-          "label": "Impressions",
-          "source": "post analytics (app)",
-          "note": "feed posts only; a Pulse article exposes no impressions publicly — transcribed manually",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "members_reached",
-          "label": "Members reached",
-          "source": "post analytics",
-          "note": "distinct members, not impressions",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "reaction_count",
-          "label": "Reactions",
-          "source": "public metadata on the Pulse article",
-          "note": "the article's own LikeAction counter; a feed post still needs the app",
-          "permanent": false,
-          "value": 0,
-          "state": "filled"
-        },
-        {
-          "key": "comment_count",
-          "label": "Comments",
-          "source": "public metadata on the Pulse article",
-          "note": "the article's commentCount; a feed post still needs the app",
-          "permanent": false,
-          "value": 0,
-          "state": "filled"
-        },
-        {
-          "key": "share_count",
-          "label": "Shares / reposts",
-          "source": "post analytics",
-          "note": "",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "click_count",
-          "label": "Link clicks",
-          "source": "post analytics",
-          "note": "the clearest signal of whether the argument was useful enough to act on",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "follower_count",
-          "label": "Followers",
-          "source": "public metadata on the Pulse article",
-          "note": "the page reports the author's follower count, but renders 0 where it has none or will not disclose one, and the two cannot be told apart — so a zero is not stored as a measurement",
-          "permanent": false,
-          "state": "pending"
-        },
-        {
-          "key": "follower_demographics",
-          "label": "Follower demographics",
-          "source": "not exposed to a personal account",
-          "note": "job function, seniority, industry and company size are organization-level features. A personal account cannot read them.",
-          "permanent": true,
-          "state": "unavailable"
-        }
-      ],
-      "metrics_vocabulary": {
-        "Impressions": "times the post was rendered",
-        "Members reached": "distinct members who saw it",
-        "Engagement rate": "engagements over impressions",
-        "Follower type": "how a viewer relates to the poster"
-      },
-      "constraint": "LinkedIn closed `r_member_social` — the permission to read your own posts — to new applications in 2025. Member-level analytics (`r_member_postAnalytics`) sits behind the Community Management API, which requires a registered company, a verified business email and a Page administrator vouching for the application. Publishing under `w_member_social` remains open self-serve. The public schema.org metadata on a published Pulse article is the one read path that survives all of that, and it covers the article's own engagement and nothing else.",
-      "vocab_note": "This asymmetry is the clearest example in the project of why the method column in the database exists: the platform knows the answer and will not hand it over. It is also why the platform's access label is split — a Pulse article is measured, a feed post is transcribed, and the label says which.",
-      "filled": 2,
-      "pending": 5,
-      "unavailable": 1
-    },
     {
       "id": "x",
       "name": "X",
@@ -306,6 +97,92 @@
       "vocab_note": "X's conversation_count counts direct replies only, so a reply that itself gets replies is counted once at the top. The figure is smaller than the same number on Threads, where the root post's reply count includes the whole thread.",
       "filled": 2,
       "pending": 6,
+      "unavailable": 1
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "role": "Community conversation — a question, not a link",
+      "access": "full_api",
+      "access_label": "Full API",
+      "home": "https://www.reddit.com",
+      "summary": "The most mature personal-account API in the set, and the only source of reader language that needs no extra credential — which makes it the practical input to the semantic analysis layer.",
+      "dimensions": [
+        {
+          "key": "score",
+          "label": "Score",
+          "source": "API",
+          "note": "net upvotes minus downvotes",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "upvote_ratio",
+          "label": "Upvote ratio",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "num_comments",
+          "label": "Comments",
+          "source": "API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "comment_depth",
+          "label": "Reply depth",
+          "source": "API",
+          "note": "a thread that keeps talking is a different signal from a thread that stopped at one reply",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "total_karma",
+          "label": "Total karma",
+          "source": "API",
+          "note": "an account-level standing measure, not a follower count",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "subreddit_members",
+          "label": "Subreddit members",
+          "source": "API",
+          "note": "the size of the room you are speaking in, which is the denominator a post score means nothing without",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "comment_text",
+          "label": "Comment text",
+          "source": "API",
+          "note": "the richest reader-language signal in the whole system",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "impressions",
+          "label": "Impressions",
+          "source": "not exposed to non-advertisers",
+          "note": "Reddit sells impressions as an advertising product. A personal account cannot read its own impressions.",
+          "permanent": true,
+          "state": "unavailable"
+        }
+      ],
+      "metrics_vocabulary": {
+        "Score": "net upvotes",
+        "Upvote ratio": "share of votes that were up",
+        "Hot / New / Top": "ranking modes, not metrics",
+        "Comments": "direct replies only; a thread's replies are nested"
+      },
+      "constraint": "Script apps are rate limited to 100 requests per minute. More importantly, Reddit's API terms do not permit using a second account to interact with content you created — voting, replying and messaging on someone else's behalf are the documented route to a ban. This collector reads comments and posts as you; it never votes, replies or messages.",
+      "vocab_note": "A score without the subreddit's member count is a number with no meaning. 200 upvotes in a sub of 20,000 and in a sub of 200 are different results entirely, and the dashboard carries both.",
+      "filled": 0,
+      "pending": 7,
       "unavailable": 1
     },
     {
@@ -437,89 +314,212 @@
       "unavailable": 1
     },
     {
-      "id": "reddit",
-      "name": "Reddit",
-      "role": "Community conversation — a question, not a link",
-      "access": "full_api",
-      "access_label": "Full API",
-      "home": "https://www.reddit.com",
-      "summary": "The most mature personal-account API in the set, and the only source of reader language that needs no extra credential — which makes it the practical input to the semantic analysis layer.",
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "role": "Professional distribution to international business readers",
+      "access": "public_read",
+      "access_label": "Public read",
+      "home": "https://www.linkedin.com",
+      "summary": "The platform where the official write permission is open and the official read permission is not. But a Pulse article is a web page, and the page carries schema.org metadata with the article's own comment and like counts. Those are read automatically. Feed-post analytics still come from the app, by hand.",
       "dimensions": [
         {
-          "key": "score",
-          "label": "Score",
-          "source": "API",
-          "note": "net upvotes minus downvotes",
+          "key": "impressions",
+          "label": "Impressions",
+          "source": "post analytics (app)",
+          "note": "feed posts only; a Pulse article exposes no impressions publicly — transcribed manually",
           "permanent": false,
           "state": "pending"
         },
         {
-          "key": "upvote_ratio",
-          "label": "Upvote ratio",
-          "source": "API",
-          "note": "",
+          "key": "members_reached",
+          "label": "Members reached",
+          "source": "post analytics",
+          "note": "distinct members, not impressions",
           "permanent": false,
           "state": "pending"
         },
         {
-          "key": "num_comments",
+          "key": "reaction_count",
+          "label": "Reactions",
+          "source": "public metadata on the Pulse article",
+          "note": "the article's own LikeAction counter; a feed post still needs the app",
+          "permanent": false,
+          "value": 0,
+          "state": "filled"
+        },
+        {
+          "key": "comment_count",
           "label": "Comments",
-          "source": "API",
+          "source": "public metadata on the Pulse article",
+          "note": "the article's commentCount; a feed post still needs the app",
+          "permanent": false,
+          "value": 0,
+          "state": "filled"
+        },
+        {
+          "key": "share_count",
+          "label": "Shares / reposts",
+          "source": "post analytics",
           "note": "",
           "permanent": false,
           "state": "pending"
         },
         {
-          "key": "comment_depth",
-          "label": "Reply depth",
-          "source": "API",
-          "note": "a thread that keeps talking is a different signal from a thread that stopped at one reply",
+          "key": "click_count",
+          "label": "Link clicks",
+          "source": "post analytics",
+          "note": "the clearest signal of whether the argument was useful enough to act on",
           "permanent": false,
           "state": "pending"
         },
         {
-          "key": "total_karma",
-          "label": "Total karma",
-          "source": "API",
-          "note": "an account-level standing measure, not a follower count",
+          "key": "follower_count",
+          "label": "Followers",
+          "source": "public metadata on the Pulse article",
+          "note": "the page reports the author's follower count, but renders 0 where it has none or will not disclose one, and the two cannot be told apart — so a zero is not stored as a measurement",
           "permanent": false,
           "state": "pending"
         },
         {
-          "key": "subreddit_members",
-          "label": "Subreddit members",
-          "source": "API",
-          "note": "the size of the room you are speaking in, which is the denominator a post score means nothing without",
+          "key": "follower_demographics",
+          "label": "Follower demographics",
+          "source": "not exposed to a personal account",
+          "note": "job function, seniority, industry and company size are organization-level features. A personal account cannot read them.",
+          "permanent": true,
+          "state": "unavailable"
+        }
+      ],
+      "metrics_vocabulary": {
+        "Impressions": "times the post was rendered",
+        "Members reached": "distinct members who saw it",
+        "Engagement rate": "engagements over impressions",
+        "Follower type": "how a viewer relates to the poster"
+      },
+      "constraint": "LinkedIn closed `r_member_social` — the permission to read your own posts — to new applications in 2025. Member-level analytics (`r_member_postAnalytics`) sits behind the Community Management API, which requires a registered company, a verified business email and a Page administrator vouching for the application. Publishing under `w_member_social` remains open self-serve. The public schema.org metadata on a published Pulse article is the one read path that survives all of that, and it covers the article's own engagement and nothing else.",
+      "vocab_note": "This asymmetry is the clearest example in the project of why the method column in the database exists: the platform knows the answer and will not hand it over. It is also why the platform's access label is split — a Pulse article is measured, a feed post is transcribed, and the label says which.",
+      "filled": 2,
+      "pending": 5,
+      "unavailable": 1
+    },
+    {
+      "id": "substack",
+      "name": "Substack",
+      "role": "Long-form English analysis and the writing archive",
+      "access": "partial_api",
+      "access_label": "Partial API",
+      "home": "https://yuelyndraliu.substack.com",
+      "summary": "The canonical version of every piece. The post list and public engagement are open endpoints; subscriber count, impressions and open rate sit behind a session cookie.",
+      "dimensions": [
+        {
+          "key": "subscribers",
+          "label": "Total subscribers (free + paid)",
+          "source": "Stats → Home → subscriber card",
+          "note": "needs a session cookie; the public endpoint refuses",
           "permanent": false,
           "state": "pending"
         },
         {
-          "key": "comment_text",
-          "label": "Comment text",
-          "source": "API",
-          "note": "the richest reader-language signal in the whole system",
+          "key": "paid_subscribers",
+          "label": "Paid subscribers",
+          "source": "Stats → Home",
+          "note": "only meaningful on a paid publication",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "net_growth_30d",
+          "label": "Net growth, 30 days",
+          "source": "Stats → Home → subscriber card",
+          "note": "new subs minus unsubscribes",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "open_rate",
+          "label": "Open rate",
+          "source": "Stats → Posts → email table",
+          "note": "Apple Mail Privacy Protection pre-loads images, so many opens are Apple servers rather than readers. Treat as a trend, not a measurement.",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "delivery_rate",
+          "label": "Delivery rate",
+          "source": "Stats → Posts → email table",
+          "note": "reported separately from open rate",
           "permanent": false,
           "state": "pending"
         },
         {
           "key": "impressions",
           "label": "Impressions",
-          "source": "not exposed to non-advertisers",
-          "note": "Reddit sells impressions as an advertising product. A personal account cannot read its own impressions.",
+          "source": "Stats → Posts",
+          "note": "needs a session cookie",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "paid_views",
+          "label": "Paid views",
+          "source": "Stats → Posts",
+          "note": "paywall views; zero on a free publication",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "reaction_count",
+          "label": "Likes / reactions",
+          "source": "public API",
+          "note": "",
+          "permanent": false,
+          "value": 0,
+          "state": "filled"
+        },
+        {
+          "key": "comment_count",
+          "label": "Comments",
+          "source": "public API",
+          "note": "the only reader-language signal Substack exposes, and only with a cookie",
+          "permanent": false,
+          "value": 0,
+          "state": "filled"
+        },
+        {
+          "key": "restack_count",
+          "label": "Restacks",
+          "source": "public API",
+          "note": "",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "traffic_sources",
+          "label": "Traffic sources",
+          "source": "Stats → Traffic",
+          "note": "search, social, network, direct — the attribution layer that says which platform a reader actually came from",
+          "permanent": false,
+          "state": "pending"
+        },
+        {
+          "key": "subscriber_geography",
+          "label": "Subscriber geography",
+          "source": "not exposed by Substack",
+          "note": "country-level subscriber location is not in the native dashboard. Inferring it from email domains is a guess, and a guess would look like data in this panel.",
           "permanent": true,
           "state": "unavailable"
         }
       ],
       "metrics_vocabulary": {
-        "Score": "net upvotes",
-        "Upvote ratio": "share of votes that were up",
-        "Hot / New / Top": "ranking modes, not metrics",
-        "Comments": "direct replies only; a thread's replies are nested"
+        "Visitors": "unique people on any page",
+        "Views": "repeat views included",
+        "Engagement rate": "each engaging subscriber counted once",
+        "Restacks": "shares to other Substack publications",
+        "Free subs / Paid subs": "conversion attributed to that email"
       },
-      "constraint": "Script apps are rate limited to 100 requests per minute. More importantly, Reddit's API terms do not permit using a second account to interact with content you created — voting, replying and messaging on someone else's behalf are the documented route to a ban. This collector reads comments and posts as you; it never votes, replies or messages.",
-      "vocab_note": "A score without the subreddit's member count is a number with no meaning. 200 upvotes in a sub of 20,000 and in a sub of 200 are different results entirely, and the dashboard carries both.",
-      "filled": 0,
-      "pending": 7,
+      "constraint": "No public write API. The official developer API exposes only public creator profile data, and the official MCP server is read-only and limited to Bestseller administrators. Publishing requires either a session cookie against undocumented internal endpoints — which carries account-takeover risk — or a human pasting the draft. This project does the latter.",
+      "vocab_note": "A further consequence: 60–80% of a post's reach is invisible if it is cross-posted to LinkedIn or X, because those platforms do not report back to Substack.",
+      "filled": 2,
+      "pending": 9,
       "unavailable": 1
     },
     {
@@ -635,5 +635,9 @@
       "unavailable": 0
     }
   ],
-  "errors": []
+  "errors": [],
+  "last_collected_at": "2026-12-03T07:21:28+00:00",
+  "data_age_days": 4.8,
+  "stale": true,
+  "stale_threshold_hours": 24
 }

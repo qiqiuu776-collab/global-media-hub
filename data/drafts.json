@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T15:38:27+09:00",
+  "generated_at": "2026-12-08T11:34:20+09:00",
   "drafts": [
     {
       "slug": "are-students-getting-their-moneys",
@@ -79,5 +79,9 @@
     "ready": 5,
     "needs_input": 1,
     "api_publishable": 3
-  }
+  },
+  "last_collected_at": null,
+  "data_age_days": null,
+  "stale": null,
+  "stale_threshold_hours": null
 }

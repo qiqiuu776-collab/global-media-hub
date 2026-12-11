@@ -1,5 +1,9 @@
 {
-  "generated_at": "2026-12-03T02:39:17+09:00",
+  "generated_at": "2026-12-08T11:34:20+09:00",
   "daily": [],
-  "profile": {}
+  "profile": {},
+  "last_collected_at": null,
+  "data_age_days": null,
+  "stale": null,
+  "stale_threshold_hours": 168
 }

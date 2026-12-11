@@ -1,29 +1,22 @@
 {
-  "generated_at": "2026-12-03T16:21:29+09:00",
+  "generated_at": "2026-12-08T11:34:20+09:00",
   "total_posts": 3,
   "metric_rows_api": 17,
   "metric_rows_manual": 0,
   "platform_coverage": [
-    {
-      "id": "substack",
-      "label": "Substack",
-      "api_status": "partial_api",
-      "notes": "public post + subscriber endpoints; impressions need a session cookie",
-      "posts_tracked": 1
-    },
-    {
-      "id": "linkedin",
-      "label": "LinkedIn",
-      "api_status": "public_read",
-      "notes": "official read API is closed (r_member_social), but a published Pulse article's comment and like counts are readable from the page's own schema.org metadata; feed-post analytics still need the app",
-      "posts_tracked": 1
-    },
     {
       "id": "x",
       "label": "X",
       "api_status": "public_read",
       "notes": "public embed endpoint returns like and reply counts with no credential; reposts, quotes, bookmarks, impressions and clicks are behind the pay-per-use API",
       "posts_tracked": 1
+    },
+    {
+      "id": "reddit",
+      "label": "Reddit",
+      "api_status": "full_api",
+      "notes": "official OAuth script app; impressions are advertiser-only",
+      "posts_tracked": 0
     },
     {
       "id": "threads",
@@ -33,11 +26,18 @@
       "posts_tracked": 0
     },
     {
-      "id": "reddit",
-      "label": "Reddit",
-      "api_status": "full_api",
-      "notes": "official OAuth script app; impressions are advertiser-only",
-      "posts_tracked": 0
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "api_status": "public_read",
+      "notes": "official read API is closed (r_member_social), but a published Pulse article's comment and like counts are readable from the page's own schema.org metadata; feed-post analytics still need the app",
+      "posts_tracked": 1
+    },
+    {
+      "id": "substack",
+      "label": "Substack",
+      "api_status": "partial_api",
+      "notes": "public post + subscriber endpoints; impressions need a session cookie",
+      "posts_tracked": 1
     },
     {
       "id": "zhihu",
@@ -49,5 +49,9 @@
   ],
   "platforms_with_api": 2,
   "platforms_public_read": 2,
-  "platforms_manual_only": 1
+  "platforms_manual_only": 1,
+  "last_collected_at": "2026-12-03T07:21:28+00:00",
+  "data_age_days": 4.8,
+  "stale": true,
+  "stale_threshold_hours": 24
 }

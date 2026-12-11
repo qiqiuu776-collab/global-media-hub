@@ -198,6 +198,32 @@ body { background: var(--bg); }
   color: var(--muted);
 }
 
+/* data freshness (ADR-012's fields, rendered as facts) */
+.fresh-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 28px;
+}
+.fresh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 13.5px;
+}
+.fresh-row:last-child { border-bottom: 0; }
+.fresh-row .pname { color: var(--text); min-width: 86px; }
+.fresh-row .pmeta { font-size: 12px; color: var(--muted); flex: 1; min-width: 180px; }
+.fresh-row .pill { font-size: 11px; padding: 2px 9px; }
+.pill.fresh { color: var(--accent); border-color: rgba(121, 172, 212, 0.4); }
+.pill.stale { color: var(--warning, #E6B566); border-color: rgba(230, 181, 102, 0.45); }
+.pill.unknown { color: var(--muted); border-color: var(--border-soft); }
+@media (max-width: 900px) {
+  .fresh-grid { grid-template-columns: 1fr; }
+}
+
 /* ------------------------------------------------------------ sections */
 
 .sec { margin-bottom: 34px; scroll-margin-top: 24px; }
