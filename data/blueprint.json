@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T11:34:20+09:00",
+  "generated_at": "2026-12-12T12:44:45+09:00",
   "platforms": [
     {
       "id": "x",
@@ -16,7 +16,7 @@
           "source": "public embed endpoint",
           "note": "the counter the embed widget shows a reader",
           "permanent": false,
-          "value": 0,
+          "value": 2,
           "state": "filled"
         },
         {
@@ -636,8 +636,8 @@
     }
   ],
   "errors": [],
-  "last_collected_at": "2026-12-03T07:21:28+00:00",
-  "data_age_days": 4.8,
-  "stale": true,
+  "last_collected_at": "2026-12-12T03:35:35+00:00",
+  "data_age_days": 0.01,
+  "stale": false,
   "stale_threshold_hours": 24
 }

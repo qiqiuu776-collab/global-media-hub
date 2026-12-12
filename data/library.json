@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T17:56:06+09:00",
+  "generated_at": "2026-12-12T12:44:45+09:00",
   "pieces": [
     {
       "id": "are-students-getting-their-moneys",
@@ -141,16 +141,78 @@
         }
       ],
       "claims": []
+    },
+    {
+      "id": "the-stronger-yuan-paradox",
+      "title": "The Stronger Yuan Paradox",
+      "direction_id": "global-economy",
+      "primary_language": "en",
+      "question": null,
+      "canonical_url": "https://yuelyndraliu.substack.com/p/the-stronger-yuan-paradox",
+      "body_path": "content/source/the-stronger-yuan-paradox.md",
+      "status": "draft",
+      "created_at": "2026-12-12T12:38:17+09:00",
+      "approved_at": null,
+      "published_at": null,
+      "publications": [
+        {
+          "id": "39819c8a869049e4",
+          "piece_id": "the-stronger-yuan-paradox",
+          "platform_id": "x",
+          "external_id": "2129586562094760182",
+          "url": "https://x.com/qiqiuu77/status/2129586562094760182",
+          "title": "China wants a stronger yuan — but not too strong.",
+          "format": "short",
+          "language": "en",
+          "topic": "global-economy",
+          "published_at": "2026-12-06T14:39:36.000Z",
+          "published_by": "manual",
+          "recorded_at": "2026-12-12T12:38:17+09:00",
+          "verified": 0
+        },
+        {
+          "id": "bfd9b7eab6cc90f7",
+          "piece_id": "the-stronger-yuan-paradox",
+          "platform_id": "substack",
+          "external_id": "228101720",
+          "url": "https://yuelyndraliu.substack.com/p/the-stronger-yuan-paradox",
+          "title": "The Stronger Yuan Paradox",
+          "format": "longform",
+          "language": "en",
+          "topic": "global-economy",
+          "published_at": "2026-12-06T14:43:57.616Z",
+          "published_by": "manual",
+          "recorded_at": "2026-12-12T12:38:17+09:00",
+          "verified": 0
+        },
+        {
+          "id": "22a4a3d392497766",
+          "piece_id": "the-stronger-yuan-paradox",
+          "platform_id": "x",
+          "external_id": "2129955961788109306",
+          "url": "https://x.com/qiqiuu77/status/2129955961788109306",
+          "title": "A stronger RMB brings clear benefits:",
+          "format": "short",
+          "language": "en",
+          "topic": "global-economy",
+          "published_at": "2026-12-07T15:07:28.000Z",
+          "published_by": "manual",
+          "recorded_at": "2026-12-12T12:38:17+09:00",
+          "verified": 0
+        }
+      ],
+      "drafts": [],
+      "claims": []
     }
   ],
   "counts": {
-    "pieces": 1,
-    "publications": 3,
+    "pieces": 2,
+    "publications": 7,
     "drafts": 6,
     "claims": 0
   },
-  "last_collected_at": "2026-12-06T15:00:00+00:00",
-  "data_age_days": 2.75,
+  "last_collected_at": "2026-12-12T03:38:17+00:00",
+  "data_age_days": 0.0,
   "stale": false,
   "stale_threshold_hours": 720
 }

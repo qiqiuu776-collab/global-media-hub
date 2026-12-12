@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T11:34:20+09:00",
+  "generated_at": "2026-12-12T12:44:45+09:00",
   "publications": [
     {
       "id": "09b50b2541f883ef",
@@ -45,11 +45,71 @@
       "published_by": "manual",
       "recorded_at": "2026-12-07T00:00:00+09:00",
       "verified": 0
+    },
+    {
+      "id": "39819c8a869049e4",
+      "piece_id": "the-stronger-yuan-paradox",
+      "platform_id": "x",
+      "external_id": "2129586562094760182",
+      "url": "https://x.com/qiqiuu77/status/2129586562094760182",
+      "title": "China wants a stronger yuan — but not too strong.",
+      "format": "short",
+      "language": "en",
+      "topic": "global-economy",
+      "published_at": "2026-12-06T14:39:36.000Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-12T12:38:17+09:00",
+      "verified": 0
+    },
+    {
+      "id": "bfd9b7eab6cc90f7",
+      "piece_id": "the-stronger-yuan-paradox",
+      "platform_id": "substack",
+      "external_id": "228101720",
+      "url": "https://yuelyndraliu.substack.com/p/the-stronger-yuan-paradox",
+      "title": "The Stronger Yuan Paradox",
+      "format": "longform",
+      "language": "en",
+      "topic": "global-economy",
+      "published_at": "2026-12-06T14:43:57.616Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-12T12:38:17+09:00",
+      "verified": 0
+    },
+    {
+      "id": "22a4a3d392497766",
+      "piece_id": "the-stronger-yuan-paradox",
+      "platform_id": "x",
+      "external_id": "2129955961788109306",
+      "url": "https://x.com/qiqiuu77/status/2129955961788109306",
+      "title": "A stronger RMB brings clear benefits:",
+      "format": "short",
+      "language": "en",
+      "topic": "global-economy",
+      "published_at": "2026-12-07T15:07:28.000Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-12T12:38:17+09:00",
+      "verified": 0
+    },
+    {
+      "id": "10affb5c58968f6d",
+      "piece_id": null,
+      "platform_id": "x",
+      "external_id": "2129971456570441731",
+      "url": "https://x.com/qiqiuu77/status/2129971456570441731",
+      "title": "未检测到文字 https://t.co/PXleWNoI9n",
+      "format": "short",
+      "language": "zh",
+      "topic": "global-economy",
+      "published_at": "2026-12-07T16:09:02.000Z",
+      "published_by": "manual",
+      "recorded_at": "2026-12-12T12:38:17+09:00",
+      "verified": 0
     }
   ],
-  "count": 3,
-  "last_collected_at": "2026-12-06T15:00:00+00:00",
-  "data_age_days": 1.48,
+  "count": 7,
+  "last_collected_at": "2026-12-12T03:38:17+00:00",
+  "data_age_days": 0.0,
   "stale": false,
   "stale_threshold_hours": 720
 }

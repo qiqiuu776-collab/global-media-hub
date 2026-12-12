@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-08T11:34:20+09:00",
-  "total_posts": 3,
-  "metric_rows_api": 17,
+  "generated_at": "2026-12-12T12:44:45+09:00",
+  "total_posts": 7,
+  "metric_rows_api": 21,
   "metric_rows_manual": 0,
   "platform_coverage": [
     {
@@ -9,7 +9,7 @@
       "label": "X",
       "api_status": "public_read",
       "notes": "public embed endpoint returns like and reply counts with no credential; reposts, quotes, bookmarks, impressions and clicks are behind the pay-per-use API",
-      "posts_tracked": 1
+      "posts_tracked": 4
     },
     {
       "id": "reddit",
@@ -37,7 +37,7 @@
       "label": "Substack",
       "api_status": "partial_api",
       "notes": "public post + subscriber endpoints; impressions need a session cookie",
-      "posts_tracked": 1
+      "posts_tracked": 2
     },
     {
       "id": "zhihu",
@@ -50,8 +50,8 @@
   "platforms_with_api": 2,
   "platforms_public_read": 2,
   "platforms_manual_only": 1,
-  "last_collected_at": "2026-12-03T07:21:28+00:00",
-  "data_age_days": 4.8,
-  "stale": true,
+  "last_collected_at": "2026-12-12T03:35:35+00:00",
+  "data_age_days": 0.01,
+  "stale": false,
   "stale_threshold_hours": 24
 }

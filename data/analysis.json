@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-08T11:34:20+09:00",
+  "generated_at": "2026-12-12T12:44:45+09:00",
   "l2": {
-    "generated_at": "2026-12-08T11:34:20+09:00",
+    "generated_at": "2026-12-12T12:44:45+09:00",
     "status": "ok",
-    "posts": 3,
+    "posts": 7,
     "by_topic": [
       {
         "topic": "ai-economy",
@@ -15,12 +15,23 @@
         "avg_saves": null,
         "avg_shares": null,
         "avg_comments": 0.0
+      },
+      {
+        "topic": "global-economy",
+        "posts": 4,
+        "reach_total": 0,
+        "engagement_total": 2,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0,
+        "avg_saves": null,
+        "avg_shares": null,
+        "avg_comments": 0.0
       }
     ],
     "by_platform": [
       {
         "platform": "substack",
-        "posts": 1,
+        "posts": 2,
         "reach_total": 0,
         "reach_metric": null,
         "engagement_total": 0,
@@ -38,10 +49,10 @@
       },
       {
         "platform": "x",
-        "posts": 1,
+        "posts": 4,
         "reach_total": 0,
         "reach_metric": null,
-        "engagement_total": 0,
+        "engagement_total": 2,
         "avg_engagement_rate": null,
         "rate_coverage": 0
       }
@@ -49,13 +60,13 @@
     "by_format": [
       {
         "format": "longform",
-        "posts": 2,
+        "posts": 3,
         "avg_engagement_rate": null,
         "avg_comments": 0.0
       },
       {
         "format": "short",
-        "posts": 1,
+        "posts": 4,
         "avg_engagement_rate": null,
         "avg_comments": 0.0
       }
@@ -63,7 +74,12 @@
     "by_language": [
       {
         "language": "en",
-        "posts": 3,
+        "posts": 6,
+        "avg_engagement_rate": null
+      },
+      {
+        "language": "zh",
+        "posts": 1,
         "avg_engagement_rate": null
       }
     ],
@@ -72,25 +88,25 @@
         "signal": "saves",
         "label": "intent to return",
         "count": 0,
-        "share_pct": null
+        "share_pct": 0.0
       },
       {
         "signal": "shares",
         "label": "public endorsement",
         "count": 0,
-        "share_pct": null
+        "share_pct": 0.0
       },
       {
         "signal": "comments",
         "label": "argument response",
         "count": 0,
-        "share_pct": null
+        "share_pct": 0.0
       },
       {
         "signal": "likes",
         "label": "acknowledgement only",
-        "count": 0,
-        "share_pct": null
+        "count": 2,
+        "share_pct": 100.0
       }
     ],
     "by_hour": [
@@ -98,6 +114,24 @@
         "hour": 6,
         "posts": 3,
         "avg_engagement": 0.0,
+        "avg_engagement_rate": null
+      },
+      {
+        "hour": 14,
+        "posts": 2,
+        "avg_engagement": 0.0,
+        "avg_engagement_rate": null
+      },
+      {
+        "hour": 15,
+        "posts": 1,
+        "avg_engagement": 1.0,
+        "avg_engagement_rate": null
+      },
+      {
+        "hour": 16,
+        "posts": 1,
+        "avg_engagement": 1.0,
         "avg_engagement_rate": null
       }
     ],
@@ -201,6 +235,138 @@
         "engagement": 0,
         "engagement_rate": null,
         "dominant_signal": "comments"
+      },
+      {
+        "id": "bfd9b7eab6cc90f7",
+        "platform_id": "substack",
+        "title": "The Stronger Yuan Paradox",
+        "topic": "global-economy",
+        "language": "en",
+        "format": "longform",
+        "published_at": "2026-12-06T14:43:57.616Z",
+        "url": "https://yuelyndraliu.substack.com/p/the-stronger-yuan-paradox",
+        "post_method": "api",
+        "collected_at": "2026-12-12T12:35:35+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "39819c8a869049e4",
+        "platform_id": "x",
+        "title": "China wants a stronger yuan — but not too strong.",
+        "topic": "global-economy",
+        "language": "en",
+        "format": "short",
+        "published_at": "2026-12-06T14:39:36.000Z",
+        "url": "https://x.com/qiqiuu77/status/2129586562094760182",
+        "post_method": "api",
+        "collected_at": "2026-12-12T12:35:35+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "22a4a3d392497766",
+        "platform_id": "x",
+        "title": "A stronger RMB brings clear benefits:",
+        "topic": "global-economy",
+        "language": "en",
+        "format": "short",
+        "published_at": "2026-12-07T15:07:28.000Z",
+        "url": "https://x.com/qiqiuu77/status/2129955961788109306",
+        "post_method": "api",
+        "collected_at": "2026-12-12T12:35:35+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 1,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 1,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "10affb5c58968f6d",
+        "platform_id": "x",
+        "title": "未检测到文字 https://t.co/PXleWNoI9n",
+        "topic": "global-economy",
+        "language": "zh",
+        "format": "short",
+        "published_at": "2026-12-07T16:09:02.000Z",
+        "url": "https://x.com/qiqiuu77/status/2129971456570441731",
+        "post_method": "api",
+        "collected_at": "2026-12-12T12:35:35+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 1,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 1,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
       }
     ],
     "limits": [
@@ -210,13 +376,13 @@
     ]
   },
   "l1": {
-    "generated_at": "2026-12-08T11:34:20+09:00",
+    "generated_at": "2026-12-12T12:44:45+09:00",
     "status": "no_data",
     "platforms": {},
     "note": "only Threads (API) and Zhihu (creator centre) expose follower demographics; LinkedIn and Substack do not"
   },
   "l3": {
-    "generated_at": "2026-12-08T11:34:20+09:00",
+    "generated_at": "2026-12-12T12:44:45+09:00",
     "status": "no_data",
     "message": "no reader comments collected yet",
     "comments": 0,
@@ -226,8 +392,8 @@
       "linkedin": "no read API — paste comments manually"
     }
   },
-  "last_collected_at": "2026-12-03T07:21:28+00:00",
-  "data_age_days": 4.8,
-  "stale": true,
+  "last_collected_at": "2026-12-12T03:35:35+00:00",
+  "data_age_days": 0.01,
+  "stale": false,
   "stale_threshold_hours": 24
 }
