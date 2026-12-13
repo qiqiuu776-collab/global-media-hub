@@ -507,6 +507,88 @@
     return td;
   }
 
+  /* --------------------------------------------------------- availability
+     Stage 3A-8. A metric value is only a fact about the reader when the
+     recorded verdict says it was measured. The projection carries that
+     verdict beside the value; this code renders it and never re-decides
+     it. A projected value with no verdict at all — an export written
+     before the verdicts were projected — falls back to the plain
+     number, so an older file still renders. */
+
+  function verdict(post, metric) {
+    if (!post || !post.availability) return null;
+    return post.availability[metric] || null;
+  }
+
+  /* One cell for one metric: the number when it was measured (a
+     measured zero is a fact and stays a zero), the state's own words
+     when it was not, and the recorded reason as the tooltip. */
+  function metricCell(post, metric, value) {
+    var td = el("td", "num");
+    var v = verdict(post, metric);
+    if (v && v.status === "measured") {
+      td.textContent = fmt(value);
+      return td;
+    }
+    if (v) {
+      var span = el("span", "na", v.display || "N/A");
+      if (v.reason) span.title = v.reason;
+      td.appendChild(span);
+      return td;
+    }
+    return cell(value, "num");
+  }
+
+  /* A column may read one metric or another: Views falls back to
+     impressions, Comments to replies, Shares to reposts. The fallback
+     is only used when the first metric has no value at all — a value
+     that was withheld is NOT a reason to read a different column. */
+  function resolveMetric(post, keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var value = post[keys[i]];
+      if (value === null || value === undefined) continue;
+      return { key: keys[i], value: value };
+    }
+    return { key: keys[0], value: null };
+  }
+
+  function resolvedCell(post, keys) {
+    var r = resolveMetric(post, keys);
+    return metricCell(post, r.key, r.value);
+  }
+
+  /* The reason a platform's number is missing, when one is recorded. */
+  function withheldReason(platformId, metric) {
+    var av = (state.overview || {}).availability;
+    if (!av || !av.withheld) return null;
+    for (var i = 0; i < av.withheld.length; i++) {
+      var w = av.withheld[i];
+      if (w.platform_id === platformId && w.metric === metric) return w.reason;
+    }
+    return null;
+  }
+
+  /* A platform's cell: the total when every value behind it was
+     measured, and the state's own words when it was not. */
+  function platformCell(t, metric, platformId) {
+    var td = el("td", "num");
+    var status = t[metric + "_status"];
+    if (!status) return cell(t[metric], "num");   // an older projection
+    if (status === "measured") {
+      td.textContent = fmt(t[metric]);
+      return td;
+    }
+    var label = t[metric + "_display"] || "N/A";
+    var span = el("span", "na", label);
+    var reason = withheldReason(platformId, metric);
+    if (!reason && t[metric + "_withheld"]) {
+      reason = t[metric + "_withheld"] + " value(s) withheld";
+    }
+    if (reason) span.title = reason;
+    td.appendChild(span);
+    return td;
+  }
+
   function methodPill(m) {
     return el("span", "pill " + (m === "api" ? "api" :
               m === "manual" ? "manual" : "import"),
@@ -553,16 +635,34 @@
     var bp = (state.blueprint && state.blueprint.platforms) || [];
 
     var views = 0, viewsKnown = 0, likes = 0, likesKnown = 0;
+    var comments = 0, commentsKnown = 0;
+    var viewsWithheld = 0, likesWithheld = 0, commentsWithheld = 0, aware = false;
     Object.keys(totals).forEach(function (k) {
       var t = totals[k];
+      if (t.likes_status !== undefined) aware = true;
       if (t.views !== null && t.views !== undefined) { views += t.views; viewsKnown++; }
       if (t.likes !== null && t.likes !== undefined) { likes += t.likes; likesKnown++; }
+      if (t.comments !== null && t.comments !== undefined) { comments += t.comments; commentsKnown++; }
+      if (t.views_withheld) viewsWithheld += t.views_withheld;
+      if (t.likes_withheld) likesWithheld += t.likes_withheld;
+      if (t.comments_withheld) commentsWithheld += t.comments_withheld;
     });
 
-    var filled = 0, dims = 0, pending = 0, barred = 0;
+    // When the projection carries the verdicts, the headline figure is
+    // the sum of the MEASURED values — not the sum of the platform
+    // totals, which drop a platform whose total is incomplete.
+    var verified = (o.availability || {}).verified_totals || null;
+    if (verified) {
+      likes = verified.likes || 0;
+      views = verified.views || 0;
+      comments = verified.comments || 0;
+    }
+
+    var filled = 0, dims = 0, pending = 0, barred = 0, withheld = 0;
     bp.forEach(function (p) {
       filled += p.filled; dims += p.dimensions.length;
       pending += p.pending; barred += p.unavailable;
+      withheld += (p.unverifiable || 0) + (p.unknown || 0);
     });
 
     function kpi(label, value, sub, cls, warn) {
@@ -576,11 +676,47 @@
     kpi("Posts tracked", String(o.total_posts || 0),
         (o.platform_coverage || []).length + " platforms configured", "is-live");
     kpi("Dimensions with data", filled + " / " + dims,
-        pending + " pending, " + barred + " impossible");
-    kpi("Total views", fmt(views),
-        viewsKnown + " of " + Object.keys(totals).length + " platforms expose views");
-    kpi("Total likes", fmt(likes),
-        likesKnown + " platforms expose likes");
+        pending + " pending, " + barred + " impossible"
+        + (withheld ? ", " + withheld + " not established" : ""));
+
+    // The headline figures count what was MEASURED. A value the
+    // platform would not disclose is not in the total, and the caption
+    // says so — otherwise "2 likes" reads as "these posts got 2 likes"
+    // when one platform's counter was never established.
+    var platformCount = Object.keys(totals).length;
+    var likesVerifiedPosts = 0, viewsVerifiedPosts = 0, commentsVerifiedPosts = 0;
+    Object.keys(totals).forEach(function (k) {
+      likesVerifiedPosts += totals[k].likes_coverage || 0;
+      viewsVerifiedPosts += totals[k].views_coverage || 0;
+      commentsVerifiedPosts += totals[k].comments_coverage || 0;
+    });
+
+    var viewsSub = viewsKnown + " of " + platformCount + " platforms expose views";
+    var viewsLabel = "Total views";
+    if (aware) {
+      viewsSub = "verified across " + viewsVerifiedPosts + " post(s)";
+      if (viewsWithheld) {
+        viewsLabel = "Total views (verified)";
+        viewsSub += " · " + viewsWithheld + " withheld";
+      }
+    }
+    var likesSub = likesKnown + " platforms expose likes";
+    var likesLabel = "Total likes";
+    if (aware) {
+      likesLabel = "Total likes (verified)";
+      likesSub = "verified across " + likesVerifiedPosts + " post(s)";
+      if (likesWithheld) likesSub += " · " + likesWithheld + " withheld";
+    }
+    var commentsSub = commentsKnown + " platforms expose comments";
+    var commentsLabel = "Total comments";
+    if (aware) {
+      commentsLabel = "Total comments (verified)";
+      commentsSub = "verified across " + commentsVerifiedPosts + " post(s)";
+      if (commentsWithheld) commentsSub += " · " + commentsWithheld + " withheld";
+    }
+    kpi(viewsLabel, fmt(views), viewsSub);
+    kpi(likesLabel, fmt(likes), likesSub);
+    kpi(commentsLabel, fmt(comments), commentsSub);
     kpi("API vs manual", (o.metric_rows_api || 0) + " / " + (o.metric_rows_manual || 0),
         "metric rows by collection method");
     kpi("Drafts ready",
@@ -681,6 +817,16 @@
       c3.appendChild(el("b", null, p.unavailable));
       c3.appendChild(document.createTextNode(" not exposed"));
       counts.appendChild(c3);
+      // A dimension whose value exists but was never established is
+      // neither data nor a wall: the platform rendered a number it will
+      // not disclose. It is counted on its own, so "with data" stays true.
+      var withheld = (p.unverifiable || 0) + (p.unknown || 0);
+      if (withheld) {
+        var c4 = el("span", "c-withheld");
+        c4.appendChild(el("b", null, withheld));
+        c4.appendChild(document.createTextNode(" not established"));
+        counts.appendChild(c4);
+      }
       top.appendChild(counts);
       card.appendChild(top);
 
@@ -688,8 +834,12 @@
       var dims = el("div", "bp-dims");
       dims.appendChild(el("div", "bp-dims-title", "Measurable dimensions"));
       p.dimensions.forEach(function (d) {
+        // Stage 3A-9: a dimension whose value exists but was never
+        // established reads as N/A (or Unknown), not as a number. The
+        // verdict travels with it, so the reader can see why.
         var state_ = d.state === "filled" ? "filled" :
-                     d.state === "unavailable" ? "barred" : "pending";
+                     d.state === "unavailable" ? "barred" :
+                     (d.state === "pending" ? "pending" : "withheld");
         var row = el("div", "dim " + state_);
         row.appendChild(el("span", "mark"));
 
@@ -719,6 +869,11 @@
           }
         } else if (state_ === "unavailable") {
           row.appendChild(el("span", "val", "not exposed"));
+        } else if (state_ === "withheld") {
+          var av = d.availability || {};
+          var wspan = el("span", "na", av.display || "N/A");
+          if (av.reason) wspan.title = av.reason;
+          row.appendChild(wspan);
         } else {
           row.appendChild(el("span", "val", "pending"));
         }
@@ -933,10 +1088,10 @@
       tdP.textContent = p.platform_label || p.platform_id;
       tr.appendChild(tdP);
 
-      tr.appendChild(cell(p.views !== null && p.views !== undefined ? p.views : p.impressions, "num"));
-      tr.appendChild(cell(p.likes, "num"));
-      tr.appendChild(cell(p.comments !== null && p.comments !== undefined ? p.comments : p.replies, "num"));
-      tr.appendChild(cell(p.shares !== null && p.shares !== undefined ? p.shares : p.reposts, "num"));
+      tr.appendChild(resolvedCell(p, ["views", "impressions"]));
+      tr.appendChild(metricCell(p, "likes", p.likes));
+      tr.appendChild(resolvedCell(p, ["comments", "replies"]));
+      tr.appendChild(resolvedCell(p, ["shares", "reposts"]));
 
       var tdM = el("td");
       tdM.appendChild(methodPill(p.metric_method));
@@ -962,10 +1117,10 @@
       td.textContent = labels[pid] || pid;
       tr.appendChild(td);
       tr.appendChild(cell(t.posts, "num"));
-      tr.appendChild(cell(t.views, "num"));
-      tr.appendChild(cell(t.likes, "num"));
-      tr.appendChild(cell(t.comments, "num"));
-      tr.appendChild(cell(t.shares, "num"));
+      tr.appendChild(platformCell(t, "views", pid));
+      tr.appendChild(platformCell(t, "likes", pid));
+      tr.appendChild(platformCell(t, "comments", pid));
+      tr.appendChild(platformCell(t, "shares", pid));
       tr.appendChild(cell(t.views_coverage ? t.views_coverage + "/" + t.posts : null, "num"));
       body.appendChild(tr);
     });
@@ -998,6 +1153,18 @@
         m.share_pct === null ? "—" : m.share_pct + "%"));
       host.appendChild(row);
     });
+
+    // A signal that exists but was never established is not a zero. It
+    // is left out of the counts, and it is named here rather than
+    // quietly dropped.
+    var withheldTotal = 0;
+    mix.forEach(function (m) { withheldTotal += (m.withheld || 0); });
+    if (withheldTotal) {
+      host.appendChild(el("p", "hint",
+        withheldTotal + " value(s) withheld — the platform rendered a number "
+        + "it will not disclose. They are left out of these counts and "
+        + "shown as N/A, not as zero."));
+    }
   }
 
   function renderTopics() {
