@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T12:44:45+09:00",
+  "generated_at": "2026-12-13T15:59:24+09:00",
   "platforms": [
     "X",
     "LinkedIn",
@@ -17,7 +17,7 @@
       "topic": "ai-economy",
       "published_at": "2026-12-02T06:36:31.000+00:00",
       "post_method": "api",
-      "collected_at": "2026-12-03T16:21:27+09:00",
+      "collected_at": "2026-12-12T14:47:33+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -38,7 +38,117 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "LinkedIn",
-      "snapshot_count": 5
+      "snapshot_count": 6,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (feed posts only; a Pulse article exposes no impressions publicly — transcribed manually)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (distinct members, not impressions)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "likes": {
+          "status": "unverifiable",
+          "reason": "the retained artifact from the same collection run agrees (likes = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)",
+          "verified": false,
+          "display": "N/A"
+        },
+        "comments": {
+          "status": "unverifiable",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)",
+          "verified": false,
+          "display": "N/A"
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "reposts": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "quotes": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "clicks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (the clearest signal of whether the argument was useful enough to act on)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "restacks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        }
+      }
     },
     {
       "id": "bfd9b7eab6cc90f7",
@@ -72,7 +182,117 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "Substack",
-      "snapshot_count": 1
+      "snapshot_count": 1,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (needs a session cookie)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "quotes": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "clicks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (Apple Mail Privacy Protection pre-loads images, so many opens are Apple servers rather than readers. Treat as a trend, not a measurement.)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (paywall views; zero on a free publication)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "restacks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        }
+      }
     },
     {
       "id": "09b50b2541f883ef",
@@ -106,7 +326,261 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "Substack",
-      "snapshot_count": 7
+      "snapshot_count": 7,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (needs a session cookie)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "quotes": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "clicks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (Apple Mail Privacy Protection pre-loads images, so many opens are Apple servers rather than readers. Treat as a trend, not a measurement.)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (paywall views; zero on a free publication)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "restacks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        }
+      }
+    },
+    {
+      "id": "47152ba40e88de73",
+      "platform_id": "x",
+      "external_id": "2130939107891360059",
+      "url": "https://x.com/i/status/2130939107891360059",
+      "title": "AI is reshaping the relationship between governments and business.\n\nIf intelligence agencies share classified informatio",
+      "format": "short",
+      "language": "en",
+      "topic": null,
+      "published_at": "2026-12-10T08:14:08.000Z",
+      "post_method": "api",
+      "collected_at": "2026-12-12T14:47:32+09:00",
+      "metric_method": "api",
+      "impressions": null,
+      "views": null,
+      "reach": null,
+      "likes": 0,
+      "comments": 0,
+      "replies": null,
+      "shares": null,
+      "reposts": null,
+      "quotes": null,
+      "clicks": null,
+      "saves": null,
+      "bookmarks": null,
+      "score": null,
+      "upvote_ratio": null,
+      "open_rate": null,
+      "click_rate": null,
+      "paid_views": null,
+      "restacks": null,
+      "platform_label": "X",
+      "snapshot_count": 1,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (a task with a price on it — about $0.001 per read)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "quotes": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "clicks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (not reported per post)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (the strongest intent signal X records — a reader who bookmarks intends to come back to it)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "restacks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        }
+      }
     },
     {
       "id": "10affb5c58968f6d",
@@ -119,7 +593,7 @@
       "topic": "global-economy",
       "published_at": "2026-12-07T16:09:02.000Z",
       "post_method": "api",
-      "collected_at": "2026-12-12T12:35:35+09:00",
+      "collected_at": "2026-12-12T14:47:32+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -140,7 +614,117 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "X",
-      "snapshot_count": 1
+      "snapshot_count": 2,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 1)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (a task with a price on it — about $0.001 per read)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "quotes": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "clicks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (not reported per post)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (the strongest intent signal X records — a reader who bookmarks intends to come back to it)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "restacks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        }
+      }
     },
     {
       "id": "22a4a3d392497766",
@@ -153,7 +737,7 @@
       "topic": "global-economy",
       "published_at": "2026-12-07T15:07:28.000Z",
       "post_method": "api",
-      "collected_at": "2026-12-12T12:35:35+09:00",
+      "collected_at": "2026-12-12T14:47:31+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -174,7 +758,117 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "X",
-      "snapshot_count": 1
+      "snapshot_count": 2,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 1)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (a task with a price on it — about $0.001 per read)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "quotes": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "clicks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (not reported per post)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (the strongest intent signal X records — a reader who bookmarks intends to come back to it)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "restacks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        }
+      }
     },
     {
       "id": "39819c8a869049e4",
@@ -187,7 +881,7 @@
       "topic": "global-economy",
       "published_at": "2026-12-06T14:39:36.000Z",
       "post_method": "api",
-      "collected_at": "2026-12-12T12:35:35+09:00",
+      "collected_at": "2026-12-12T14:47:31+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -208,7 +902,117 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "X",
-      "snapshot_count": 1
+      "snapshot_count": 2,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (a task with a price on it — about $0.001 per read)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "quotes": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "clicks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (not reported per post)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (the strongest intent signal X records — a reader who bookmarks intends to come back to it)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "restacks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        }
+      }
     },
     {
       "id": "9cc9af43833a0ff2",
@@ -221,7 +1025,7 @@
       "topic": "ai-economy",
       "published_at": "2026-12-02T06:43:39.000Z",
       "post_method": "api",
-      "collected_at": "2026-12-03T16:21:28+09:00",
+      "collected_at": "2026-12-12T14:47:30+09:00",
       "metric_method": "api",
       "impressions": null,
       "views": null,
@@ -242,70 +1046,276 @@
       "paid_views": null,
       "restacks": null,
       "platform_label": "X",
-      "snapshot_count": 5
+      "snapshot_count": 6,
+      "availability": {
+        "impressions": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reach": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "likes": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+          "verified": true,
+          "display": null
+        },
+        "comments": {
+          "status": "measured",
+          "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+          "verified": true,
+          "display": null
+        },
+        "replies": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "shares": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "reposts": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (a task with a price on it — about $0.001 per read)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "quotes": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "clicks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (not reported per post)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "saves": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "bookmarks": {
+          "status": "not_collected",
+          "reason": "the platform offers this metric but it was not collected in this run (the strongest intent signal X records — a reader who bookmarks intends to come back to it)",
+          "verified": false,
+          "display": "Not collected"
+        },
+        "score": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "upvote_ratio": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "open_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "click_rate": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "paid_views": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        },
+        "restacks": {
+          "status": "not_offered",
+          "reason": "the platform does not declare this metric in its blueprint vocabulary",
+          "verified": false,
+          "display": "Not offered"
+        }
+      }
     }
   ],
   "totals_by_platform": {
     "linkedin": {
       "posts": 1,
       "impressions": null,
+      "impressions_verified": null,
       "impressions_coverage": 0,
+      "impressions_withheld": 0,
+      "impressions_status": "not_collected",
+      "impressions_display": "Not collected",
       "views": null,
+      "views_verified": null,
       "views_coverage": 0,
-      "likes": 0,
-      "likes_coverage": 1,
-      "comments": 0,
-      "comments_coverage": 1,
+      "views_withheld": 0,
+      "views_status": "not_offered",
+      "views_display": "Not offered",
+      "likes": null,
+      "likes_verified": null,
+      "likes_coverage": 0,
+      "likes_withheld": 1,
+      "likes_status": "unverifiable",
+      "likes_display": "N/A",
+      "comments": null,
+      "comments_verified": null,
+      "comments_coverage": 0,
+      "comments_withheld": 1,
+      "comments_status": "unverifiable",
+      "comments_display": "N/A",
       "replies": null,
+      "replies_verified": null,
       "replies_coverage": 0,
+      "replies_withheld": 0,
+      "replies_status": "not_offered",
+      "replies_display": "Not offered",
       "shares": null,
+      "shares_verified": null,
       "shares_coverage": 0,
+      "shares_withheld": 0,
+      "shares_status": "not_collected",
+      "shares_display": "Not collected",
       "reposts": null,
+      "reposts_verified": null,
       "reposts_coverage": 0,
+      "reposts_withheld": 0,
+      "reposts_status": "not_offered",
+      "reposts_display": "Not offered",
       "clicks": null,
-      "clicks_coverage": 0
+      "clicks_verified": null,
+      "clicks_coverage": 0,
+      "clicks_withheld": 0,
+      "clicks_status": "not_collected",
+      "clicks_display": "Not collected"
     },
     "substack": {
       "posts": 2,
       "impressions": null,
+      "impressions_verified": null,
       "impressions_coverage": 0,
+      "impressions_withheld": 0,
+      "impressions_status": "not_collected",
+      "impressions_display": "Not collected",
       "views": null,
+      "views_verified": null,
       "views_coverage": 0,
+      "views_withheld": 0,
+      "views_status": "not_offered",
+      "views_display": "Not offered",
       "likes": 0,
+      "likes_verified": 0,
       "likes_coverage": 2,
+      "likes_withheld": 0,
+      "likes_status": "measured",
+      "likes_display": null,
       "comments": 0,
+      "comments_verified": 0,
       "comments_coverage": 2,
+      "comments_withheld": 0,
+      "comments_status": "measured",
+      "comments_display": null,
       "replies": null,
+      "replies_verified": null,
       "replies_coverage": 0,
+      "replies_withheld": 0,
+      "replies_status": "not_offered",
+      "replies_display": "Not offered",
       "shares": null,
+      "shares_verified": null,
       "shares_coverage": 0,
+      "shares_withheld": 0,
+      "shares_status": "not_offered",
+      "shares_display": "Not offered",
       "reposts": null,
+      "reposts_verified": null,
       "reposts_coverage": 0,
+      "reposts_withheld": 0,
+      "reposts_status": "not_offered",
+      "reposts_display": "Not offered",
       "clicks": null,
-      "clicks_coverage": 0
+      "clicks_verified": null,
+      "clicks_coverage": 0,
+      "clicks_withheld": 0,
+      "clicks_status": "not_offered",
+      "clicks_display": "Not offered"
     },
     "x": {
-      "posts": 4,
+      "posts": 5,
       "impressions": null,
+      "impressions_verified": null,
       "impressions_coverage": 0,
+      "impressions_withheld": 0,
+      "impressions_status": "not_collected",
+      "impressions_display": "Not collected",
       "views": null,
+      "views_verified": null,
       "views_coverage": 0,
+      "views_withheld": 0,
+      "views_status": "not_offered",
+      "views_display": "Not offered",
       "likes": 2,
-      "likes_coverage": 4,
+      "likes_verified": 2,
+      "likes_coverage": 5,
+      "likes_withheld": 0,
+      "likes_status": "measured",
+      "likes_display": null,
       "comments": 0,
-      "comments_coverage": 4,
+      "comments_verified": 0,
+      "comments_coverage": 5,
+      "comments_withheld": 0,
+      "comments_status": "measured",
+      "comments_display": null,
       "replies": null,
+      "replies_verified": null,
       "replies_coverage": 0,
+      "replies_withheld": 0,
+      "replies_status": "not_offered",
+      "replies_display": "Not offered",
       "shares": null,
+      "shares_verified": null,
       "shares_coverage": 0,
+      "shares_withheld": 0,
+      "shares_status": "not_offered",
+      "shares_display": "Not offered",
       "reposts": null,
+      "reposts_verified": null,
       "reposts_coverage": 0,
+      "reposts_withheld": 0,
+      "reposts_status": "not_collected",
+      "reposts_display": "Not collected",
       "clicks": null,
-      "clicks_coverage": 0
+      "clicks_verified": null,
+      "clicks_coverage": 0,
+      "clicks_withheld": 0,
+      "clicks_status": "not_collected",
+      "clicks_display": "Not collected"
     }
   },
-  "last_collected_at": "2026-12-12T03:35:35+00:00",
-  "data_age_days": 0.01,
-  "stale": false,
+  "last_collected_at": "2026-12-12T05:47:33+00:00",
+  "data_age_days": 1.05,
+  "stale": true,
   "stale_threshold_hours": 24
 }

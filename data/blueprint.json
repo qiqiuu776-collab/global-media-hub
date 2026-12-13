@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T12:44:45+09:00",
+  "generated_at": "2026-12-13T15:59:24+09:00",
   "platforms": [
     {
       "id": "x",
@@ -16,6 +16,13 @@
           "source": "public embed endpoint",
           "note": "the counter the embed widget shows a reader",
           "permanent": false,
+          "availability": {
+            "status": "measured",
+            "reason": null,
+            "verified": true,
+            "display": null,
+            "withheld": 0
+          },
           "value": 2,
           "state": "filled"
         },
@@ -25,6 +32,13 @@
           "source": "public embed endpoint",
           "note": "conversation_count, which counts direct replies",
           "permanent": false,
+          "availability": {
+            "status": "measured",
+            "reason": null,
+            "verified": true,
+            "display": null,
+            "withheld": 0
+          },
           "value": 0,
           "state": "filled"
         },
@@ -97,7 +111,9 @@
       "vocab_note": "X's conversation_count counts direct replies only, so a reply that itself gets replies is counted once at the top. The figure is smaller than the same number on Threads, where the root post's reply count includes the whole thread.",
       "filled": 2,
       "pending": 6,
-      "unavailable": 1
+      "unavailable": 1,
+      "unverifiable": 0,
+      "unknown": 0
     },
     {
       "id": "reddit",
@@ -183,7 +199,9 @@
       "vocab_note": "A score without the subreddit's member count is a number with no meaning. 200 upvotes in a sub of 20,000 and in a sub of 200 are different results entirely, and the dashboard carries both.",
       "filled": 0,
       "pending": 7,
-      "unavailable": 1
+      "unavailable": 1,
+      "unverifiable": 0,
+      "unknown": 0
     },
     {
       "id": "threads",
@@ -311,7 +329,9 @@
       "vocab_note": "Note the ambiguity in the API: account-level 'views' means profile views, and account-level replies count only top-level replies. Third-party tools routinely disagree with the native app because of exactly these two definitions.",
       "filled": 0,
       "pending": 12,
-      "unavailable": 1
+      "unavailable": 1,
+      "unverifiable": 0,
+      "unknown": 0
     },
     {
       "id": "linkedin",
@@ -342,19 +362,33 @@
           "key": "reaction_count",
           "label": "Reactions",
           "source": "public metadata on the Pulse article",
-          "note": "the article's own LikeAction counter; a feed post still needs the app",
+          "note": "the article's own LikeAction counter; a feed post still needs the app. The counter is rendered as 0 when LinkedIn will not disclose it — the same withholding the author follower count shows on this account's own article — so a zero is kept as the observation but is not treated as a measurement",
           "permanent": false,
-          "value": 0,
-          "state": "filled"
+          "availability": {
+            "status": "unverifiable",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)",
+            "verified": false,
+            "display": "N/A",
+            "withheld": 1
+          },
+          "observed": 0,
+          "state": "unverifiable"
         },
         {
           "key": "comment_count",
           "label": "Comments",
           "source": "public metadata on the Pulse article",
-          "note": "the article's commentCount; a feed post still needs the app",
+          "note": "the article's commentCount; a feed post still needs the app. A zero is kept as the observation but is not treated as a measurement — LinkedIn renders 0 for a counter it will not disclose, exactly as the author follower count behaves here",
           "permanent": false,
-          "value": 0,
-          "state": "filled"
+          "availability": {
+            "status": "unverifiable",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)",
+            "verified": false,
+            "display": "N/A",
+            "withheld": 1
+          },
+          "observed": 0,
+          "state": "unverifiable"
         },
         {
           "key": "share_count",
@@ -397,9 +431,11 @@
       },
       "constraint": "LinkedIn closed `r_member_social` — the permission to read your own posts — to new applications in 2025. Member-level analytics (`r_member_postAnalytics`) sits behind the Community Management API, which requires a registered company, a verified business email and a Page administrator vouching for the application. Publishing under `w_member_social` remains open self-serve. The public schema.org metadata on a published Pulse article is the one read path that survives all of that, and it covers the article's own engagement and nothing else.",
       "vocab_note": "This asymmetry is the clearest example in the project of why the method column in the database exists: the platform knows the answer and will not hand it over. It is also why the platform's access label is split — a Pulse article is measured, a feed post is transcribed, and the label says which.",
-      "filled": 2,
+      "filled": 0,
       "pending": 5,
-      "unavailable": 1
+      "unavailable": 1,
+      "unverifiable": 2,
+      "unknown": 0
     },
     {
       "id": "substack",
@@ -472,6 +508,13 @@
           "source": "public API",
           "note": "",
           "permanent": false,
+          "availability": {
+            "status": "measured",
+            "reason": null,
+            "verified": true,
+            "display": null,
+            "withheld": 0
+          },
           "value": 0,
           "state": "filled"
         },
@@ -481,6 +524,13 @@
           "source": "public API",
           "note": "the only reader-language signal Substack exposes, and only with a cookie",
           "permanent": false,
+          "availability": {
+            "status": "measured",
+            "reason": null,
+            "verified": true,
+            "display": null,
+            "withheld": 0
+          },
           "value": 0,
           "state": "filled"
         },
@@ -520,7 +570,9 @@
       "vocab_note": "A further consequence: 60–80% of a post's reach is invisible if it is cross-posted to LinkedIn or X, because those platforms do not report back to Substack.",
       "filled": 2,
       "pending": 9,
-      "unavailable": 1
+      "unavailable": 1,
+      "unverifiable": 0,
+      "unknown": 0
     },
     {
       "id": "zhihu",
@@ -632,12 +684,14 @@
       "vocab_note": "Zhihu's traffic-source split is unusually useful: it separates 推荐 (recommendation) from 搜索 (search), which tells you whether a piece was pushed by the algorithm or found by someone already looking for it.",
       "filled": 0,
       "pending": 11,
-      "unavailable": 0
+      "unavailable": 0,
+      "unverifiable": 0,
+      "unknown": 0
     }
   ],
   "errors": [],
-  "last_collected_at": "2026-12-12T03:35:35+00:00",
-  "data_age_days": 0.01,
-  "stale": false,
+  "last_collected_at": "2026-12-12T05:47:33+00:00",
+  "data_age_days": 1.05,
+  "stale": true,
   "stale_threshold_hours": 24
 }

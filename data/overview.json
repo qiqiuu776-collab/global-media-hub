@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-12T12:44:45+09:00",
-  "total_posts": 7,
-  "metric_rows_api": 21,
+  "generated_at": "2026-12-13T15:59:24+09:00",
+  "total_posts": 8,
+  "metric_rows_api": 27,
   "metric_rows_manual": 0,
   "platform_coverage": [
     {
@@ -9,7 +9,7 @@
       "label": "X",
       "api_status": "public_read",
       "notes": "public embed endpoint returns like and reply counts with no credential; reposts, quotes, bookmarks, impressions and clicks are behind the pay-per-use API",
-      "posts_tracked": 4
+      "posts_tracked": 5
     },
     {
       "id": "reddit",
@@ -50,8 +50,42 @@
   "platforms_with_api": 2,
   "platforms_public_read": 2,
   "platforms_manual_only": 1,
-  "last_collected_at": "2026-12-12T03:35:35+00:00",
-  "data_age_days": 0.01,
-  "stale": false,
+  "availability": {
+    "counts_by_status": {
+      "not_collected": 37,
+      "not_offered": 91,
+      "unverifiable": 2,
+      "measured": 14
+    },
+    "verified_totals": {
+      "likes": 2,
+      "comments": 0
+    },
+    "withheld": [
+      {
+        "platform_id": "linkedin",
+        "metric": "comments",
+        "status": "unverifiable",
+        "count": 1,
+        "observed_values": [
+          0
+        ],
+        "reason": "the retained artifact from the same collection run agrees (comments = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)"
+      },
+      {
+        "platform_id": "linkedin",
+        "metric": "likes",
+        "status": "unverifiable",
+        "count": 1,
+        "observed_values": [
+          0
+        ],
+        "reason": "the retained artifact from the same collection run agrees (likes = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)"
+      }
+    ]
+  },
+  "last_collected_at": "2026-12-12T05:47:33+00:00",
+  "data_age_days": 1.05,
+  "stale": true,
   "stale_threshold_hours": 24
 }

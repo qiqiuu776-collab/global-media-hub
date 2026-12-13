@@ -1,15 +1,16 @@
 {
-  "generated_at": "2026-12-12T12:44:45+09:00",
+  "generated_at": "2026-12-13T15:59:24+09:00",
   "l2": {
-    "generated_at": "2026-12-12T12:44:45+09:00",
+    "generated_at": "2026-12-13T15:59:24+09:00",
     "status": "ok",
-    "posts": 7,
+    "posts": 8,
     "by_topic": [
       {
         "topic": "ai-economy",
         "posts": 3,
         "reach_total": 0,
         "engagement_total": 0,
+        "engagement_withheld": 2,
         "avg_engagement_rate": null,
         "rate_coverage": 0,
         "avg_saves": null,
@@ -21,6 +22,19 @@
         "posts": 4,
         "reach_total": 0,
         "engagement_total": 2,
+        "engagement_withheld": 0,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0,
+        "avg_saves": null,
+        "avg_shares": null,
+        "avg_comments": 0.0
+      },
+      {
+        "topic": "(untagged)",
+        "posts": 1,
+        "reach_total": 0,
+        "engagement_total": 0,
+        "engagement_withheld": 0,
         "avg_engagement_rate": null,
         "rate_coverage": 0,
         "avg_saves": null,
@@ -35,6 +49,17 @@
         "reach_total": 0,
         "reach_metric": null,
         "engagement_total": 0,
+        "engagement_withheld": 0,
+        "avg_engagement_rate": null,
+        "rate_coverage": 0
+      },
+      {
+        "platform": "x",
+        "posts": 5,
+        "reach_total": 0,
+        "reach_metric": null,
+        "engagement_total": 2,
+        "engagement_withheld": 0,
         "avg_engagement_rate": null,
         "rate_coverage": 0
       },
@@ -44,15 +69,7 @@
         "reach_total": 0,
         "reach_metric": null,
         "engagement_total": 0,
-        "avg_engagement_rate": null,
-        "rate_coverage": 0
-      },
-      {
-        "platform": "x",
-        "posts": 4,
-        "reach_total": 0,
-        "reach_metric": null,
-        "engagement_total": 2,
+        "engagement_withheld": 2,
         "avg_engagement_rate": null,
         "rate_coverage": 0
       }
@@ -66,7 +83,7 @@
       },
       {
         "format": "short",
-        "posts": 4,
+        "posts": 5,
         "avg_engagement_rate": null,
         "avg_comments": 0.0
       }
@@ -74,7 +91,7 @@
     "by_language": [
       {
         "language": "en",
-        "posts": 6,
+        "posts": 7,
         "avg_engagement_rate": null
       },
       {
@@ -88,24 +105,28 @@
         "signal": "saves",
         "label": "intent to return",
         "count": 0,
+        "withheld": 0,
         "share_pct": 0.0
       },
       {
         "signal": "shares",
         "label": "public endorsement",
         "count": 0,
+        "withheld": 0,
         "share_pct": 0.0
       },
       {
         "signal": "comments",
         "label": "argument response",
         "count": 0,
+        "withheld": 1,
         "share_pct": 0.0
       },
       {
         "signal": "likes",
         "label": "acknowledgement only",
         "count": 2,
+        "withheld": 1,
         "share_pct": 100.0
       }
     ],
@@ -113,6 +134,12 @@
       {
         "hour": 6,
         "posts": 3,
+        "avg_engagement": 0.0,
+        "avg_engagement_rate": null
+      },
+      {
+        "hour": 8,
+        "posts": 1,
         "avg_engagement": 0.0,
         "avg_engagement_rate": null
       },
@@ -164,75 +191,37 @@
         "open_rate": null,
         "click_rate": null,
         "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
         "reach": null,
         "reach_metric": null,
         "engagement": 0,
-        "engagement_rate": null,
-        "dominant_signal": "comments"
-      },
-      {
-        "id": "cbb256870f9c0279",
-        "platform_id": "linkedin",
-        "title": "Are students getting their money’s worth from AI — or learning how to make money with it?",
-        "topic": "ai-economy",
-        "language": "en",
-        "format": "longform",
-        "published_at": "2026-12-02T06:36:31.000+00:00",
-        "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
-        "post_method": "api",
-        "collected_at": "2026-12-03T16:21:27+09:00",
-        "metric_method": "api",
-        "impressions": null,
-        "views": null,
-        "likes": 0,
-        "comments": 0,
-        "replies": null,
-        "shares": null,
-        "reposts": null,
-        "quotes": null,
-        "clicks": null,
-        "saves": null,
-        "score": null,
-        "upvote_ratio": null,
-        "open_rate": null,
-        "click_rate": null,
-        "restacks": null,
-        "reach": null,
-        "reach_metric": null,
-        "engagement": 0,
-        "engagement_rate": null,
-        "dominant_signal": "comments"
-      },
-      {
-        "id": "9cc9af43833a0ff2",
-        "platform_id": "x",
-        "title": "Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?",
-        "topic": "ai-economy",
-        "language": "en",
-        "format": "short",
-        "published_at": "2026-12-02T06:43:39.000Z",
-        "url": "https://x.com/qiqiuu77/status/2128017233020645645",
-        "post_method": "api",
-        "collected_at": "2026-12-03T16:21:28+09:00",
-        "metric_method": "api",
-        "impressions": null,
-        "views": null,
-        "likes": 0,
-        "comments": 0,
-        "replies": null,
-        "shares": null,
-        "reposts": null,
-        "quotes": null,
-        "clicks": null,
-        "saves": null,
-        "score": null,
-        "upvote_ratio": null,
-        "open_rate": null,
-        "click_rate": null,
-        "restacks": null,
-        "reach": null,
-        "reach_metric": null,
-        "engagement": 0,
+        "engagement_withheld": 0,
         "engagement_rate": null,
         "dominant_signal": "comments"
       },
@@ -263,23 +252,51 @@
         "open_rate": null,
         "click_rate": null,
         "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
         "reach": null,
         "reach_metric": null,
         "engagement": 0,
+        "engagement_withheld": 0,
         "engagement_rate": null,
         "dominant_signal": "comments"
       },
       {
-        "id": "39819c8a869049e4",
+        "id": "9cc9af43833a0ff2",
         "platform_id": "x",
-        "title": "China wants a stronger yuan — but not too strong.",
-        "topic": "global-economy",
+        "title": "Are students actually getting value from AI subscriptions? Or are they just paying for another monthly expense?",
+        "topic": "ai-economy",
         "language": "en",
         "format": "short",
-        "published_at": "2026-12-06T14:39:36.000Z",
-        "url": "https://x.com/qiqiuu77/status/2129586562094760182",
+        "published_at": "2026-12-02T06:43:39.000Z",
+        "url": "https://x.com/qiqiuu77/status/2128017233020645645",
         "post_method": "api",
-        "collected_at": "2026-12-12T12:35:35+09:00",
+        "collected_at": "2026-12-12T14:47:30+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -296,9 +313,98 @@
         "open_rate": null,
         "click_rate": null,
         "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
         "reach": null,
         "reach_metric": null,
         "engagement": 0,
+        "engagement_withheld": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "39819c8a869049e4",
+        "platform_id": "x",
+        "title": "China wants a stronger yuan — but not too strong.",
+        "topic": "global-economy",
+        "language": "en",
+        "format": "short",
+        "published_at": "2026-12-06T14:39:36.000Z",
+        "url": "https://x.com/qiqiuu77/status/2129586562094760182",
+        "post_method": "api",
+        "collected_at": "2026-12-12T14:47:31+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_withheld": 0,
         "engagement_rate": null,
         "dominant_signal": "comments"
       },
@@ -312,7 +418,7 @@
         "published_at": "2026-12-07T15:07:28.000Z",
         "url": "https://x.com/qiqiuu77/status/2129955961788109306",
         "post_method": "api",
-        "collected_at": "2026-12-12T12:35:35+09:00",
+        "collected_at": "2026-12-12T14:47:31+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -329,9 +435,37 @@
         "open_rate": null,
         "click_rate": null,
         "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 1)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 1,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 1,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
         "reach": null,
         "reach_metric": null,
         "engagement": 1,
+        "engagement_withheld": 0,
         "engagement_rate": null,
         "dominant_signal": "comments"
       },
@@ -345,7 +479,7 @@
         "published_at": "2026-12-07T16:09:02.000Z",
         "url": "https://x.com/qiqiuu77/status/2129971456570441731",
         "post_method": "api",
-        "collected_at": "2026-12-12T12:35:35+09:00",
+        "collected_at": "2026-12-12T14:47:32+09:00",
         "metric_method": "api",
         "impressions": null,
         "views": null,
@@ -362,27 +496,181 @@
         "open_rate": null,
         "click_rate": null,
         "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 1)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 1,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 1,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
         "reach": null,
         "reach_metric": null,
         "engagement": 1,
+        "engagement_withheld": 0,
         "engagement_rate": null,
         "dominant_signal": "comments"
+      },
+      {
+        "id": "47152ba40e88de73",
+        "platform_id": "x",
+        "title": "AI is reshaping the relationship between governments and business.\n\nIf intelligence agencies share classified informatio",
+        "topic": null,
+        "language": "en",
+        "format": "short",
+        "published_at": "2026-12-10T08:14:08.000Z",
+        "url": "https://x.com/i/status/2130939107891360059",
+        "post_method": "api",
+        "collected_at": "2026-12-12T14:47:32+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0)",
+            "verified": true,
+            "display": null
+          },
+          "comments": {
+            "status": "measured",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0)",
+            "verified": true,
+            "display": null
+          }
+        },
+        "withheld": [],
+        "observed": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_withheld": 0,
+        "engagement_rate": null,
+        "dominant_signal": "comments"
+      },
+      {
+        "id": "cbb256870f9c0279",
+        "platform_id": "linkedin",
+        "title": "Are students getting their money’s worth from AI — or learning how to make money with it?",
+        "topic": "ai-economy",
+        "language": "en",
+        "format": "longform",
+        "published_at": "2026-12-02T06:36:31.000+00:00",
+        "url": "https://www.linkedin.com/pulse/students-getting-moneys-worth-from-ai-learning-how-make-undefined-rk0xf/",
+        "post_method": "api",
+        "collected_at": "2026-12-12T14:47:33+09:00",
+        "metric_method": "api",
+        "impressions": null,
+        "views": null,
+        "likes": 0,
+        "comments": 0,
+        "replies": null,
+        "shares": null,
+        "reposts": null,
+        "quotes": null,
+        "clicks": null,
+        "saves": null,
+        "score": null,
+        "upvote_ratio": null,
+        "open_rate": null,
+        "click_rate": null,
+        "restacks": null,
+        "availability": {
+          "likes": {
+            "status": "unverifiable",
+            "reason": "the retained artifact from the same collection run agrees (likes = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)",
+            "verified": false,
+            "display": "N/A"
+          },
+          "comments": {
+            "status": "unverifiable",
+            "reason": "the retained artifact from the same collection run agrees (comments = 0), but this platform does not render a meaningful zero for this dimension (adapters/linkedin_public.py: LinkedIn renders an explicit 0 for a counter it will not disclose on this account's own Pulse article — the author follower count in the same node is the documented case (a third-party article renders a real number for the same field) — so a zero here is withheld, not empty)",
+            "verified": false,
+            "display": "N/A"
+          }
+        },
+        "withheld": [
+          "comments",
+          "likes"
+        ],
+        "observed": {
+          "likes": 0,
+          "saves": null,
+          "shares": null,
+          "comments": 0
+        },
+        "verified": {
+          "likes": null,
+          "saves": null,
+          "shares": null,
+          "comments": null
+        },
+        "reach": null,
+        "reach_metric": null,
+        "engagement": 0,
+        "engagement_withheld": 2,
+        "engagement_rate": null,
+        "dominant_signal": null
       }
     ],
     "limits": [
       "no impression data on any platform, so engagement rate is unavailable and only raw counts are comparable",
       "no save metric exposed by these platforms — reader intent cannot be separated from passive engagement",
-      "no comment data collected yet — the richest signal for topic selection is missing"
+      "no verified comment data yet — the richest signal for topic selection is missing",
+      "2 metric value(s) across these posts are withheld — the platform rendered a number it will not disclose, so they are left out of every count and shown as N/A rather than as a zero"
     ]
   },
   "l1": {
-    "generated_at": "2026-12-12T12:44:45+09:00",
+    "generated_at": "2026-12-13T15:59:24+09:00",
     "status": "no_data",
     "platforms": {},
     "note": "only Threads (API) and Zhihu (creator centre) expose follower demographics; LinkedIn and Substack do not"
   },
   "l3": {
-    "generated_at": "2026-12-12T12:44:45+09:00",
+    "generated_at": "2026-12-13T15:59:24+09:00",
     "status": "no_data",
     "message": "no reader comments collected yet",
     "comments": 0,
@@ -392,8 +680,8 @@
       "linkedin": "no read API — paste comments manually"
     }
   },
-  "last_collected_at": "2026-12-12T03:35:35+00:00",
-  "data_age_days": 0.01,
-  "stale": false,
+  "last_collected_at": "2026-12-12T05:47:33+00:00",
+  "data_age_days": 1.05,
+  "stale": true,
   "stale_threshold_hours": 24
 }
