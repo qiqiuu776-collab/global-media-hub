@@ -1448,7 +1448,15 @@ const stairFill=(function(){
   let vi=0;
   for(const b of boxes){
     const corners=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
-    const faces=[[4,5,6,7],[0,3,2,1],[5,1,2,6],[4,0,3,7]];   /* +z -z +x -x sides */
+    /* The four sides, each one wound so that it faces OUT of the box.
+       The west face was wound the other way round: [4,0,3,7] runs
+       anticlockwise seen from outside, so the face pointed INTO the box
+       and the renderer threw all 1232 of them away.  Every stair in the
+       city that runs north-south therefore had no west wall: the side of
+       the flight was a row of loose teeth with the sky between them.
+       [0,4,7,3] is the same ring the other way round -- it faces -x,
+       the way the ascent's own box faces (ascentMesh, FACES). */
+    const faces=[[4,5,6,7],[0,3,2,1],[5,1,2,6],[0,4,7,3]];   /* +z -z +x -x sides */
     for(let fi=0;fi<4;fi++){
       for(const qi of faces[fi]){
         const q=corners[qi];
