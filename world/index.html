@@ -1567,6 +1567,193 @@ const stairFill=(function(){
 })();
 
 
+/* ---- the stair connector: the wall a flight is cut into, where the pile
+   never reached the stair ----
+   A flight is meant to be cut INTO the pile: the ground beside it stands
+   at the level of its top tread, so the flight has a wall on either side.
+   Twenty-one sides of this city are not like that.  The ground beside
+   them stands lower, and the flight stands free with open terrace on one
+   side of it -- the horizontal gap between the stair and the wall next to
+   it.
+
+   The ground cannot be raised to mend this: H decides where the walkers
+   go, and raising it moves the route and the five stops (the walk before
+   the ascent changed, and two of the summit tests failed with it).  So
+   the missing wall is added as a solid of its own: it stands on the
+   lower terrace and rises to the level of the flight's top tread.  The
+   city is not touched -- H, the route, the stops, the crowd and the baked
+   light all stay exactly as they were, and the connector takes its
+   colour from the city's own walls, the way the stair fill does.
+
+   The connector is a block in the flank cell: the airspace over that
+   terrace, up to the flight's top tread.  Its top is the same surface
+   the flight's top tread stands on, so the stair and the wall beside it
+   read as one cut, and the wall carries on to whatever stands beyond. */
+const stairConnector=(function(){
+  const boxes=[];
+  const flightCells=new Set();
+  for(const f of flights) for(const c of f.cells) flightCells.add(K(c[0],c[1]));
+  for(const f of flights){
+    for(const c of f.cells){
+      const d=fdir.get(K(c[0],c[1]));
+      const perp=[-d[1],d[0]];
+      const h=heightAt(c[0],c[1]);
+      const top=(h+1)*S;                     /* the level the treads reach */
+      for(const w of [-1,1]){
+        const i=c[0]+perp[0]*w, k=c[1]+perp[1]*w;
+        if(i<GI0||i>GI1||k<GK0||k>GK1) continue;
+        const nh=heightAt(i,k);
+        if(top-nh*S<=0.01) continue;          /* the flight is already walled in */
+        if(fdir.has(K(i,k))) continue;        /* another flight stands there */
+        boxes.push({i,k,x:(i+0.5)*S,z:(k+0.5)*S,sx:S,sz:S,
+                    y:(nh*S+top)/2,sy:top-nh*S,bot:nh*S,top:top});
+      }
+    }
+  }
+  if(!boxes.length) return {paintConnector:()=>{}, nBoxes:0};
+
+  /* the geometry: four sides and a top.  The bottom stands on the
+     terrace, so it is never seen.  The mesh is built later, when the
+     walkers are known: a connector standing where somebody walks would
+     put them inside a wall. */
+  let g=null, mesh=null;
+  function buildMesh(walked){
+    const use=boxes.filter(b=>!walked.has(b.i+','+b.k));
+    if(!use.length) return 0;
+    /* the connectors that are really built, in the order they are built.
+       The colours must be painted in THIS order: the two junctions that
+       are left open are skipped here, and if the painting walked the
+       unfiltered list instead, every connector after the first skip
+       would be painted with its neighbour's colour and the one after
+       the last skip would stay black. */
+    live.length=0;
+    for(const b of use) live.push(b);
+    const pos=[],idx=[];
+    let vi=0;
+    for(const b of use){
+      const corners=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+      const faces=[[4,5,6,7],[0,3,2,1],[5,1,2,6],[4,0,3,7],[7,6,2,3]];
+      for(let fi=0;fi<5;fi++){
+        for(const qi of faces[fi]){
+          const q=corners[qi];
+          pos.push(b.x+q[0]*b.sx/2, b.y+q[1]*b.sy/2, b.z+q[2]*b.sz/2);
+        }
+        idx.push(vi,vi+1,vi+2, vi,vi+2,vi+3);
+        vi+=4;
+      }
+    }
+    g=new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length),3));
+    g.setIndex(idx);
+    mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true}));
+    mesh.renderOrder=1;
+    scene.add(mesh);
+    paintConnector();
+    return use.length;
+  }
+
+  /* the colour: a wall wears the colour of the walls around it, and a
+     floor the colour of the floors.  The nearest wall face at the
+     connector's own height gives the sides; the nearest floor at the
+     connector's top gives the top.  Both are read from the PAINTED city,
+     so they carry the light that fell on them. */
+  const live=[];
+  const walls=[],floors=[];
+  for(const p of city.pieces){
+    if(p.axis===1){ if(p.s>0) floors.push(p); }
+    else walls.push(p);
+  }
+  const pieceMean=(p,src)=>{
+    const nv1=p.nv+1;
+    let r=0,g2=0,bl=0,n=0;
+    for(let iu=0;iu<=p.nu;iu++) for(let iv=0;iv<=p.nv;iv++){
+      const v=p.base+iu*nv1+iv;
+      r+=src[v*3]; g2+=src[v*3+1]; bl+=src[v*3+2]; n++;
+    }
+    return n?[r/n,g2/n,bl/n]:null;
+  };
+  /* the colour of a wall IN A HEIGHT BAND: the light on a wall changes
+     with the height, so the mean of the whole piece would mix the lit
+     top with the shaded foot and leave the connector a muddy colour of
+     its own.  Only the vertices inside the band count. */
+  const pieceInBand=(p,y0,y1,src)=>{
+    const nv1=p.nv+1;
+    let r=0,g2=0,bl=0,n=0;
+    for(let iu=0;iu<=p.nu;iu++) for(let iv=0;iv<=p.nv;iv++){
+      const v=(p.base+iu*nv1+iv);
+      const y=city.pos[v*3+1];
+      if(y<y0-0.4||y>y1+0.4) continue;
+      r+=src[v*3]; g2+=src[v*3+1]; bl+=src[v*3+2]; n++;
+    }
+    return n?[r/n,g2/n,bl/n]:null;
+  };
+  /* the colour of a floor NEAR A POINT: a terrace is lit differently at
+     its edge than in the middle, so only the vertices around the
+     connector's own place count. */
+  const pieceNear=(p,x,z,src,rad)=>{
+    const nv1=p.nv+1;
+    let r=0,g2=0,bl=0,n=0;
+    for(let iu=0;iu<=p.nu;iu++) for(let iv=0;iv<=p.nv;iv++){
+      const v=(p.base+iu*nv1+iv);
+      const dx=city.pos[v*3]-x, dz=city.pos[v*3+2]-z;
+      if(Math.abs(dx)>rad||Math.abs(dz)>rad) continue;
+      r+=src[v*3]; g2+=src[v*3+1]; bl+=src[v*3+2]; n++;
+    }
+    return n?[r/n,g2/n,bl/n]:null;
+  };
+  const pieceCentre=(p)=>{
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+    const nv1=p.nv+1;
+    for(let iu=0;iu<=p.nu;iu++) for(let iv=0;iv<=p.nv;iv++){
+      const v=(p.base+iu*nv1+iv)*3;
+      const x=city.pos[v], z=city.pos[v+2];
+      if(x<x0)x0=x; if(x>x1)x1=x; if(z<z0)z0=z; if(z>z1)z1=z;
+    }
+    return {x:(x0+x1)/2,z:(z0+z1)/2,x0,x1,z0,z1};
+  };
+  function paintConnector(){
+    if(!g) return;
+    const src=cityGeo.attributes.color.array;
+    const dst=g.attributes.color.array;
+    const liveBoxes=live;
+    for(let bi=0;bi<liveBoxes.length;bi++){
+      const b=liveBoxes[bi];
+      /* the side colour: the nearest wall face at the connector's height.
+         For a wall, m0..m1 is its height (m is the vertical axis), and
+         `plane` is where the wall stands, not how high it is. */
+      let best=null,bestD=1e9;
+      for(const p of walls){
+        if(p.m1<b.bot-0.5||p.m0>b.top+0.5) continue;   /* not at this height */
+        const c=pieceCentre(p);
+        const d=Math.abs(c.x-b.x)+Math.abs(c.z-b.z);
+        if(d<bestD){ bestD=d; best=p; }
+      }
+      const sideCol=best?(pieceInBand(best,b.bot,b.top,src)||pieceMean(best,src)):null;
+      /* the top colour: the nearest floor at the connector's top */
+      let bestF=null,bestFD=1e9;
+      for(const p of floors){
+        if(Math.abs(p.plane-b.top)>1.5) continue;
+        const c=pieceCentre(p);
+        const d=Math.abs(c.x-b.x)+Math.abs(c.z-b.z);
+        if(d<bestFD){ bestFD=d; bestF=p; }
+      }
+      const topCol=bestF?(pieceNear(bestF,b.x,b.z,src,S*0.7)||pieceMean(bestF,src)):null;
+      const sc=sideCol||[0.55,0.40,0.35], tc=topCol||[0.80,0.74,0.70];
+      for(let fi=0;fi<5;fi++){
+        const col=fi===4?tc:sc;
+        for(let c4=0;c4<4;c4++){
+          const o=((bi*5+fi)*4+c4)*3;
+          dst[o]=col[0]; dst[o+1]=col[1]; dst[o+2]=col[2];
+        }
+      }
+    }
+    g.attributes.color.needsUpdate=true;
+  }
+  return {paintConnector, buildMesh, nBoxes:boxes.length, boxes};
+})();
+
+
 /* the light of the world is baked into the colours of its vertices; until
    it arrives (or if it never arrives) the city is drawn the way it was
    drawn before: flat, with the warm shadow each block stands in */
@@ -1676,6 +1863,7 @@ function applyBakedLight(bytes){
   paintedLight=buildTreadLight(bytes);
   paintCity(paintedLight);
   stairFill.paintFill();
+  stairConnector.paintConnector();
   /* the tone of each cell, from the vertices that stand in it */
   /* the tone of every cell, in a plain table: the cells are known, and a
      map for every vertex of the city is slow */
@@ -2873,6 +3061,20 @@ const CROWD_STATS={target:N,accepted:0,onStairs:0,shared:0,blocks:0};
   CROWD_STATS.shared=shared;
   CROWD_STATS.blocks=blocks.size;
   CROWD_STATS.why=WHY;
+}
+
+/* --- the stair connectors are built last: a connector that stands where
+   somebody walks would put them inside a wall.  The cells the route and
+   the crowd walk over are left open, and the count is written down so
+   the gap is a known number and not a mystery. */
+{
+  const walked=new Set();
+  const mark=(pts)=>{ for(const p of pts) walked.add(Math.floor(p.x/S)+','+Math.floor(p.z/S)); };
+  mark(route);
+  for(const w of crowd){ if(w&&w.plants) mark(w.plants); }
+  const n=stairConnector.buildMesh?stairConnector.buildMesh(walked):0;
+  const left=stairConnector.nBoxes-n;
+  console.log('the stair connectors:',n,'built,',left,'left open where the walkers go');
 }
 
 /* --- the 5 content stops: on open ground, spread along the way. A stop
